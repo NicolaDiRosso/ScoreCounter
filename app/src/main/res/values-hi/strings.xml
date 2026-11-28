@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">धन्यवाद!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">चाहे आप ताश खेल रहे हों, कोई बोर्ड गेम खेल रहे हों, या यह देख रहे हों कि कौन सबसे अधिक पिज्जा स्लाइस खा सकता है, यह ऐप स्कोर रखने और बहस से बचने के लिए (या शायद बहस को बढ़ावा देने के लिए 😉) यहाँ है।</string>
+    <string name="desc_informazioni_app">चाहे आप ताश खेल रहे हों, कोई बोर्ड गेम खेल रहे हों या यह देख रहे हों कि सबसे अधिक पिज्जा स्लाइस कौन खाता है, यह ऐप आपकी चुनौतियों का स्कोर रखने और अंकों पर बहस से बचने के लिए यहाँ है।</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ आप क्या कर सकते हैं:</string>
     <string name="feature_registra_partite">अंकों और कॉम्बो के साथ मैचों को रिकॉर्ड करना।</string>
     <string name="feature_analizza_grafici">अपनी श्रेष्ठता साबित करने के लिए चार्ट का विश्लेषण करना।</string>

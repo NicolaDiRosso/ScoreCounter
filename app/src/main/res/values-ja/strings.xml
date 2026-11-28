@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">ありがとう！</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">カードゲームでも、ボードゲームでも、あるいは誰がピザを一番多く食べられるか競う時でも、このアプリがスコアを記録し、揉め事を防ぎます（あるいはもっと盛り上げるかもしれません😉）。</string>
+    <string name="desc_informazioni_app">カードゲームでも、ボードゲームでも、あるいは誰が一番多くのピザのピースを食べられるか競う時でも、このアプリはチャレンジのスコアを記録し、ポイントを巡る口論を防ぐためにここにあります。</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ できること：</string>
     <string name="feature_registra_partite">ポイントやコンボを含めた試合の記録。</string>
     <string name="feature_analizza_grafici">グラフを分析して自分の圧倒的な強さを証明。</string>

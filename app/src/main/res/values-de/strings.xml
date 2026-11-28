@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">Danke!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Egal, ob du Karten spielst, ein Brettspiel spielst oder schaust, wer die meisten Pizzastücke essen kann – diese App ist da, um den Punktestand zu halten und Streitigkeiten zu vermeiden (oder sie vielleicht anzuregen 😉).</string>
+    <string name="desc_informazioni_app">Ob du Karten spielst, ein Brettspiel oder einen Wettstreit darüber veranstaltest, wer die meisten Pizzastücke isst, diese App ist hier, um den Punktestand deiner Herausforderungen im Blick zu behalten und Streitigkeiten über Punkte zu vermeiden.</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ Was du tun kannst:</string>
     <string name="feature_registra_partite">Spiele mit Punkten und Combos aufzeichnen.</string>
     <string name="feature_analizza_grafici">Diagramme analysieren, um deine Überlegenheit zu beweisen.</string>

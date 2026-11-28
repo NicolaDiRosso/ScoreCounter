@@ -1,41 +1,55 @@
 package com.n380.scorecounter.ui.components
 
-import android.content.Intent
-import android.content.res.Configuration
-import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.VideogameAsset
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.n380.scorecounter.R
+// ====================================================================
+// 1. AREA IMPORTAZIONI E LIBRERIE
+// ====================================================================
+import android.content.Intent // Apertura client email e link esterni (GitHub / Privacy Policy)
+import android.content.res.Configuration // Rilevamento orientamento schermo (Portrait / Landscape)
+import android.net.Uri // Parsing URI mailto e link HTTPS
+import androidx.compose.foundation.BorderStroke // Bordi sottili per Surface e pulsanti Material 3
+import androidx.compose.foundation.layout.* // Layout di base (Box, Row, Column, Spacer, Padding, Alignment)
+import androidx.compose.foundation.rememberScrollState // Stato di scorrimento verticale di sicurezza
+import androidx.compose.foundation.shape.RoundedCornerShape // Angoli arrotondati Material 3 Expressive
+import androidx.compose.foundation.verticalScroll // Abilita lo scroll fluido nel corpo informativo
+import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
+import androidx.compose.material.icons.filled.Check // Icona conferma/avvio gioco
+import androidx.compose.material.icons.filled.Code // Icona repository GitHub
+import androidx.compose.material.icons.filled.Email // Icona invio email feedback/bug
+import androidx.compose.material.icons.filled.EmojiEvents // Icona trofeo per i titoli onorifici
+import androidx.compose.material.icons.filled.Insights // Icona grafico per analisi andamento punti
+import androidx.compose.material.icons.filled.Policy // Icona documento Privacy Policy
+import androidx.compose.material.icons.filled.VideogameAsset // Icona principale ScoreCounter
+import androidx.compose.material.icons.filled.Whatshot // Icona fiamma per punti e combo On Fire
+import androidx.compose.material3.* // Componenti Material 3 (Surface, Text, Button, OutlinedButton, Icon)
+import androidx.compose.runtime.Composable // Annotazione Composable
+import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
+import androidx.compose.ui.Modifier // Modificatori di dimensioni, spaziature, bordi e interazioni
+import androidx.compose.ui.graphics.vector.ImageVector // Tipo icona vettoriale per le righe feature
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Feedback tattile alla pressione dei pulsanti
+import androidx.compose.ui.platform.LocalConfiguration // Lettura dimensioni e orientamento del dispositivo
+import androidx.compose.ui.platform.LocalContext // Contesto Android per avviare Intent esterni
+import androidx.compose.ui.platform.LocalHapticFeedback // Motore di vibrazione aptica
+import androidx.compose.ui.res.stringResource // Lettura stringhe localizzate da strings.xml
+import androidx.compose.ui.text.font.FontWeight // Pesi tipografici (Medium, SemiBold, Bold, Black)
+import androidx.compose.ui.text.style.TextAlign // Allineamento orizzontale del testo
+import androidx.compose.ui.unit.dp // Unità Dp indipendente dalla densità
+import androidx.compose.ui.window.Dialog // Finestra modale sovrapposta
+import androidx.compose.ui.window.DialogProperties // Proprietà avanzate per la finestra Dialog
+import com.n380.scorecounter.R // Risorse XML del progetto
+
+// URL ufficiali del progetto
+private const val FEEDBACK_EMAIL_URI = "mailto:scorecounter.feedback@gmail.com"
+private const val GITHUB_REPO_URL = "https://github.com/NicolaDiRosso/ScoreCounter"
+private const val PRIVACY_POLICY_URL = "https://github.com/NicolaDiRosso/ScoreCounter/blob/master/PRIVACY_POLICY.md"
 
 // ====================================================================================
 // 🧠 COMPONENTE UI: DIALOGO INFORMAZIONI APP (ABOUT)
 // ====================================================================================
 /**
-- Componente scorporato dalla HomeScreen per alleggerire il Main File.
-- Adotta il nuovo Design System unificato con schede Surface e supporto reattivo Portrait/Landscape.
+ * Componente scorporato dalla HomeScreen per presentare ScoreCounter, le sue
+ * funzionalità principali, il canale feedback e i link a GitHub / Privacy Policy.
+ * Adotta il Design System Material 3 Expressive con supporto reattivo
+ * calibrato per Smartphone e Tablet sia in Portrait sia in Landscape.
  */
 @Composable
 fun AboutAppDialog(onDismiss: () -> Unit) {
@@ -49,258 +63,369 @@ fun AboutAppDialog(onDismiss: () -> Unit) {
 }
 
 /**
-- LAYOUT VERTICALE (Portrait)
+ * ====================================================================
+ * BADGE TONALE CON ICONA APP (Hero Icon)
+ * ====================================================================
+ */
+@Composable
+private fun AboutAppHeroBadge(
+    badgeSize: Int = 48,
+    iconSize: Int = 26
+) {
+    // Sfondo traslucido leggero (primary al 12%) al posto di primaryContainer pieno:
+    // mantiene l'ordine visivo senza sembrare un pulsante cliccabile.
+    Surface(
+        modifier = Modifier.size(badgeSize.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Filled.VideogameAsset,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(iconSize.dp)
+            )
+        }
+    }
+}
+
+/**
+ * ====================================================================
+ * RIGA FUNZIONALITÀ CON MINI-BADGE ICONA (Anti "Muro di Testo")
+ * ====================================================================
+ */
+@Composable
+private fun AboutFeatureItem(
+    icon: ImageVector,
+    text: String,
+    compact: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+    ) {
+        // Anche per le 3 icone elenco usiamo una tinta traslucida delicata (10%)
+        // invece del riempimento pieno stile tonal button.
+        Surface(
+            modifier = Modifier.size(if (compact) 26.dp else 30.dp),
+            shape = RoundedCornerShape(9.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(if (compact) 15.dp else 17.dp)
+                )
+            }
+        }
+
+        Text(
+            text = text,
+            style = if (compact) {
+                MaterialTheme.typography.bodySmall
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/**
+ * ====================================================================
+ * LAYOUT VERTICALE (Portrait) — SMARTPHONE E TABLET
+ * ====================================================================
  */
 @Composable
 private fun AboutAppDialogPortrait(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val emailSubject = stringResource(R.string.oggetto_email_feedback)
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    val isTabletPortrait = configuration.screenWidthDp >= 600
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.88f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        // Contenitore fisso a tutto schermo: garantisce apertura e chiusura fluide a 120 Hz
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .then(
+                        if (isTabletPortrait) {
+                            Modifier.widthIn(max = 520.dp).fillMaxWidth(0.76f)
+                        } else {
+                            Modifier.widthIn(max = 430.dp).fillMaxWidth(0.92f)
+                        }
+                    )
                     .wrapContentHeight()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .heightIn(max = screenHeight * 0.88f),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             ) {
-                // INTESTAZIONE (Header)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.VideogameAsset,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .padding(end = 10.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                // CORPO SCORREVOLE IN SCHEDE (Senza table wrapper superfluo)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .wrapContentHeight()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Scheda 1: Descrizione Intro
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    // 1. HERO HEADER (Badge Controller + Nome App + Sottotitolo)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = stringResource(R.string.desc_informazioni_app),
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Start,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(12.dp)
-                        )
+                        AboutAppHeroBadge(badgeSize = 48, iconSize = 26)
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            AutoResizedText(
+                                text = stringResource(R.string.app_name),
+                                fontWeight = FontWeight.Black,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.desc_informazioni_app_icon),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
-                    // Scheda 2: Cosa puoi fare (Lista puntata)
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    // 2. CORPO SCORREVOLE IN 3 SCHEDE GERARCHIZZATE
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        // Scheda 1: Descrizione Intro
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                        ) {
                             Text(
-                                text = stringResource(R.string.sottotitolo_cosa_puoi_fare),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(bottom = 6.dp)
+                                text = stringResource(R.string.desc_informazioni_app),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Start,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(14.dp)
                             )
-                            val features = listOf(
-                                stringResource(R.string.feature_registra_partite),
-                                stringResource(R.string.feature_analizza_grafici),
-                                stringResource(R.string.feature_assegna_titoli)
-                            )
-                            features.forEach { feature ->
-                                Row(modifier = Modifier.padding(bottom = 4.dp)) {
+                        }
+
+                        // Scheda 2: Cosa puoi fare (3 righe visive con mini-badge icona)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.sottotitolo_cosa_puoi_fare),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.Whatshot,
+                                    text = stringResource(R.string.feature_registra_partite)
+                                )
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.Insights,
+                                    text = stringResource(R.string.feature_analizza_grafici)
+                                )
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.EmojiEvents,
+                                    text = stringResource(R.string.feature_assegna_titoli)
+                                )
+                            }
+                        }
+
+                        // Scheda 3: Bug Report & Feedback con pulsante azione integrato
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        "• ",
+                                        text = stringResource(R.string.msg_vinca_il_migliore),
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.labelLarge
                                     )
                                     Text(
-                                        feature,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = stringResource(R.string.msg_segnalazione_bug),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Start
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                            data = Uri.parse(FEEDBACK_EMAIL_URI)
+                                            putExtra(Intent.EXTRA_SUBJECT, emailSubject)
+                                        }
+                                        try {
+                                            context.startActivity(emailIntent)
+                                        } catch (_: Exception) {
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(42.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Email,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    AutoResizedText(
+                                        text = stringResource(R.string.btn_invia_segnalazione),
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        style = MaterialTheme.typography.labelLarge
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Scheda 3: Bug Report & Feedback
-                    Surface(
+                    // 3. PULSANTI D'AZIONE INFERIORI (Link esterni + CTA Principale)
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.msg_vinca_il_migliore),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.msg_segnalazione_bug),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Start
-                            )
-                        }
-                    }
-                }
-
-                // PULSANTI DI AZIONE (Email Feedback + Link esterni GitHub & Privacy Policy)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:scorecounter.feedback@gmail.com")
-                                putExtra(Intent.EXTRA_SUBJECT, emailSubject)
+                        // Riga con i due link esterni: GitHub e Informativa sulla Privacy
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL))
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                contentPadding = PaddingValues(horizontal = 12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Code,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_github),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
-                            try { context.startActivity(emailIntent) } catch (e: Exception) {}
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Email,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_invia_segnalazione),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
 
-                    // Riga con i due link esterni: GitHub e Informativa sulla Privacy
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/NicolaDiRosso/ScoreCounter"))
-                                try { context.startActivity(intent) } catch (e: Exception) {}
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 12.dp)
-                        ) {
-                            // Il contenuto di OutlinedButton è un RowScope centrato: icona e testo restano allineati al centro
-                            Icon(
-                                imageVector = Icons.Default.Code,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_github),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            OutlinedButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                contentPadding = PaddingValues(horizontal = 12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Policy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_privacy_policy),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
 
-                        OutlinedButton(
+                        // Azione Principale: Chiudi e torna a giocare
+                        Button(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/NicolaDiRosso/ScoreCounter/blob/master/PRIVACY_POLICY.md"))
-                                try { context.startActivity(intent) } catch (e: Exception) {}
+                                onDismiss()
                             },
                             modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 12.dp)
-                        ) {
-                            // Il contenuto di OutlinedButton è un RowScope centrato: icona e testo restano allineati al centro
-                            Icon(
-                                imageVector = Icons.Default.Policy,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
+                                .fillMaxWidth()
+                                .height(50.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
-                            Spacer(Modifier.width(6.dp))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
                             AutoResizedText(
-                                text = stringResource(R.string.btn_privacy_policy),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = stringResource(R.string.btn_inizia_a_giocare),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
                             )
                         }
-                    }
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_inizia_a_giocare),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
                     }
                 }
             }
@@ -309,246 +434,337 @@ private fun AboutAppDialogPortrait(onDismiss: () -> Unit) {
 }
 
 /**
-- LAYOUT ORIZZONTALE (Landscape Split-Screen)
+ * ====================================================================
+ * LAYOUT ORIZZONTALE (Landscape Split-Screen) — SMARTPHONE E TABLET
+ * ====================================================================
+ * - Pannello Sinistro (35%): Identità app + link GitHub/Privacy + CTA principale.
+ * - Pannello Destro (65%): Le 3 schede informative ben spaziate e scansionabili.
  */
 @Composable
 private fun AboutAppDialogLandscape(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val emailSubject = stringResource(R.string.oggetto_email_feedback)
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    // Distingue i veri tablet (altezza >= 500dp) dagli smartphone larghi in orizzontale
+    val isTabletLandscape = configuration.screenWidthDp >= 840 && configuration.screenHeightDp >= 500
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.90f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
+            Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .then(
+                        if (isTabletLandscape) {
+                            Modifier.widthIn(max = 900.dp).fillMaxWidth(0.82f)
+                        } else {
+                            Modifier.widthIn(max = 800.dp).fillMaxWidth(0.92f)
+                        }
+                    )
                     .wrapContentHeight()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .heightIn(max = screenHeight * 0.90f),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             ) {
-                // PANNELLO SINISTRO (~28%): Icona, Titolo, Tasto ancorato in basso
-                Column(
+                Row(
                     modifier = Modifier
-                        .weight(0.28f)
-                        .wrapContentHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max)
+                        .padding(if (isTabletLandscape) 22.dp else 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 22.dp else 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // ============================================================
+                    // PANNELLO SINISTRO (35%): IDENTITÀ + LINK + CTA PRINCIPALE
+                    // ============================================================
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(),
+                            .weight(0.35f)
+                            .fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.VideogameAsset,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .padding(bottom = 4.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(Icons.Filled.Check, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        AutoResizedText(
-                            stringResource(R.string.btn_inizia_a_giocare),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-
-                // PANNELLO DESTRO (~72%): Schede Informative + Email Feedback + Link GitHub & Privacy (Senza table wrapper superfluo)
-                Column(
-                    modifier = Modifier
-                        .weight(0.72f)
-                        .wrapContentHeight()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Scheda 1: Descrizione Intro
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.desc_informazioni_app),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-
-                    // Scheda 2: Features
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
+                        // Blocco superiore: Badge Controller, Nome App e Sottotitolo
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 8.dp else 6.dp)
+                        ) {
+                            AboutAppHeroBadge(
+                                badgeSize = if (isTabletLandscape) 56 else 44,
+                                iconSize = if (isTabletLandscape) 30 else 24
+                            )
+                            AutoResizedText(
+                                text = stringResource(R.string.app_name),
+                                fontWeight = FontWeight.Black,
+                                style = if (isTabletLandscape) {
+                                    MaterialTheme.typography.titleLarge
+                                } else {
+                                    MaterialTheme.typography.titleMedium
+                                },
+                                color = MaterialTheme.colorScheme.primary
+                            )
                             Text(
-                                text = stringResource(R.string.sottotitolo_cosa_puoi_fare),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(bottom = 4.dp)
+                                text = stringResource(R.string.desc_informazioni_app_icon),
+                                style = if (isTabletLandscape) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.bodySmall
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            val features = listOf(
-                                stringResource(R.string.feature_registra_partite),
-                                stringResource(R.string.feature_analizza_grafici),
-                                stringResource(R.string.feature_assegna_titoli)
-                            )
-                            features.forEach { feature ->
-                                Row(modifier = Modifier.padding(bottom = 2.dp)) {
-                                    Text("• ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                    Text(feature, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
                         }
-                    }
 
-                    // Scheda 3: Bug Report & Action
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                    ) {
-                        Row(
+                        // Blocco inferiore: Link esterni (GitHub & Privacy) + CTA Inizia a giocare
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(
-                                    text = stringResource(R.string.msg_vinca_il_migliore),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = stringResource(R.string.msg_segnalazione_bug),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                                        data = Uri.parse("mailto:scorecounter.feedback@gmail.com")
-                                        putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                                    }
-                                    try { context.startActivity(emailIntent) } catch (e: Exception) {}
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Default.Email, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.btn_invia_segnalazione), style = MaterialTheme.typography.labelMedium)
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL))
+                                        try {
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(if (isTabletLandscape) 40.dp else 36.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Code,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    AutoResizedText(
+                                        text = stringResource(R.string.btn_github),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                                        try {
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(if (isTabletLandscape) 40.dp else 36.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Policy,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    AutoResizedText(
+                                        text = stringResource(R.string.btn_privacy_policy),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onDismiss()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (isTabletLandscape) 48.dp else 44.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_inizia_a_giocare),
+                                    fontWeight = FontWeight.Bold,
+                                    style = if (isTabletLandscape) {
+                                        MaterialTheme.typography.titleSmall
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    }
+                                )
                             }
                         }
                     }
 
-                    // Riga con i due link esterni (GitHub & Privacy Policy) in Landscape
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    // ============================================================
+                    // PANNELLO DESTRO (65%): SCHEDE INFORMATIVE E FEEDBACK
+                    // ============================================================
+                    val cardPadding = if (isTabletLandscape) 14.dp else 10.dp
+
+                    Column(
+                        modifier = Modifier
+                            .weight(0.65f)
+                            .wrapContentHeight()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 12.dp else 8.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/NicolaDiRosso/ScoreCounter"))
-                                try { context.startActivity(intent) } catch (e: Exception) {}
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        // Scheda 1: Descrizione Intro
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
                         ) {
-                            // Il layout interno di OutlinedButton centra automaticamente icona e testo
-                            Icon(
-                                imageVector = Icons.Default.Code,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_github),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                            Text(
+                                text = stringResource(R.string.desc_informazioni_app),
+                                style = if (isTabletLandscape) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.bodySmall
+                                },
+                                textAlign = TextAlign.Start,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(cardPadding)
                             )
                         }
 
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/NicolaDiRosso/ScoreCounter/blob/master/PRIVACY_POLICY.md"))
-                                try { context.startActivity(intent) } catch (e: Exception) {}
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        // Scheda 2: Features con mini-badge icona
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
                         ) {
-                            // Il layout interno di OutlinedButton centra automaticamente icona e testo
-                            Icon(
-                                imageVector = Icons.Default.Policy,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_privacy_policy),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Column(
+                                modifier = Modifier.padding(cardPadding),
+                                verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 8.dp else 6.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.sottotitolo_cosa_puoi_fare),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = if (isTabletLandscape) {
+                                        MaterialTheme.typography.labelLarge
+                                    } else {
+                                        MaterialTheme.typography.labelMedium
+                                    }
+                                )
+
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.Whatshot,
+                                    text = stringResource(R.string.feature_registra_partite),
+                                    compact = !isTabletLandscape
+                                )
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.Insights,
+                                    text = stringResource(R.string.feature_analizza_grafici),
+                                    compact = !isTabletLandscape
+                                )
+                                AboutFeatureItem(
+                                    icon = Icons.Filled.EmojiEvents,
+                                    text = stringResource(R.string.feature_assegna_titoli),
+                                    compact = !isTabletLandscape
+                                )
+                            }
+                        }
+
+                        // Scheda 3: Bug Report & Action affiancati
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(cardPadding),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.msg_vinca_il_migliore),
+                                        style = if (isTabletLandscape) {
+                                            MaterialTheme.typography.labelLarge
+                                        } else {
+                                            MaterialTheme.typography.labelMedium
+                                        },
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.msg_segnalazione_bug),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                            data = Uri.parse(FEEDBACK_EMAIL_URI)
+                                            putExtra(Intent.EXTRA_SUBJECT, emailSubject)
+                                        }
+                                        try {
+                                            context.startActivity(emailIntent)
+                                        } catch (_: Exception) {
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Email,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.btn_invia_segnalazione),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">Merci !</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Que vous jouiez aux cartes, à un jeu de société ou à qui mangera le plus de parts de pizza, cette application est là pour tenir le score et éviter les disputes (ou peut-être pour les encourager 😉).</string>
+    <string name="desc_informazioni_app">Que vous jouiez aux cartes, à un jeu de société ou à qui mangera le plus de parts de pizza, cette application est là pour garder le score de vos défis et éviter les disputes pour les points.</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ Ce que vous pouvez faire :</string>
     <string name="feature_registra_partite">Enregistrer des parties avec points et combos.</string>
     <string name="feature_analizza_grafici">Analyser les graphiques pour prouver votre supériorité.</string>

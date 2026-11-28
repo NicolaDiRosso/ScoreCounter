@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">¡Gracias!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Ya sea que estés jugando a las cartas, a un juego de mesa o viendo quién come más porciones de pizza, esta aplicación está aquí para llevar la cuenta y evitar discusiones (o tal vez para incentivarlas 😉).</string>
+    <string name="desc_informazioni_app">Ya estés jugando a las cartas, a un juego de mesa o a ver quién se come más porciones de pizza, esta app está aquí para llevar la cuenta de tus desafíos y evitar discusiones por los puntos.</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ Qué puedes hacer:</string>
     <string name="feature_registra_partite">Registrar partidas con puntos y combos.</string>
     <string name="feature_analizza_grafici">Analizar gráficos para demostrar tu superioridad.</string>

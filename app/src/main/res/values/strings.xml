@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">Thanks!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Whether you\'re playing cards, a board game, or seeing who can eat the most pizza slices, this app is here to keep score and avoid arguments (or maybe encourage them 😉).</string>
+    <string name="desc_informazioni_app">Whether you\'re playing cards, a board game, or seeing who can eat the most pizza slices, this app is here to keep score of your challenges and avoid arguing over points.</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ What you can do:</string>
     <string name="feature_registra_partite">Record matches with points and combos.</string>
     <string name="feature_analizza_grafici">Analyze charts to prove your superiority.</string>

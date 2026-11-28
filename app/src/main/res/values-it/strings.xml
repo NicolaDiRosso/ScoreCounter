@@ -22,7 +22,7 @@
     <string name="btn_donazione_chiudi">Grazie!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Che tu stia giocando a carte, a un gioco in scatola o a chi mangia più tranci di pizza, questa app è qui per tenere il conto ed evitare litigi (o forse per incentivarli 😉).</string>
+    <string name="desc_informazioni_app">Che tu stia giocando a carte, a un gioco in scatola o a chi mangia più tranci di pizza, questa app è qui per tenere il conto delle tue sfide ed evitare di litigare per il punteggio.</string>
     <string name="sottotitolo_cosa_puoi_fare">✨ Cosa puoi fare:</string>
     <string name="feature_registra_partite">Registrare partite con punti e combo.</string>
     <string name="feature_analizza_grafici">Analizzare grafici per dimostrare la tua superiorità.</string>
