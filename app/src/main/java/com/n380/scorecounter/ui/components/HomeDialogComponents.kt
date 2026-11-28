@@ -12,20 +12,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,8 +34,8 @@ import com.n380.scorecounter.R
 // 🧠 COMPONENTE UI: DIALOGO INFORMAZIONI APP (ABOUT)
 // ====================================================================================
 /**
- * Componente scorporato dalla HomeScreen per alleggerire il Main File.
- * Adotta il nuovo Design System unificato con schede Surface e supporto reattivo Portrait/Landscape.
+- Componente scorporato dalla HomeScreen per alleggerire il Main File.
+- Adotta il nuovo Design System unificato con schede Surface e supporto reattivo Portrait/Landscape.
  */
 @Composable
 fun AboutAppDialog(onDismiss: () -> Unit) {
@@ -53,7 +49,7 @@ fun AboutAppDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * LAYOUT VERTICALE (Portrait)
+- LAYOUT VERTICALE (Portrait)
  */
 @Composable
 private fun AboutAppDialogPortrait(onDismiss: () -> Unit) {
@@ -313,7 +309,7 @@ private fun AboutAppDialogPortrait(onDismiss: () -> Unit) {
 }
 
 /**
- * LAYOUT ORIZZONTALE (Landscape Split-Screen)
+- LAYOUT ORIZZONTALE (Landscape Split-Screen)
  */
 @Composable
 private fun AboutAppDialogLandscape(onDismiss: () -> Unit) {
@@ -552,409 +548,6 @@ private fun AboutAppDialogLandscape(onDismiss: () -> Unit) {
                                 text = stringResource(R.string.btn_privacy_policy),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ====================================================================================
-// 🧠 COMPONENTE UI: DIALOGO DONAZIONI E SUPPORTO (DONATION)
-// ====================================================================================
-/**
- * Componente isolato che ospita il messaggio personale del programmatore.
- * Adotta il nuovo Design System unificato con schede Surface e supporto reattivo Portrait/Landscape.
- */
-@Composable
-fun DonationDialog(onDismiss: () -> Unit) {
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    if (isLandscape) {
-        DonationDialogLandscape(onDismiss = onDismiss)
-    } else {
-        DonationDialogPortrait(onDismiss = onDismiss)
-    }
-}
-
-/**
- * LAYOUT VERTICALE (Portrait)
- */
-@Composable
-private fun DonationDialogPortrait(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.88f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // INTESTAZIONE (Header)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Favorite,
-                        contentDescription = null,
-                        tint = Color(0xFFE91E63),
-                        modifier = Modifier
-                            .size(36.dp)
-                            .padding(end = 10.dp)
-                    )
-                    Column {
-                        Text(
-                            text = stringResource(R.string.titolo_donazione),
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.msg_donazione_saluto),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                // CORPO SCORREVOLE IN SCHEDE (Senza table wrapper superfluo)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Scheda 1: Messaggio Personale Nicola
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.msg_donazione_intro),
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Start,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-
-                    // Scheda 2: Focus Box "Senza Pubblicità"
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.msg_donazione_promessa),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(12.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    // Scheda 3: Obiettivo e Ringraziamenti
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.msg_donazione_scopo),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Start,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(bottom = 8.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                            )
-                            Text(
-                                text = stringResource(R.string.msg_donazione_grazie),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Start,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-                // PULSANTI DI AZIONE
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Bottone Paypal
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            val paypalUrl = "https://www.paypal.com/donate/?hosted_button_id=XJF97D5YQ5SXE"
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(paypalUrl))
-                            try { context.startActivity(intent) } catch (e: Exception) {}
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(20.dp)),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_paypal_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = Color.Unspecified
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_donazione_paypal),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_donazione_chiudi),
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * LAYOUT ORIZZONTALE (Landscape Split-Screen)
- */
-@Composable
-private fun DonationDialogLandscape(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.90f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // PANNELLO SINISTRO (~28%): Icona Cuore, Titolo, Tasto Chiudi ancorato
-                Column(
-                    modifier = Modifier
-                        .weight(0.28f)
-                        .wrapContentHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = null,
-                            tint = Color(0xFFE91E63),
-                            modifier = Modifier
-                                .size(44.dp)
-                                .padding(bottom = 4.dp)
-                        )
-                        AutoResizedText(
-                            text = stringResource(R.string.titolo_donazione),
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.msg_donazione_saluto),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_donazione_chiudi),
-                            fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-
-                // PANNELLO DESTRO (~72%): Schede Messaggio + Bottone Paypal (Senza table wrapper superfluo)
-                Column(
-                    modifier = Modifier
-                        .weight(0.72f)
-                        .wrapContentHeight()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Scheda 1: Messaggio Intro Nicola
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.msg_donazione_intro),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-
-                    // Scheda 2: Ad-Free Promessa + PayPal Action
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.msg_donazione_promessa),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp)
-                            )
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    val paypalUrl = "https://www.paypal.com/donate/?hosted_button_id=XJF97D5YQ5SXE"
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(paypalUrl))
-                                    try { context.startActivity(intent) } catch (e: Exception) {}
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_paypal_logo),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = Color.Unspecified
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.btn_donazione_paypal),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                        }
-                    }
-
-                    // Scheda 3: Privacy & Ringraziamenti
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = stringResource(R.string.msg_donazione_scopo),
-                                style = MaterialTheme.typography.bodySmall,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.padding(bottom = 6.dp)
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(bottom = 6.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                            )
-                            Text(
-                                text = stringResource(R.string.msg_donazione_grazie),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
