@@ -7,7 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,10 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
@@ -27,7 +31,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,10 +39,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.n380.scorecounter.R
+import com.n380.scorecounter.ui.screens.landscape.BackupRestoreDialogLandscape
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,17 +55,29 @@ import java.util.Locale
  * ====================================================================
  * STATO DELLA NAVIGAZIONE INTERNA AL DIALOGO DI BACKUP
  * ====================================================================
- * - MAIN: Vista principale con le schede di esportazione, importazione e privacy.
+ * - MAIN: Vista principale con le schede di esportazione e importazione.
  * - EXPORT_CHOICE: Sotto-vista animata per la scelta tra "Salva sul dispositivo" e "Condividi file".
+ *
+ * Visibilità 'internal' per essere condiviso tra il layout Portrait e il file Landscape separato.
  */
-private enum class ExportScreen { MAIN, EXPORT_CHOICE }
+internal enum class ExportScreen { MAIN, EXPORT_CHOICE }
+
+/**
+ * 🧠 HELPER PULIZIA EMOJI DALLE STRINGHE:
+ * Rimuove eventuali emoji o simboli iniziali presenti nei titoli delle risorse XML
+ * (es. "📤 Esporta salvataggi" -> "Esporta salvataggi") così da poterli affiancare
+ * a icone vettoriali Material 3 pulite senza toccare i file strings.xml.
+ */
+internal fun String.stripLeadingEmoji(): String =
+    this.dropWhile { !it.isLetter() }.trim()
 
 /**
  * ====================================================================
  * COMPONENTE UI: DIALOGO BACKUP E RIPRISTINO DATI (JSON)
  * ====================================================================
  * Gestisce l'intero flusso di esportazione e importazione dei salvataggi dell'app
- * con navigazione interna a scorrimento orizzontale (AnimatedContent) e altezza dinamica.
+ * con navigazione interna a scorrimento orizzontale (AnimatedContent) e altezza dinamica,
+ * delegando la presentazione ai layout dedicati Portrait e Landscape (Smartphone/Tablet).
  */
 @Composable
 fun BackupRestoreDialog(
@@ -79,9 +97,6 @@ fun BackupRestoreDialog(
     // Identifichiamo se lo schermo è in orientamento Orizzontale (Landscape)
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    // Identifichiamo se siamo su uno Smartphone in Landscape (altezza ristretta < 500dp), dove serve il layout a 2 colonne
-    val isSmallScreenLandscape = isLandscape && configuration.screenHeightDp < 500
-
     // --------------------------------------------------------------------
     // STATI REATTIVI LOCALI PER IL FLUSSO DEI SOTTO-DIALOGHI
     // --------------------------------------------------------------------
@@ -93,9 +108,6 @@ fun BackupRestoreDialog(
 
     // `showIncompatibleFileError`: Flag booleano attivato se il file selezionato dall'utente non è un JSON valido di ScoreCounter
     var showIncompatibleFileError by remember { mutableStateOf(false) }
-
-    // `showExportChoiceDialog`: Flag booleano per aprire il sotto-dialogo di scelta tra "Salva sul dispositivo" e "Condividi file"
-    var showExportChoiceDialog by remember { mutableStateOf(false) }
 
     // Stringhe di notifica pre-calcolate nel contesto Composable per la formattazione dei messaggi
     val msgExportOk = stringResource(R.string.msg_backup_esportato_ok)
@@ -233,7 +245,11 @@ fun BackupRestoreDialog(
                             )
                         },
                         modifier = Modifier.fillMaxWidth().height(44.dp),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     ) {
                         AutoResizedText(text = stringResource(R.string.btn_unisci_dati), fontWeight = FontWeight.Bold)
                     }
@@ -383,7 +399,11 @@ fun BackupRestoreDialog(
                         showIncompatibleFileError = false
                     },
                     modifier = Modifier.fillMaxWidth().height(44.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 ) {
                     AutoResizedText(
                         text = stringResource(R.string.btn_ho_capito),
@@ -397,8 +417,11 @@ fun BackupRestoreDialog(
 }
 
 /**
+ * ====================================================================
  * LAYOUT VERTICALE (Portrait) PER IL DIALOGO PRINCIPALE
- * Con navigazione interna animata (AnimatedContent) tra vista principale e sotto-menu di esportazione.
+ * ====================================================================
+ * Con navigazione interna animata (AnimatedContent + GPU graphicsLayer)
+ * tra vista principale e sotto-menu di esportazione.
  */
 @Composable
 private fun BackupRestoreDialogPortrait(
@@ -407,7 +430,10 @@ private fun BackupRestoreDialogPortrait(
     onImportClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    // Su tablet in verticale limitiamo la larghezza massima a 520.dp per non allargare eccessivamente il modale
+    val isTabletPortrait = configuration.screenWidthDp >= 600
     val haptic = LocalHapticFeedback.current
 
     var currentScreen by remember { mutableStateOf(ExportScreen.MAIN) }
@@ -426,7 +452,13 @@ private fun BackupRestoreDialogPortrait(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
+                .then(
+                    if (isTabletPortrait) {
+                        Modifier.widthIn(max = 520.dp).fillMaxWidth(0.75f)
+                    } else {
+                        Modifier.fillMaxWidth(0.92f)
+                    }
+                )
                 .wrapContentHeight()
                 .heightIn(max = screenHeight * 0.88f),
             shape = RoundedCornerShape(24.dp),
@@ -438,20 +470,29 @@ private fun BackupRestoreDialogPortrait(
                 targetState = currentScreen,
                 // 🧠 OTTIMIZZAZIONE PRESTAZIONI (Accelerazione Hardware GPU):
                 // `Modifier.graphicsLayer()` forza il rendering off-screen su GPU durante lo slide,
-                // evitando ricalcoli di layout (measure/layout pass) superflui e garantendo 60/120 FPS stabili.
+                // garantendo 60/120 FPS stabili senza ricalcoli CPU per ogni pixel spostato.
                 modifier = Modifier.graphicsLayer(),
                 transitionSpec = {
-                    // 🧠 TRANSIZIONE FLUIDA OTTIMIZZATA:
-                    // Usiamo una durata ridotta a 220ms con curva di accelerazione 'FastOutSlowInEasing'
-                    // e uno spostamento parziale (width / 3) anziché a schermo intero (width),
-                    // eliminando qualsiasi effetto di scatto (jank) al ritorno alla vista principale.
-                    if (targetState == ExportScreen.EXPORT_CHOICE) {
-                        (slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> width / 3 } + fadeIn(animationSpec = tween(220))) togetherWith
-                        (slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> -width / 3 } + fadeOut(animationSpec = tween(220)))
+                    val slideTween = tween<IntOffset>(200, easing = FastOutSlowInEasing)
+                    val fadeTween = tween<Float>(180, easing = FastOutSlowInEasing)
+
+                    val contentTransform = if (targetState == ExportScreen.EXPORT_CHOICE) {
+                        (slideInHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
+                                (slideOutHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeOut(animationSpec = fadeTween))
                     } else {
-                        (slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> -width / 3 } + fadeIn(animationSpec = tween(220))) togetherWith
-                        (slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> width / 3 } + fadeOut(animationSpec = tween(220)))
+                        (slideInHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
+                                (slideOutHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeOut(animationSpec = fadeTween))
                     }
+
+                    // 🧠 FIX DEFINITIVO SCATTI & RITARDO PULSANTE "CHIUDI" (snap SizeTransform):
+                    // Interpolare gradualmente l'altezza dentro un Dialog Android costringe il WindowManager
+                    // a ridimensionare la finestra di sistema su ogni singolo frame (IPC bloccante) e schiaccia
+                    // temporaneamente la colonna centrale di MAIN, facendo comparire il tasto Chiudi in ritardo.
+                    // Con `snap()`, la finestra assume subito l'altezza finale al Frame 0 in un unico passaggio
+                    // e l'intera schermata (incluso Chiudi) entra fluida senza alcun lag.
+                    contentTransform.using(
+                        SizeTransform(clip = false) { _, _ -> snap() }
+                    )
                 },
                 label = "BackupPortraitAnimation"
             ) { screen ->
@@ -464,7 +505,8 @@ private fun BackupRestoreDialogPortrait(
                                 .padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            // Intestazione
+                            // Intestazione con l'icona originale dei tre dischi impilati (Icons.Filled.Storage)
+                            // Senza riquadri colorati attorno all'icona, per non farla sembrare un pulsante.
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth()
@@ -473,9 +515,11 @@ private fun BackupRestoreDialogPortrait(
                                     imageVector = Icons.Filled.Storage,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp).padding(end = 10.dp)
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .padding(end = 10.dp)
                                 )
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.titolo_backup_dialog),
                                         fontWeight = FontWeight.Black,
@@ -490,7 +534,6 @@ private fun BackupRestoreDialogPortrait(
                                 }
                             }
 
-
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -498,78 +541,116 @@ private fun BackupRestoreDialogPortrait(
                                     .verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                // Scheda 1: Esporta salvataggi
+                                // Scheda 1: Esporta salvataggi (Icona Material pulita accanto al titolo)
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.titolo_esporta_backup),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Upload,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.titolo_esporta_backup).stripLeadingEmoji(),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                        }
                                         Text(
                                             text = stringResource(R.string.msg_esporta_backup),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(bottom = 8.dp)
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Button(
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                                 currentScreen = ExportScreen.EXPORT_CHOICE
                                             },
-                                            modifier = Modifier.fillMaxWidth().height(42.dp),
-                                            shape = RoundedCornerShape(16.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(44.dp),
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
                                         ) {
                                             Icon(Icons.Filled.Upload, null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            AutoResizedText(
+                                            Text(
                                                 text = stringResource(R.string.btn_esporta_backup),
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
                                 }
 
-                                // Scheda 2: Importa salvataggi
+                                // Scheda 2: Importa salvataggi (Icona Material pulita accanto al titolo)
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.titolo_importa_backup),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            modifier = Modifier.padding(bottom = 4.dp)
-                                        )
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Download,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.titolo_importa_backup).stripLeadingEmoji(),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                        }
                                         Text(
                                             text = stringResource(R.string.msg_importa_backup),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(bottom = 8.dp)
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         OutlinedButton(
                                             onClick = onImportClick,
-                                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(44.dp),
                                             shape = RoundedCornerShape(16.dp),
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
                                         ) {
                                             Icon(Icons.Filled.Download, null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            AutoResizedText(
+                                            Text(
                                                 text = stringResource(R.string.btn_importa_file),
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -578,22 +659,31 @@ private fun BackupRestoreDialogPortrait(
 
                             // Tasto Chiudi
                             OutlinedButton(
-                                onClick = onDismiss,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onDismiss()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
                                 shape = RoundedCornerShape(20.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
                                 Icon(Icons.Filled.Close, null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                AutoResizedText(
+                                Text(
                                     text = stringResource(R.string.btn_chiudi_backup),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
+
                     ExportScreen.EXPORT_CHOICE -> {
                         Column(
                             modifier = Modifier
@@ -603,28 +693,25 @@ private fun BackupRestoreDialogPortrait(
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            // Intestazione centrata
-                            Column(
+                            // Intestazione con icona Material pulita (senza riquadri colorati)
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Upload,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp).padding(bottom = 4.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    AutoResizedText(
-                                        text = stringResource(R.string.titolo_dialog_esporta_scelta),
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.titolo_dialog_esporta_scelta),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
 
                             // Corpo opzioni
@@ -639,33 +726,24 @@ private fun BackupRestoreDialogPortrait(
                                 Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        currentScreen = ExportScreen.MAIN
                                         onExportSaveClick()
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                            modifier = Modifier.size(40.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Download,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
+                                        Icon(
+                                            imageVector = Icons.Filled.SaveAlt,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(26.dp)
+                                        )
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
@@ -680,6 +758,12 @@ private fun BackupRestoreDialogPortrait(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
 
@@ -687,33 +771,24 @@ private fun BackupRestoreDialogPortrait(
                                 Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        currentScreen = ExportScreen.MAIN
                                         onExportShareClick()
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                            modifier = Modifier.size(40.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Share,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
+                                        Icon(
+                                            imageVector = Icons.Filled.Share,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(26.dp)
+                                        )
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
@@ -728,6 +803,12 @@ private fun BackupRestoreDialogPortrait(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
                             }
@@ -738,399 +819,23 @@ private fun BackupRestoreDialogPortrait(
                                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                     currentScreen = ExportScreen.MAIN
                                 },
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
                                 shape = RoundedCornerShape(20.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                AutoResizedText(
+                                Text(
                                     text = stringResource(R.string.btn_indietro),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * LAYOUT ORIZZONTALE (Landscape Split-Screen) PER IL DIALOGO PRINCIPALE
- * Con navigazione interna animata (AnimatedContent) tra vista principale e sotto-menu di esportazione.
- */
-@Composable
-private fun BackupRestoreDialogLandscape(
-    onExportSaveClick: () -> Unit,
-    onExportShareClick: () -> Unit,
-    onImportClick: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val haptic = LocalHapticFeedback.current
-
-    var currentScreen by remember { mutableStateOf(ExportScreen.MAIN) }
-
-    BackHandler(enabled = currentScreen == ExportScreen.EXPORT_CHOICE) {
-        currentScreen = ExportScreen.MAIN
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        // 🧠 PROTEZIONE TOCCO INVOLONTARIO:
-        // `dismissOnClickOutside = false` impedisce la chiusura accidentale del dialogo se l'utente tocca lo sfondo scuro esterno in Landscape.
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.90f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // PANNELLO SINISTRO (~28%): Intestazione + Tasto chiusura
-                Column(
-                    modifier = Modifier
-                        .weight(0.28f)
-                        .wrapContentHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Storage,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .padding(bottom = 4.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.titolo_backup_dialog),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.desc_backup_dialog),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Icon(Icons.Filled.Close, null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_chiudi_backup),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                // PANNELLO DESTRO (~72%): AnimatedContent tra Vista Principale e Sottomenu Esportazione (Senza table wrapper superfluo)
-                Surface(
-                    modifier = Modifier
-                        .weight(0.72f)
-                        .wrapContentHeight(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                ) {
-                    AnimatedContent(
-                        targetState = currentScreen,
-                        // 🧠 OTTIMIZZAZIONE PRESTAZIONI (Accelerazione Hardware GPU) in Landscape:
-                        // Forza il rendering off-screen su GPU per azzerare qualsiasi scatto (jank) durante la transizione orizzontale.
-                        modifier = Modifier.graphicsLayer(),
-                        transitionSpec = {
-                            if (targetState == ExportScreen.EXPORT_CHOICE) {
-                                (slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> width / 3 } + fadeIn(animationSpec = tween(220))) togetherWith
-                                (slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> -width / 3 } + fadeOut(animationSpec = tween(220)))
-                            } else {
-                                (slideInHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> -width / 3 } + fadeIn(animationSpec = tween(220))) togetherWith
-                                (slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { width -> width / 3 } + fadeOut(animationSpec = tween(220)))
-                            }
-                        },
-                        label = "BackupLandscapeAnimation"
-                    ) { screen ->
-                        when (screen) {
-                            ExportScreen.MAIN -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .wrapContentHeight()
-                                        .padding(12.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    // Scheda Esportazione
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                                Text(
-                                                    text = stringResource(R.string.titolo_esporta_backup),
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.msg_esporta_backup),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Button(
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                    currentScreen = ExportScreen.EXPORT_CHOICE
-                                                },
-                                                shape = RoundedCornerShape(16.dp)
-                                            ) {
-                                                Icon(Icons.Filled.Upload, null, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(
-                                                    text = stringResource(R.string.btn_esporta_backup),
-                                                    fontWeight = FontWeight.Bold,
-                                                    style = MaterialTheme.typography.labelLarge
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Scheda Importazione
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                                Text(
-                                                    text = stringResource(R.string.titolo_importa_backup),
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.msg_importa_backup),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            OutlinedButton(
-                                                onClick = onImportClick,
-                                                shape = RoundedCornerShape(16.dp),
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                                            ) {
-                                                Icon(Icons.Filled.Download, null, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(
-                                                    text = stringResource(R.string.btn_importa_file),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    style = MaterialTheme.typography.labelLarge
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            ExportScreen.EXPORT_CHOICE -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .wrapContentHeight()
-                                        .padding(12.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Upload,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(32.dp).padding(bottom = 2.dp)
-                                        )
-                                        Box(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            AutoResizedText(
-                                                text = stringResource(R.string.titolo_dialog_esporta_scelta),
-                                                fontWeight = FontWeight.Bold,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-
-                                    // Opzione 1: Salva sul dispositivo
-                                    Surface(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            currentScreen = ExportScreen.MAIN
-                                            onExportSaveClick()
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = MaterialTheme.colorScheme.primaryContainer,
-                                                modifier = Modifier.size(36.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.Download,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(R.string.opt_salva_dispositivo),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.desc_salva_dispositivo),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Opzione 2: Condividi file
-                                    Surface(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            currentScreen = ExportScreen.MAIN
-                                            onExportShareClick()
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                                modifier = Modifier.size(36.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.Share,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(R.string.opt_condividi_backup),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.desc_condividi_backup),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Tasto Indietro
-                                    OutlinedButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            currentScreen = ExportScreen.MAIN
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(40.dp),
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        AutoResizedText(
-                                            text = stringResource(R.string.btn_indietro),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
