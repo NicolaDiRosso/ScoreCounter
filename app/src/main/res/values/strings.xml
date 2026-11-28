@@ -196,7 +196,9 @@
     <string name="desc_condividi">Share</string>
     <string name="btn_condividi_risultati">Share results</string>
     <string name="desc_home_icon">Home</string>
-    <string name="btn_torna_home">Back to home</string>
+    <string name="btn_torna_home">Home</string>
+    <string name="desc_rivincita">Start rematch</string>
+    <string name="btn_rivincita">Rematch</string>
     <string name="label_tempo_gioco">⏱️ Playtime: %s</string>
     <string name="btn_premi_partita">Match awards</string>
     <string name="desc_info_premi">Awards info</string>

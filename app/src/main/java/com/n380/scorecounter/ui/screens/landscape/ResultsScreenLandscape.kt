@@ -2,6 +2,7 @@ package com.n380.scorecounter.ui.screens.landscape
 
 import android.view.View
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
@@ -41,8 +43,8 @@ import kotlinx.coroutines.launch
  * SCHERMATA RISULTATI ORIZZONTALE (ResultsScreenLandscape.kt)
  * ====================================================================
  * Design System a 2 Colonne Asimmetriche:
- * - Sinistra (~35%): Classifica ordinata dei giocatori + Dock con Tasto Condividi e Torna alla Home.
- * - Destra (~65%): Grafico dell'andamento punteggi e griglia dei Premi della Partita.
+ * - Sinistra (~40%): Titolo, barra riepilogativa (durata, criterio vittoria, Condividi), Classifica + Dock (Rivincita / Home).
+ * - Destra (~60%): Grafico dell'andamento punteggi e griglia dei Premi della Partita.
  * ====================================================================
  */
 @Composable
@@ -64,7 +66,8 @@ fun ResultsScreenLandscape(
     onIsClosingChange: (Boolean) -> Unit,
     showConfetti: Boolean,
     onShowConfettiChange: (Boolean) -> Unit,
-    onNavigateHome: () -> Unit
+    onNavigateHome: () -> Unit,
+    onNavigateToCounter: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -109,69 +112,149 @@ fun ResultsScreenLandscape(
                             .fillMaxSize()
                             .padding(12.dp)
                     ) {
-                        // Titolo Match e Tempo
+                        // Titolo della sfida pulito a tutta larghezza
                         AutoResizedText(
                             text = viewModel.matchTitle.ifEmpty { stringResource(R.string.titolo_sfida_default) },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp)
                         )
-                        // 🧠 PILLOLE INFORMATIVE ADATTIVE (Tempo di gioco e Criterio Punteggio Minimo)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+
+                        // 🧠 FASCIA UNIFICATA METADATI + CONDIVIDI:
+                        // Raccoglie durata, criterio di vittoria e pulsante Condividi su una singola riga
+                        // dentro una Surface 'surface' semi-trasparente per staccare nettamente dal fondo 'surfaceVariant'.
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
                         ) {
-                            if (viewModel.matchDurationSeconds > 0) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 10.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Durata + Criterio di vittoria affiancati sulla sinistra
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    if (viewModel.matchDurationSeconds > 0) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Schedule,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = formatTime(viewModel.matchDurationSeconds),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+
+                                        // Separatore verticale discreto tra durata e modalità vittoria
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.dp)
+                                                .height(14.dp)
+                                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                        )
+                                    }
+
+                                    val isLowest = viewModel.isLowestScoreWins
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.weight(1f, fill = false),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.Schedule,
+                                            imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(14.dp)
                                         )
-                                        Text(
-                                            text = formatTime(viewModel.matchDurationSeconds),
+                                        AutoResizedText(
+                                            text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
-                            }
 
-                            val isLowest = viewModel.isLowestScoreWins
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isLowest) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                // Secondo separatore verticale simmetrico prima del pulsante Condividi
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(16.dp)
+                                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                )
+
+                                // PULSANTE CONDIVIDI RISULTATI (Allineato sulla riga dei metadati)
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                        val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+
+                                        val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+
+                                        val shareText = buildMatchShareText(
+                                            context = context,
+                                            title = finalTitle,
+                                            durationSeconds = viewModel.matchDurationSeconds,
+                                            timestamp = System.currentTimeMillis(),
+                                            rankedPlayersData = playersData,
+                                            cecchinoData = mappedCecchino,
+                                            inarrestabileData = mappedInarrestabile,
+                                            gamberoData = mappedGambero,
+                                            feniceData = mappedFenice,
+                                            isLowestScoreWins = viewModel.isLowestScoreWins
+                                        )
+
+                                        coroutineScope.launch {
+                                            try {
+                                                val bitmap = chartView?.drawToBitmap()
+                                                if (bitmap != null) {
+                                                    launchShareIntentWithImage(context, shareText, bitmap)
+                                                } else {
+                                                    launchShareIntent(context, shareText)
+                                                }
+                                            } catch (e: Exception) {
+                                                launchShareIntent(context, shareText)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.size(34.dp),
+                                    shape = RoundedCornerShape(11.dp),
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
                                 ) {
                                     Icon(
-                                        imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
-                                        contentDescription = null,
-                                        tint = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        imageVector = Icons.Filled.Share,
+                                        contentDescription = stringResource(R.string.desc_condividi),
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
                             }
@@ -213,52 +296,34 @@ fun ResultsScreenLandscape(
                             .padding(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // TASTO CONDIVIDI (20% W)
-                        OutlinedButton(
+                        // TASTO SECONDARIO TONALE (A SINISTRA): RIVINCITA
+                        // Colore 'primaryContainer' attenuato (alpha = 0.72f) con 'onPrimaryContainer'
+                        // per mantenere testo e icona scuri in Dark Mode e adattivi in ogni tema.
+                        FilledTonalButton(
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
-                                val playersData = rankedPlayers.map { Pair(it.name, it.score) }
-
-                                val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
-                                val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
-                                val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
-                                val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
-
-                                val shareText = buildMatchShareText(
-                                    context = context,
-                                    title = finalTitle,
-                                    durationSeconds = viewModel.matchDurationSeconds,
-                                    timestamp = System.currentTimeMillis(),
-                                    rankedPlayersData = playersData,
-                                    cecchinoData = mappedCecchino,
-                                    inarrestabileData = mappedInarrestabile,
-                                    gamberoData = mappedGambero,
-                                    feniceData = mappedFenice
-                                )
-
-                                coroutineScope.launch {
-                                    try {
-                                        val bitmap = chartView?.drawToBitmap()
-                                        if (bitmap != null) {
-                                            launchShareIntentWithImage(context, shareText, bitmap)
-                                        } else {
-                                            launchShareIntent(context, shareText)
-                                        }
-                                    } catch (e: Exception) {
-                                        launchShareIntent(context, shareText)
-                                    }
+                                if (!isClosing) {
+                                    onIsClosingChange(true)
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onNavigateToCounter()
                                 }
                             },
-                            modifier = Modifier.weight(0.20f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
-                            contentPadding = PaddingValues(0.dp)
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Icon(Icons.Filled.Share, stringResource(R.string.desc_condividi), modifier = Modifier.size(24.dp))
+                            Icon(Icons.Filled.Replay, null, modifier = Modifier.padding(end = 6.dp).size(20.dp))
+                            AutoResizedText(
+                                text = stringResource(R.string.btn_rivincita),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
 
-                        // TASTO TORNA ALLA HOME (80% W)
+                        // TASTO PRIMARIO (A DESTRA): TORNA ALLA HOME (CALL TO ACTION)
                         Button(
                             onClick = {
                                 if (!isClosing) {
@@ -267,15 +332,16 @@ fun ResultsScreenLandscape(
                                     onNavigateHome()
                                 }
                             },
-                            modifier = Modifier.weight(0.80f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(16.dp),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Icon(Icons.Filled.Home, null, modifier = Modifier.padding(end = 6.dp).size(22.dp))
+                            Icon(Icons.Filled.Home, null, modifier = Modifier.padding(end = 6.dp).size(20.dp))
                             AutoResizedText(
                                 text = stringResource(R.string.btn_torna_home),
                                 style = MaterialTheme.typography.titleMedium,

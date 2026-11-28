@@ -196,7 +196,9 @@
     <string name="desc_condividi">Condividi</string>
     <string name="btn_condividi_risultati">Condividi risultati</string>
     <string name="desc_home_icon">Home</string>
-    <string name="btn_torna_home">Torna alla home</string>
+    <string name="btn_torna_home">Home</string>
+    <string name="desc_rivincita">Avvia rivincita</string>
+    <string name="btn_rivincita">Rivincita</string>
     <string name="label_tempo_gioco">⏱️ Tempo di gioco: %s</string>
     <string name="btn_premi_partita">Premi partita</string>
     <string name="desc_info_premi">Info premi</string>

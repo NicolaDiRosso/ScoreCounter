@@ -196,7 +196,9 @@
     <string name="desc_condividi">साझा करें</string>
     <string name="btn_condividi_risultati">परिणाम साझा करें</string>
     <string name="desc_home_icon">होम</string>
-    <string name="btn_torna_home">होम पर वापस जाएं</string>
+    <string name="btn_torna_home">होम</string>
+    <string name="desc_rivincita">फिर से खेलें</string>
+    <string name="btn_rivincita">फिर से खेलें</string>
     <string name="label_tempo_gioco">⏱️ खेलने का समय: %s</string>
     <string name="btn_premi_partita">मैच के पुरस्कार</string>
     <string name="desc_info_premi">पुरस्कारों की जानकारी</string>

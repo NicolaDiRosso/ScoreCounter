@@ -1256,6 +1256,33 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         undoScoreActionsBackup.clear()
     }
 
+    /**
+     * ====================================================================
+     * AVVIO RIVINCITA (REMATCH)
+     * ====================================================================
+     * Prepara una nuova sfida mantenendo invariati tutti i giocatori (nomi e colori),
+     * il titolo della sfida e le impostazioni/regole della partita precedente
+     * (es. criterio di vittoria, obiettivo, ecc.), azzerando esclusivamente
+     * i punteggi, il cronometro e la cronologia delle mosse.
+     */
+    fun startRematch() {
+        isNavigationLocked = false // Sblocchiamo il lucchetto per la nuova partita!
+        resetTimer() // Riporta il cronometro a 0
+        clearBackup() // Rimuove il backup della partita appena conclusa
+        scoreActions.clear() // Pulizia della cronologia mosse per l'undo
+        undoScoreActionsBackup.clear()
+
+        // Azzeriamo i punteggi e le statistiche di ciascun giocatore riportandoli al punteggio iniziale (initialScore)
+        players.forEach { player ->
+            player.score = initialScore
+            player.isOnFire = false
+            player.fireComboCount = 0
+            player.lastScoreUpdateTime = 0L
+            player.scoreHistory.clear()
+            player.scoreHistory.add(initialScore)
+        }
+    }
+
     // ---> LA FUNZIONE DI SALVATAGGIO DEFINITIVA <---
     fun saveCurrentMatch() {
         if (players.isEmpty()) return

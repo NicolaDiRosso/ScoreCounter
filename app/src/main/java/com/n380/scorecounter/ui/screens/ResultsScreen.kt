@@ -2,12 +2,14 @@ package com.n380.scorecounter.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,11 +61,12 @@ import com.n380.scorecounter.ui.components.ChartGuideDialog
 @Composable
 fun ResultsScreen(
     viewModel: MatchViewModel,
-    onNavigateHome: () -> Unit
+    onNavigateHome: () -> Unit,
+    onNavigateToCounter: () -> Unit
 ) {
     /**
      * IL COMMENTO DELLA LAMBDA EXPRESSION
-     * * Dove:
+     * Dove:
      * val rankedPlayers = Stiamo creando una nuova variabile immutabile (val) che chiamiamo "giocatori classificati".
      * Nota importante: questa operazione non va a scombinare la lista originale dentro il ViewModel;
      * prende l'elenco originale, lo ordina e salva il risultato ordinato dentro questo nuovo cassetto.
@@ -76,7 +79,7 @@ fun ResultsScreen(
      * sorted: Ordina
      * By: In base a...
      * Descending: Dal più grande al più piccolo.
-     * * { player -> player.score } (La vera magia: La Lambda)
+     * { player -> player.score } (La vera magia: La Lambda)
      * Le parentesi graffe indicano una Lambda Expression (una funzione passata al volo).
      * La funzione sortedByDescending è stupida: sa come ordinare i numeri, ma non sa cos'è un "Giocatore".
      * Quindi ti chiede: "Ehi, mi hai dato una lista di oggetti Giocatore. Io non so come confrontarli.
@@ -210,7 +213,8 @@ fun ResultsScreen(
             onIsClosingChange = { isClosing = it },
             showConfetti = showConfetti,
             onShowConfettiChange = { showConfetti = it },
-            onNavigateHome = onNavigateHome
+            onNavigateHome = onNavigateHome,
+            onNavigateToCounter = onNavigateToCounter
         )
     } else {
         // ====================================================================
@@ -219,388 +223,414 @@ fun ResultsScreen(
         Box(modifier = Modifier.fillMaxSize()) {
 
             Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
-            bottomBar = {
-                // ---> LEZIONE: IL "DOCK" ANCORATO AI BORDI <---
-                // Rimuoviamo il padding esterno (start, end, bottom) per far aderire
-                // la Surface ai bordi fisici dello schermo, esattamente come nella CounterScreen.
-                Surface(
-                    modifier = staggeredModifier(rankedPlayers.size + 3), // Manteniamo solo l'animazione!
-                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                bottomBar = {
+                    // ---> LEZIONE: IL "DOCK" ANCORATO AI BORDI <---
+                    // Rimuoviamo il padding esterno per far aderire la Surface ai bordi fisici.
+                    Surface(
+                        modifier = staggeredModifier(rankedPlayers.size + 3),
+                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
 
-                    // Modifichiamo la forma: arrotondiamo SOLO gli angoli superiori (24.dp).
-                    // Gli angoli inferiori resteranno a 0.dp (piatti) per combaciare con il vetro del telefono.
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding() // Protezione dalla barra bianca di sistema Android
-                            // Il padding INTERNO a 16.dp garantisce che i bottoni non tocchino
-                            // i bordi dello schermo, rimanendo larghi esattamente quanto le card sopra!
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        // Distanziatore orizzontale tra i due bottoni
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        // Modifichiamo la forma: arrotondiamo SOLO gli angoli superiori (24.dp).
+                        // Gli angoli inferiori resteranno a 0.dp (piatti) per combaciare con il vetro del telefono.
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
                     ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding() // Protezione dalla barra bianca di sistema Android
+                                // Il padding INTERNO a 16.dp garantisce che i bottoni non tocchino
+                                // i bordi dello schermo, rimanendo larghi esattamente quanto le card sopra!
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            // Distanziatore orizzontale tra i due bottoni
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
 
-                        // ========================================================
-                        // TASTO SECONDARIO: CONDIVIDI RISULTATI (GHOST BUTTON ASIMMETRICO)
-                        // ========================================================
-                        OutlinedButton(
-                            onClick = {
-                                // Trigger aptico per la risposta fisica al tocco
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-
-                                // LEZIONE I18N: Fallback testuale
-                                // Se la sfida non ha nome usiamo la stringa estratta sopra tramite stringResource
-                                val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
-
-                                // ====================================================================
-                                // DATA MAPPING (Mappatura dei Dati)
-                                // Operazione vitale: La funzione '.map' cicla tutti gli oggetti 'Player'
-                                // e li converte nella nostra struttura universale Pair(Nome, Punteggio),
-                                // estraendo solo i dati necessari e scartando il resto (es. i colori).
-                                // ====================================================================
-                                val playersData = rankedPlayers.map { Pair(it.name, it.score) }
-
-                                // Mappatura sicura dei Nullable.
-                                // 'it' rappresenta la Pair originale restituita dal ViewModel.
-                                // Riformattiamo creando una nuova Pair contenente solo String e Int.
-                                val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
-                                val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
-                                val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
-                                val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
-
-                                // DELEGA DELL'ELABORAZIONE
-                                // Invochiamo la nostra utility passando i dati formattati al file ShareUtils.
-                                val shareText = buildMatchShareText(
-                                    // Passiamo il Context per consentire alla funzione non-Composable di accedere alle risorse di sistema e ai file strings.xml
-                                    context = context,
-                                    title = finalTitle,
-                                    durationSeconds = viewModel.matchDurationSeconds,
-                                    timestamp = System.currentTimeMillis(), // Timestamp catturato real-time
-                                    rankedPlayersData = playersData,
-                                    cecchinoData = mappedCecchino,
-                                    inarrestabileData = mappedInarrestabile,
-                                    gamberoData = mappedGambero,
-                                    feniceData = mappedFenice,
-                                    isLowestScoreWins = viewModel.isLowestScoreWins
-                                )
-
-                                // 📸 CATTURA E CONDIVISIONE COMBINATA
-                                // Lanciamo una Coroutine perché la conversione in Bitmap richiede un attimo di elaborazione
-                                coroutineScope.launch {
-                                    try {
-                                        // Fotografiamo il grafico catturato dalla View
-                                        val bitmap = chartView?.drawToBitmap()
-                                        if (bitmap != null) {
-                                            // Inviamo sia il testo che l'immagine
-                                            launchShareIntentWithImage(context, shareText, bitmap)
-                                        } else {
-                                            launchShareIntent(context, shareText)
-                                        }
-                                    } catch (e: Exception) {
-                                        // Se la cattura fallisce (es. dispositivo non supportato), invia solo il testo
-                                        launchShareIntent(context, shareText)
+                            // ========================================================
+                            // TASTO SECONDARIO TONALE (A SINISTRA): RIVINCITA
+                            // ========================================================
+                            // 🧠 UX MATERIAL 3 & COERENZA CROMATICA:
+                            // Usiamo 'primaryContainer' attenuato (alpha = 0.72f) con 'onPrimaryContainer'
+                            // (lo stesso schema dei tasti strumento in CounterScreen). In questo modo:
+                            // - In Dark Mode entrambi i pulsanti hanno testo e icona scuri su sfondo chiaro;
+                            // - Si adattano automaticamente a Light Mode e Material You (Dynamic Color);
+                            // - Resta comunque subordinato al tasto primario 'Home' (pieno al 100% e con ombra).
+                            FilledTonalButton(
+                                onClick = {
+                                    if (!isClosing) {
+                                        isClosing = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onNavigateToCounter()
                                     }
-                                }
-                            },
-                            modifier = Modifier
-                                // LEZIONE UI: Asimmetria 25/75.
-                                // Assegnando un weight di 0.25f, questo bottone occupera' esattamente il 25%
-                                // dello spazio orizzontale disponibile nella Row.
-                                .weight(0.20f)
-                                // Allineamento dell'altezza massiccia coerente con il resto dell'app
-                                .height(72.dp),
-                            // Stondatura coerente con l'altezza 72.dp
-                            shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(
-                                2.dp,
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-                            ),
-                            // Rimuoviamo il padding interno standard per permettere all'icona di centrarsi perfettamente
-                            // in un bottone quadrato o stretto, evitando schiacciamenti visivi.
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Share,
-                                contentDescription = stringResource(R.string.desc_condividi), // I18N
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-
-                        // ========================================================
-                        // TASTO PRIMARIO: SALVA E TORNA ALLA HOME (CALL TO ACTION)
-                        // ========================================================
-                        Button(
-                            onClick = {
-                                // PREVENZIONE DOPPIO CLICK (Debounce)
-                                if (!isClosing) {
-                                    isClosing = true
-                                    // Feedback tattile premium come nella Home
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onNavigateHome() // Ritorno alla schermata precedente
-                                }
-                                // questo codice non impedisce di effettuare più durnate l'animazione di chiusura
-                                /*haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.saveCurrentMatch()
-                                onNavigateHome()*/
-                            },
-                            modifier = Modifier
-                                // LEZIONE UI: Asimmetria 25/75.
-                                // Assegnando un weight di 0.75f, questo bottone occupera' il restante 75%.
-                                .weight(0.80f)
-                                .height(72.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            // Applichiamo lo spostamento ottico per bilanciare l'icona con il testo
-                            contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                        ) {
-                            // icona coerente per il rientro alla Home
-                            Icon(
-                                imageVector = Icons.Filled.Home, // L'icona della casetta
-                                contentDescription = stringResource(R.string.desc_home_icon), // I18N
-                                modifier = Modifier.padding(end = 8.dp).size(28.dp)
-                            )
-                            // UI REFINEMENT: Testo pulsante adattivo
-                            AutoResizedText(
-                                // Ho abbreviato leggermente il testo per non farlo sbordare
-                                // ora che c'è l'icona, mantenendo però il significato intatto
-                                text = stringResource(R.string.btn_torna_home), // I18N
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp)
-            ) {
-
-                // --- INTESTAZIONE (Titolo e Cronometro) ---
-                Column(
-                    // modificato il padding: invece di 'vertical = 16.dp' (che dava 16 sopra e 16 sotto),
-                    // diamo 16.dp in alto, ma solo 10.dp in basso per avvicinare il blocco al Tavolo.
-                    modifier = staggeredModifier(0).fillMaxWidth()
-                        .padding(top = 16.dp, bottom = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // 🧠 UI REFINEMENT: Titolo pagina adattivo
-                    AutoResizedText(
-                        text = viewModel.matchTitle.ifEmpty { stringResource(R.string.titolo_sfida_default) }, // 🌍 I18N
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    // 🧠 PILLOLE INFORMATIVE ADATTIVE (Tempo di gioco e Criterio Punteggio Minimo)
-                    // Utilizziamo una Row centrata orizzontalmente per mostrare badge compatti in stile Material 3
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Riquadro 1: Durata della partita (Mostrato se i secondi registrati sono maggiori di zero)
-                        if (viewModel.matchDurationSeconds > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = formatTime(viewModel.matchDurationSeconds),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        // 🧠 GESTIONE CONDIZIONALE DEL CRITERIO DI VITTORIA (Sempre visibile in entrambe le modalità):
-                        // - Se la partita usa la modalità "Punteggio più basso" (isLowestScoreWins = true), coloriamo la pillola
-                        //   con un tono accentato di risalto (tertiaryContainer) e l'icona "TrendingDown".
-                        // - Se la partita usa la modalità standard "Punteggio più alto" (isLowestScoreWins = false), mostriamo
-                        //   esattamente la stessa forma geometrica ma con uno stile discreto e neutro (surfaceVariant) e l'icona "TrendingUp".
-                        val isLowest = viewModel.isLowestScoreWins
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isLowest) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(64.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                contentPadding = ButtonDefaults.ButtonWithIconContentPadding
                             ) {
                                 Icon(
-                                    imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
-                                    contentDescription = null,
-                                    tint = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    imageVector = Icons.Filled.Replay,
+                                    contentDescription = stringResource(R.string.desc_rivincita), // I18N
+                                    modifier = Modifier.padding(end = 8.dp).size(26.dp)
                                 )
-                                Text(
-                                    text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_rivincita), // I18N
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            // ========================================================
+                            // TASTO PRIMARIO (A DESTRA): TORNA ALLA HOME (CALL TO ACTION)
+                            // ========================================================
+                            // Mantiene il massimo risalto visivo (primaryContainer) e la posizione
+                            // naturale in basso a destra come azione principale di chiusura sessione.
+                            Button(
+                                onClick = {
+                                    if (!isClosing) {
+                                        isClosing = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onNavigateHome()
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(64.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Home,
+                                    contentDescription = stringResource(R.string.desc_home_icon), // I18N
+                                    modifier = Modifier.padding(end = 8.dp).size(26.dp)
+                                )
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_torna_home), // I18N
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
                     }
                 }
-
-                // ====================================================================
-                // ---> IL TAVOLO (Scatola Grigia Contenitiva) <---
-                // ====================================================================
-                Card(
+            ) { innerPadding ->
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        // weight(1f) permette alla card di occupare tutto lo spazio fino ai bottoni
-                        .weight(1f)
-                        .padding(bottom = 16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    // Stondatura completa a 24.dp per coerenza con la CounterScreen
-                    shape = RoundedCornerShape(24.dp)
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(horizontal = 16.dp)
                 ) {
-                    // LazyColumn rimossa: usiamo una Column DENTRO il tavolo, per scorrere i giocatori e il grafico.
-                    // 🧠 KOTLIN & COMPOSE TEORIA: Column vs LazyColumn
-                    // Sostituendo la LazyColumn con una Column dotata di verticalScroll, forziamo Compose
-                    // a generare immediatamente anche le card fuori schermo all'apertura della pagina.
-                    // In questo modo il timer dell'animazione a cascata scatterà per tutte in perfetta sequenza!
+
+                    // --- INTESTAZIONE (Titolo della Sfida) ---
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            // Aggiungiamo lo scorrimento manuale fluido al posto della LazyColumn
-                            .verticalScroll(rememberScrollState())
-                            // Il padding interno sostituisce il 'contentPadding' che avevamo prima
-                            .padding(top = 16.dp, start = 12.dp, end = 12.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = staggeredModifier(0).fillMaxWidth()
+                            .padding(top = 16.dp, bottom = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        // 🧠 UI REFINEMENT: Titolo pagina adattivo
+                        AutoResizedText(
+                            text = viewModel.matchTitle.ifEmpty { stringResource(R.string.titolo_sfida_default) }, // 🌍 I18N
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
-                        // Controllo di sicurezza
-                        if (rankedPlayers.isNotEmpty()) {
-
-                            // --- LA CLASSIFICA GIOCATORI (CON GESTIONE PAREGGIO EX-AEQUO) ---
-                            // 🧠 SPIEGAZIONE DIDATTICA:
-                            // Calcoliamo le posizioni reali secondo lo standard competition ranking (1, 1, 3...):
-                            // Se due o più giocatori finiscono a pari merito al primo posto,
-                            // tutti ricevono position = 1. Questo fa scattare su ciascuna card lo stile vincente pieno,
-                            // l'elevazione a 8.dp, lo shimmer animato e l'icona del trofeo dorato.
-                            val rankedWithPositions = remember(rankedPlayers) {
-                                calculateRankings(rankedPlayers) { it.score }
-                            }
-
-                            // Utilizziamo forEachIndexed al posto di itemsIndexed (che è esclusivo delle LazyColumn)
-                            rankedWithPositions.forEachIndexed { index, (player, position) ->
-                                PlayerResultCard(
-                                    player = player,
-                                    position = position, // Posizione calcolata con ex-aequo (1 per tutti i primi posti)
-                                    modifier = staggeredModifier(index + 1)
-                                )
-                            }
-
-                            // --- GRAFICO FINALE ---
-                            // Avendo rimosso la LazyColumn, non siamo più costretti a racchiudere i blocchi
-                            // dentro 'item { ... }'. I componenti possono essere inseriti liberamente.
-
-                            // Ridotto da 24.dp a 8.dp per avvicinare il grafico alla classifica
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Column(
-                                modifier = staggeredModifier(rankedPlayers.size + 2) // Animazione finale
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp)
+                    // ====================================================================
+                    // ---> RIQUADRO SUPERIORE RIEPILOGATIVO CON PULSANTE CONDIVIDI <---
+                    // ====================================================================
+                    // Stesso stile visivo del riquadro grande sottostante (surfaceVariant, RoundedCornerShape 24.dp)
+                    // con divisori simmetrici e stondatura concentrica (14.dp) sul pulsante Condividi.
+                    Card(
+                        modifier = staggeredModifier(0)
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // INFORMAZIONI DI PARTITA (Durata, divisore sottile e Criterio di Vittoria)
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // ====================================================================
-                                // --- SEZIONE: ANDAMENTO PUNTEGGI (CON ICONA) ---
-                                // ====================================================================
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(bottom = 4.dp)
-                                ) {
-                                    // Inserimento icona tematica per il grafico a linee
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ShowChart,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    AutoResizedText(
-                                        text = stringResource(R.string.titolo_andamento_punteggi), // 🌍 I18N
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    // Molla spaziale (Weight): Spinge il pulsante seguente a destra
-                                    Spacer(modifier = Modifier.weight(1f))
-
-                                    // TASTO INFO PER GUIDA GRAFICO
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            showChartInfoDialog = true
-                                        },
-                                        modifier = Modifier.size(32.dp)
+                                // Durata della partita (se > 0)
+                                if (viewModel.matchDurationSeconds > 0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.Info,
-                                            contentDescription = stringResource(R.string.desc_info_grafico),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            imageVector = Icons.Filled.Schedule,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = formatTime(viewModel.matchDurationSeconds),
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                }
 
-                                val recordsForChart = viewModel.players.map {
-                                    PlayerRecord(
-                                        it.name,
-                                        it.score,
-                                        it.scoreHistory.toList(),
-                                        it.fireComboCount,
-                                        it.color
+                                    // Separatore verticale discreto tra durata e criterio di vittoria
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(16.dp)
+                                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                                     )
                                 }
 
-                                // Sfondo del grafico
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().height(180.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    shape = RoundedCornerShape(16.dp)
+                                // Criterio di vittoria (Punteggio minimo / Punteggio massimo)
+                                val isLowest = viewModel.isLowestScoreWins
+                                Row(
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    // 📸 ANDROID VIEW WRAPPER: Usiamo un ponte tra Compose e il sistema View classico.
-                                    // Questo ci permette di ottenere un riferimento fisico (chartView) che Android 
-                                    // sa come fotografare (drawToBitmap).
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            ComposeView(ctx).apply {
-                                                // Salviamo il riferimento alla vista appena creata
-                                                chartView = this
-                                                setContent {
+                                    Icon(
+                                        imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
+                                        contentDescription = null,
+                                        tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    AutoResizedText(
+                                        text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            // Secondo separatore verticale simmetrico prima dell'azione Condividi
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                            )
+
+                            // PULSANTE CONDIVIDI RISULTATI (Stondatura 14.dp concentrica con la Card da 24.dp)
+                            FilledTonalIconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                    val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+
+                                    val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
+                                    val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
+                                    val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
+                                    val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+
+                                    val shareText = buildMatchShareText(
+                                        context = context,
+                                        title = finalTitle,
+                                        durationSeconds = viewModel.matchDurationSeconds,
+                                        timestamp = System.currentTimeMillis(),
+                                        rankedPlayersData = playersData,
+                                        cecchinoData = mappedCecchino,
+                                        inarrestabileData = mappedInarrestabile,
+                                        gamberoData = mappedGambero,
+                                        feniceData = mappedFenice,
+                                        isLowestScoreWins = viewModel.isLowestScoreWins
+                                    )
+
+                                    coroutineScope.launch {
+                                        try {
+                                            val bitmap = chartView?.drawToBitmap()
+                                            if (bitmap != null) {
+                                                launchShareIntentWithImage(context, shareText, bitmap)
+                                            } else {
+                                                launchShareIntent(context, shareText)
+                                            }
+                                        } catch (e: Exception) {
+                                            launchShareIntent(context, shareText)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.size(38.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Share,
+                                    contentDescription = stringResource(R.string.desc_condividi),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // ====================================================================
+                    // ---> IL TAVOLO (Scatola Grigia Contenitiva) <---
+                    // ====================================================================
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // weight(1f) permette alla card di occupare tutto lo spazio fino ai bottoni
+                            .weight(1f)
+                            .padding(bottom = 16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        // Stondatura completa a 24.dp per coerenza con la CounterScreen
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        // LazyColumn rimossa: usiamo una Column DENTRO il tavolo, per scorrere i giocatori e il grafico.
+                        // 🧠 KOTLIN & COMPOSE TEORIA: Column vs LazyColumn
+                        // Sostituendo la LazyColumn con una Column dotata di verticalScroll, forziamo Compose
+                        // a generare immediatamente anche le card fuori schermo all'apertura della pagina.
+                        // In questo modo il timer dell'animazione a cascata scatterà per tutte in perfetta sequenza!
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                // Aggiungiamo lo scorrimento manuale fluido al posto della LazyColumn
+                                .verticalScroll(rememberScrollState())
+                                // Il padding interno sostituisce il 'contentPadding' che avevamo prima
+                                .padding(top = 16.dp, start = 12.dp, end = 12.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+
+                            // Controllo di sicurezza
+                            if (rankedPlayers.isNotEmpty()) {
+
+                                // --- LA CLASSIFICA GIOCATORI (CON GESTIONE PAREGGIO EX-AEQUO) ---
+                                // 🧠 SPIEGAZIONE DIDATTICA:
+                                // Calcoliamo le posizioni reali secondo lo standard competition ranking (1, 1, 3...):
+                                // Se due o più giocatori finiscono a pari merito al primo posto,
+                                // tutti ricevono position = 1. Questo fa scattare su ciascuna card lo stile vincente pieno,
+                                // l'elevazione a 8.dp, lo shimmer animato e l'icona del trofeo dorato.
+                                val rankedWithPositions = remember(rankedPlayers) {
+                                    calculateRankings(rankedPlayers) { it.score }
+                                }
+
+                                // Utilizziamo forEachIndexed al posto di itemsIndexed (che è esclusivo delle LazyColumn)
+                                rankedWithPositions.forEachIndexed { index, (player, position) ->
+                                    PlayerResultCard(
+                                        player = player,
+                                        position = position, // Posizione calcolata con ex-aequo (1 per tutti i primi posti)
+                                        modifier = staggeredModifier(index + 1)
+                                    )
+                                }
+
+                                // --- GRAFICO FINALE ---
+                                // Avendo rimosso la LazyColumn, non siamo più costretti a racchiudere i blocchi
+                                // dentro 'item { ... }'. I componenti possono essere inseriti liberamente.
+
+                                // Ridotto da 24.dp a 8.dp per avvicinare il grafico alla classifica
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Column(
+                                    modifier = staggeredModifier(rankedPlayers.size + 2) // Animazione finale
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp)
+                                ) {
+                                    // ====================================================================
+                                    // --- SEZIONE: ANDAMENTO PUNTEGGI (CON ICONA) ---
+                                    // ====================================================================
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    ) {
+                                        // Inserimento icona tematica per il grafico a linee
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ShowChart,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        AutoResizedText(
+                                            text = stringResource(R.string.titolo_andamento_punteggi), // 🌍 I18N
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        // Molla spaziale (Weight): Spinge il pulsante seguente a destra
+                                        Spacer(modifier = Modifier.weight(1f))
+
+                                        // TASTO INFO PER GUIDA GRAFICO
+                                        IconButton(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                showChartInfoDialog = true
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Info,
+                                                contentDescription = stringResource(R.string.desc_info_grafico),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+
+                                    val recordsForChart = viewModel.players.map {
+                                        PlayerRecord(
+                                            it.name,
+                                            it.score,
+                                            it.scoreHistory.toList(),
+                                            it.fireComboCount,
+                                            it.color
+                                        )
+                                    }
+
+                                    // Sfondo del grafico
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().height(180.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        shape = RoundedCornerShape(16.dp)
+                                    ) {
+                                        // 📸 ANDROID VIEW WRAPPER: Usiamo un ponte tra Compose e il sistema View classico.
+                                        // Questo ci permette di ottenere un riferimento fisico (chartView) che Android
+                                        // sa come fotografare (drawToBitmap).
+                                        AndroidView(
+                                            factory = { ctx ->
+                                                ComposeView(ctx).apply {
+                                                    // Salviamo il riferimento alla vista appena creata
+                                                    chartView = this
+                                                    setContent {
+                                                        ScoreChart(
+                                                            players = recordsForChart,
+                                                            isDetailed = true,
+                                                            showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI
+                                                            modifier = Modifier.fillMaxSize().padding(12.dp)
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxSize(),
+                                            update = { view ->
+                                                // Se i dati cambiano, aggiorniamo il contenuto interno della vista
+                                                (view as ComposeView).setContent {
                                                     ScoreChart(
                                                         players = recordsForChart,
                                                         isDetailed = true,
@@ -609,258 +639,246 @@ fun ResultsScreen(
                                                     )
                                                 }
                                             }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        update = { view ->
-                                            // Se i dati cambiano, aggiorniamo il contenuto interno della vista
-                                            (view as ComposeView).setContent {
-                                                ScoreChart(
-                                                    players = recordsForChart,
-                                                    isDetailed = true,
-                                                    showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI
-                                                    modifier = Modifier.fillMaxSize().padding(12.dp)
-                                                )
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-
-                            // 🧠 CONTROLLO PREFERENZE (Nascondi Premi di Partita):
-                            // Se l'impostazione "Nascondi premi di partita" è attiva, l'intera sezione dei trofei e il pulsante info vengono nascosti.
-                            if (!viewModel.hideMatchAwards && (cecchinoStat != null || inarrestabileStat != null || gamberoStat != null || feniceStat != null || dittatoreStat != null || predatoreStat != null || testaATestaStat != null || lumacaStat != null || dieselStat != null)) {
-
-                                // Diamo un respiro di 12.dp per separare bene il blocco del grafico da quello dei premi
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                // ====================================================================
-                                // --- SEZIONE: PREMI PARTITA (ICONIZZATA E PULSANTE A DESTRA) ---
-                                // ====================================================================
-                                // 🧠 ANIMAZIONE A CASCATA: Applichiamo lo 'staggeredModifier' all'intera Row.
-                                // Usiamo l'indice (rankedPlayers.size + 3) per far apparire l'intestazione dei premi
-                                // subito dopo il grafico, ma poco prima della prima AwardCard.
-                                Row(
-                                    modifier = staggeredModifier(rankedPlayers.size + 3)
-                                        .fillMaxWidth(), // Occupa tutta la larghezza per spingere l'info a destra
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    // 1. ICONA PREMI
-                                    Icon(
-                                        imageVector = Icons.Filled.EmojiEvents, // Icona trofeo/premi
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // 2. TITOLO SEZIONE
-                                    AutoResizedText(
-                                        text = stringResource(R.string.btn_premi_partita), // 🌍 I18N
-                                        // Usiamo lo stesso stile tipografico di "Andamento Partita" per mantenere coerenza visiva
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    // 3. MOLLA LOGICA (Weight):
-                                    // Prende tutto lo spazio rimanente tra il testo e il prossimo componente,
-                                    // di fatto "spingendo" l'IconButton verso il bordo destro della Row.
-                                    Spacer(modifier = Modifier.weight(1f))
-
-                                    // 4. PULSANTE INFORMATIVO (Ancorato a destra)
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            showAwardsInfoDialog = true
-                                        },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Info,
-                                            contentDescription = stringResource(R.string.desc_info_premi), // 🌍 I18N
-                                            tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
 
-                                // =========================================================
-                                // POPUP INFORMATIVO SUI PREMI (Componente Adattivo)
-                                // =========================================================
-                                if (showAwardsInfoDialog) {
-                                    AwardsGuideDialog(
-                                        onDismissRequest = {
-                                            showAwardsInfoDialog = false
+                                // 🧠 CONTROLLO PREFERENZE (Nascondi Premi di Partita):
+                                // Se l'impostazione "Nascondi premi di partita" è attiva, l'intera sezione dei trofei e il pulsante info vengono nascosti.
+                                if (!viewModel.hideMatchAwards && (cecchinoStat != null || inarrestabileStat != null || gamberoStat != null || feniceStat != null || dittatoreStat != null || predatoreStat != null || testaATestaStat != null || lumacaStat != null || dieselStat != null)) {
+
+                                    // Diamo un respiro di 12.dp per separare bene il blocco del grafico da quello dei premi
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    // ====================================================================
+                                    // --- SEZIONE: PREMI PARTITA (ICONIZZATA E PULSANTE A DESTRA) ---
+                                    // ====================================================================
+                                    // 🧠 ANIMAZIONE A CASCATA: Applichiamo lo 'staggeredModifier' all'intera Row.
+                                    // Usiamo l'indice (rankedPlayers.size + 3) per far apparire l'intestazione dei premi
+                                    // subito dopo il grafico, ma poco prima della prima AwardCard.
+                                    Row(
+                                        modifier = staggeredModifier(rankedPlayers.size + 3)
+                                            .fillMaxWidth(), // Occupa tutta la larghezza per spingere l'info a destra
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        // 1. ICONA PREMI
+                                        Icon(
+                                            imageVector = Icons.Filled.EmojiEvents, // Icona trofeo/premi
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        // 2. TITOLO SEZIONE
+                                        AutoResizedText(
+                                            text = stringResource(R.string.btn_premi_partita), // 🌍 I18N
+                                            // Usiamo lo stesso stile tipografico di "Andamento Partita" per mantenere coerenza visiva
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        // 3. MOLLA LOGICA (Weight):
+                                        // Prende tutto lo spazio rimanente tra il testo e il prossimo componente,
+                                        // di fatto "spingendo" l'IconButton verso il bordo destro della Row.
+                                        Spacer(modifier = Modifier.weight(1f))
+
+                                        // 4. PULSANTE INFORMATIVO (Ancorato a destra)
+                                        IconButton(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                showAwardsInfoDialog = true
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Info,
+                                                contentDescription = stringResource(R.string.desc_info_premi), // 🌍 I18N
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
                                         }
-                                    )
-                                }
+                                    }
 
-
-                                // ====================================================================
-                                // STATISTICHE AVANZATE: IL CECCHINO 🎯
-                                // ====================================================================
-                                // 🧠 KOTLIN SCOPE FUNCTIONS: '?.let' esegue il blocco solo se cecchinoStat esiste.
-                                cecchinoStat?.let { stat ->
-                                    val (sniperPlayer, maxJump) = stat
-                                    // Usiamo il nostro componente globale.
-                                    // 🧠 TEORIA: Passiamo lo 'staggeredModifier' per innescare l'animazione di entrata!
-                                    AwardCard(
-                                        icon = "🎯",
-                                        title = stringResource(R.string.premio_cecchino), // 🌍 I18N
-                                        playerName = sniperPlayer.name,
-                                        playerColorInt = sniperPlayer.color,
-                                        valueText = stringResource(R.string.label_punti_positivi, maxJump), // 🌍 I18N: Placeholder %d
-                                        modifier = staggeredModifier(rankedPlayers.size + 3).padding(
-                                            horizontal = 4.dp
+                                    // =========================================================
+                                    // POPUP INFORMATIVO SUI PREMI (Componente Adattivo)
+                                    // =========================================================
+                                    if (showAwardsInfoDialog) {
+                                        AwardsGuideDialog(
+                                            onDismissRequest = {
+                                                showAwardsInfoDialog = false
+                                            }
                                         )
-                                    )
-                                }
+                                    }
 
-                                // ====================================================================
-                                // STATISTICHE AVANZATE: L'INARRESTABILE 🔥
-                                // ====================================================================
-                                inarrestabileStat?.let { stat ->
-                                    val (firePlayer, comboCount) = stat
-                                    Spacer(modifier = Modifier.height(4.dp)) // Distanziatore
-                                    AwardCard(
-                                        icon = "🔥",
-                                        title = stringResource(R.string.premio_inarrestabile), // 🌍 I18N
-                                        playerName = firePlayer.name,
-                                        playerColorInt = firePlayer.color,
-                                        valueText = stringResource(R.string.label_combo, comboCount), // 🌍 I18N: Placeholder %d
-                                        modifier = staggeredModifier(rankedPlayers.size + 4).padding(
-                                            horizontal = 4.dp
+
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: IL CECCHINO 🎯
+                                    // ====================================================================
+                                    // 🧠 KOTLIN SCOPE FUNCTIONS: '?.let' esegue il blocco solo se cecchinoStat esiste.
+                                    cecchinoStat?.let { stat ->
+                                        val (sniperPlayer, maxJump) = stat
+                                        // Usiamo il nostro componente globale.
+                                        // 🧠 TEORIA: Passiamo lo 'staggeredModifier' per innescare l'animazione di entrata!
+                                        AwardCard(
+                                            icon = "🎯",
+                                            title = stringResource(R.string.premio_cecchino), // 🌍 I18N
+                                            playerName = sniperPlayer.name,
+                                            playerColorInt = sniperPlayer.color,
+                                            valueText = stringResource(R.string.label_punti_positivi, maxJump), // 🌍 I18N: Placeholder %d
+                                            modifier = staggeredModifier(rankedPlayers.size + 3).padding(
+                                                horizontal = 4.dp
+                                            )
                                         )
-                                    )
-                                }
+                                    }
 
-                                // ====================================================================
-                                // STATISTICHE AVANZATE: IL GAMBERO 🦞
-                                // ====================================================================
-                                gamberoStat?.let { stat ->
-                                    val (gamberoPlayer, pointsLost) = stat
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    AwardCard(
-                                        icon = "🦞",
-                                        title = stringResource(R.string.premio_gambero), // 🌍 I18N
-                                        playerName = gamberoPlayer.name,
-                                        playerColorInt = gamberoPlayer.color,
-                                        valueText = stringResource(R.string.label_punti_negativi, pointsLost), // 🌍 I18N: Placeholder %d
-                                        modifier = staggeredModifier(rankedPlayers.size + 5).padding(
-                                            horizontal = 4.dp
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: L'INARRESTABILE 🔥
+                                    // ====================================================================
+                                    inarrestabileStat?.let { stat ->
+                                        val (firePlayer, comboCount) = stat
+                                        Spacer(modifier = Modifier.height(4.dp)) // Distanziatore
+                                        AwardCard(
+                                            icon = "🔥",
+                                            title = stringResource(R.string.premio_inarrestabile), // 🌍 I18N
+                                            playerName = firePlayer.name,
+                                            playerColorInt = firePlayer.color,
+                                            valueText = stringResource(R.string.label_combo, comboCount), // 🌍 I18N: Placeholder %d
+                                            modifier = staggeredModifier(rankedPlayers.size + 4).padding(
+                                                horizontal = 4.dp
+                                            )
                                         )
-                                    )
-                                }
+                                    }
 
-                                // ====================================================================
-                                // STATISTICHE AVANZATE: LA FENICE 🦅
-                                // ====================================================================
-                                feniceStat?.let { stat ->
-                                    val (comebackPlayer, recoveryPoints) = stat
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    AwardCard(
-                                        icon = "🦅",
-                                        title = stringResource(R.string.premio_fenice), // 🌍 I18N
-                                        playerName = comebackPlayer.name,
-                                        playerColorInt = comebackPlayer.color,
-                                        valueText = stringResource(R.string.label_punti_positivi, recoveryPoints), // 🌍 I18N: Placeholder %d
-                                        modifier = staggeredModifier(rankedPlayers.size + 6).padding(
-                                            horizontal = 4.dp
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: IL GAMBERO 🦞
+                                    // ====================================================================
+                                    gamberoStat?.let { stat ->
+                                        val (gamberoPlayer, pointsLost) = stat
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        AwardCard(
+                                            icon = "🦞",
+                                            title = stringResource(R.string.premio_gambero), // 🌍 I18N
+                                            playerName = gamberoPlayer.name,
+                                            playerColorInt = gamberoPlayer.color,
+                                            valueText = stringResource(R.string.label_punti_negativi, pointsLost), // 🌍 I18N: Placeholder %d
+                                            modifier = staggeredModifier(rankedPlayers.size + 5).padding(
+                                                horizontal = 4.dp
+                                            )
                                         )
-                                    )
-                                }
+                                    }
 
-                            // ====================================================================
-                            // STATISTICHE AVANZATE: IL DITTATORE 👑
-                            // ====================================================================
-                            dittatoreStat?.let { stat ->
-                                val (dictatorPlayer, turns) = stat
-                                Spacer(modifier = Modifier.height(8.dp))
-                                AwardCard(
-                                    icon = "👑",
-                                    title = stringResource(R.string.premio_dittatore),
-                                    playerName = dictatorPlayer.name,
-                                    playerColorInt = dictatorPlayer.color,
-                                    valueText = stringResource(R.string.label_turni, turns),
-                                    modifier = staggeredModifier(rankedPlayers.size + 7).padding(
-                                        horizontal = 4.dp
-                                    )
-                                )
-                            }
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: LA FENICE 🦅
+                                    // ====================================================================
+                                    feniceStat?.let { stat ->
+                                        val (comebackPlayer, recoveryPoints) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "🦅",
+                                            title = stringResource(R.string.premio_fenice), // 🌍 I18N
+                                            playerName = comebackPlayer.name,
+                                            playerColorInt = comebackPlayer.color,
+                                            valueText = stringResource(R.string.label_punti_positivi, recoveryPoints), // 🌍 I18N: Placeholder %d
+                                            modifier = staggeredModifier(rankedPlayers.size + 6).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
 
-                            // ====================================================================
-                            // STATISTICHE AVANZATE: IL PREDATORE 🐺
-                            // ====================================================================
-                            predatoreStat?.let { stat ->
-                                val (predatorPlayer, overtakes) = stat
-                                Spacer(modifier = Modifier.height(8.dp))
-                                AwardCard(
-                                    icon = "🐺",
-                                    title = stringResource(R.string.premio_predatore),
-                                    playerName = predatorPlayer.name,
-                                    playerColorInt = predatorPlayer.color,
-                                    valueText = stringResource(R.string.label_sorpassi, overtakes),
-                                    modifier = staggeredModifier(rankedPlayers.size + 8).padding(
-                                        horizontal = 4.dp
-                                    )
-                                )
-                            }
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: IL DITTATORE 👑
+                                    // ====================================================================
+                                    dittatoreStat?.let { stat ->
+                                        val (dictatorPlayer, turns) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "👑",
+                                            title = stringResource(R.string.premio_dittatore),
+                                            playerName = dictatorPlayer.name,
+                                            playerColorInt = dictatorPlayer.color,
+                                            valueText = stringResource(R.string.label_turni, turns),
+                                            modifier = staggeredModifier(rankedPlayers.size + 7).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
 
-                            // ====================================================================
-                            // STATISTICHE AVANZATE: TESTA A TESTA 🤝
-                            // ====================================================================
-                            testaATestaStat?.let { stat ->
-                                val (p1, p2) = stat
-                                Spacer(modifier = Modifier.height(8.dp))
-                                AwardCard(
-                                    icon = "🤝",
-                                    title = stringResource(R.string.premio_testa_a_testa),
-                                    playerName = stringResource(R.string.label_testa_a_testa_valore, p1.name, p2.name),
-                                    playerColorInt = p1.color,
-                                    valueText = "",
-                                    modifier = staggeredModifier(rankedPlayers.size + 9).padding(
-                                        horizontal = 4.dp
-                                    )
-                                )
-                            }
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: IL PREDATORE 🐺
+                                    // ====================================================================
+                                    predatoreStat?.let { stat ->
+                                        val (predatorPlayer, overtakes) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "🐺",
+                                            title = stringResource(R.string.premio_predatore),
+                                            playerName = predatorPlayer.name,
+                                            playerColorInt = predatorPlayer.color,
+                                            valueText = stringResource(R.string.label_sorpassi, overtakes),
+                                            modifier = staggeredModifier(rankedPlayers.size + 8).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
 
-                            // ====================================================================
-                            // STATISTICHE AVANZATE: LA LUMACA 🐌
-                            // ====================================================================
-                            lumacaStat?.let { stat ->
-                                val (snailPlayer, variations) = stat
-                                Spacer(modifier = Modifier.height(8.dp))
-                                AwardCard(
-                                    icon = "🐌",
-                                    title = stringResource(R.string.premio_lumaca),
-                                    playerName = snailPlayer.name,
-                                    playerColorInt = snailPlayer.color,
-                                    valueText = stringResource(R.string.label_variazioni, variations),
-                                    modifier = staggeredModifier(rankedPlayers.size + 10).padding(
-                                        horizontal = 4.dp
-                                    )
-                                )
-                            }
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: TESTA A TESTA 🤝
+                                    // ====================================================================
+                                    testaATestaStat?.let { stat ->
+                                        val (p1, p2) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "🤝",
+                                            title = stringResource(R.string.premio_testa_a_testa),
+                                            playerName = stringResource(R.string.label_testa_a_testa_valore, p1.name, p2.name),
+                                            playerColorInt = p1.color,
+                                            valueText = "",
+                                            modifier = staggeredModifier(rankedPlayers.size + 9).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
 
-                            // ====================================================================
-                            // STATISTICHE AVANZATE: IL DIESEL 🚂
-                            // ====================================================================
-                            dieselStat?.let { stat ->
-                                val (dieselPlayer, percentage) = stat
-                                Spacer(modifier = Modifier.height(8.dp))
-                                AwardCard(
-                                    icon = "🚂",
-                                    title = stringResource(R.string.premio_diesel),
-                                    playerName = dieselPlayer.name,
-                                    playerColorInt = dieselPlayer.color,
-                                    valueText = stringResource(R.string.label_percentuale, percentage),
-                                    modifier = staggeredModifier(rankedPlayers.size + 11).padding(
-                                        horizontal = 4.dp
-                                    )
-                                )
-                            }
-                            }// <-- Fine della Column (ex LazyColumn)
-                        } // <-- FINE DEL TAVOLO (Card contenitiva)
-                    }
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: LA LUMACA 🐌
+                                    // ====================================================================
+                                    lumacaStat?.let { stat ->
+                                        val (snailPlayer, variations) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "🐌",
+                                            title = stringResource(R.string.premio_lumaca),
+                                            playerName = snailPlayer.name,
+                                            playerColorInt = snailPlayer.color,
+                                            valueText = stringResource(R.string.label_variazioni, variations),
+                                            modifier = staggeredModifier(rankedPlayers.size + 10).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
+
+                                    // ====================================================================
+                                    // STATISTICHE AVANZATE: IL DIESEL 🚂
+                                    // ====================================================================
+                                    dieselStat?.let { stat ->
+                                        val (dieselPlayer, percentage) = stat
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AwardCard(
+                                            icon = "🚂",
+                                            title = stringResource(R.string.premio_diesel),
+                                            playerName = dieselPlayer.name,
+                                            playerColorInt = dieselPlayer.color,
+                                            valueText = stringResource(R.string.label_percentuale, percentage),
+                                            modifier = staggeredModifier(rankedPlayers.size + 11).padding(
+                                                horizontal = 4.dp
+                                            )
+                                        )
+                                    }
+                                } // <-- Fine blocco Premi Partita
+                            } // <-- Fine controllo rankedPlayers.isNotEmpty()
+                        } // <-- Fine della Column (ex LazyColumn)
+                    } // <-- FINE DEL TAVOLO (Card contenitiva)
                 }
             }
 
@@ -895,5 +913,4 @@ fun ResultsScreen(
             }
         }
     }
-}
 }

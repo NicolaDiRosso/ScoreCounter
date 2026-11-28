@@ -281,6 +281,15 @@ class MainActivity : ComponentActivity() {
                                         "home",
                                         inclusive = false
                                     )
+                                },
+                                onNavigateToCounter = {
+                                    // 🔄 AVVIO RIVINCITA:
+                                    // Mantiene i giocatori e le impostazioni azzerando i punteggi e il cronometro,
+                                    // e naviga immediatamente alla schermata del contatore di gioco.
+                                    matchViewModel.startRematch()
+                                    navController.navigate("counter") {
+                                        popUpTo("home") { inclusive = false }
+                                    }
                                 }
                             )
                             // 🛡️ DATA LOSS PREVENTION (Hardware Back Button / Predictive Back Gesture)

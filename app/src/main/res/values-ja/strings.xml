@@ -196,7 +196,9 @@
     <string name="desc_condividi">共有</string>
     <string name="btn_condividi_risultati">結果を共有</string>
     <string name="desc_home_icon">ホーム</string>
-    <string name="btn_torna_home">ホームに戻る</string>
+    <string name="btn_torna_home">ホーム</string>
+    <string name="desc_rivincita">再戦を開始</string>
+    <string name="btn_rivincita">再戦</string>
     <string name="label_tempo_gioco">⏱️ プレイ時間: %s</string>
     <string name="btn_premi_partita">試合の賞</string>
     <string name="desc_info_premi">賞の情報</string>
