@@ -4,13 +4,15 @@ package com.n380.scorecounter.ui.screens.landscape
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
 import android.view.WindowManager // Configurazione modalità softInput della finestra Dialog
-import androidx.compose.animation.AnimatedVisibility // Animazione fluida comparsa/scomparsa tasti Pausa/Stop
-import androidx.compose.animation.animateContentSize // Ridimensionamento fluido riga controlli
+import androidx.compose.animation.AnimatedVisibility // Animazione fluida comparsa/scomparsa testo "Ferma timer"
+import androidx.compose.animation.core.FastOutSlowInEasing // Curva di decelerazione fluida a 120 FPS
+import androidx.compose.animation.core.animateDpAsState // Animazione fluida dello spazio tra Pausa e Stop
+import androidx.compose.animation.core.animateFloatAsState // Animazione fluida del peso (larghezza) del tasto Pausa
 import androidx.compose.animation.core.tween // Durata animazioni
-import androidx.compose.animation.expandHorizontally // Espansione orizzontale pulsanti
+import androidx.compose.animation.expandHorizontally // Espansione orizzontale testo "Ferma timer"
 import androidx.compose.animation.fadeIn // Comparsa graduale
 import androidx.compose.animation.fadeOut // Scomparsa graduale
-import androidx.compose.animation.shrinkHorizontally // Contrazione orizzontale pulsanti
+import androidx.compose.animation.shrinkHorizontally // Contrazione orizzontale testo "Ferma timer"
 import androidx.compose.foundation.BorderStroke // Bordi sottili per Surface e pulsanti Material 3
 import androidx.compose.foundation.layout.* // Layout di base (Box, Row, Column, Spacer, Padding, IntrinsicSize)
 import androidx.compose.foundation.shape.RoundedCornerShape // Angoli arrotondati Material 3 Expressive
@@ -27,12 +29,14 @@ import androidx.compose.material.icons.filled.Timer // Icona vettoriale cronomet
 import androidx.compose.material3.* // Componenti Material 3 (Surface, Text, Button, OutlinedButton)
 import androidx.compose.runtime.Composable // Annotazione Composable
 import androidx.compose.runtime.SideEffect // Applica SOFT_INPUT_ADJUST_PAN alla finestra del Dialog
+import androidx.compose.runtime.getValue // Delegato per lettura stati animati
 import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
 import androidx.compose.ui.Modifier // Modificatori di dimensioni, spaziature, bordi e interazioni
 import androidx.compose.ui.draw.alpha // Attenuazione visiva dei preset quando il countdown è in corso
 import androidx.compose.ui.focus.onFocusChanged // Rileva quando il display digitale riceve il focus per digitare
 import androidx.compose.ui.graphics.Color // Rappresentazione colori RGB/ARGB
 import androidx.compose.ui.graphics.SolidColor // Pennello trasparente per nascondere il cursore standard
+import androidx.compose.ui.graphics.graphicsLayer // Dissolvenza GPU del pulsante Pausa senza ricalcoli di layout
 import androidx.compose.ui.platform.LocalConfiguration // Distingue Tablet Landscape da Smartphone Landscape
 import androidx.compose.ui.platform.LocalFocusManager // Chiusura tastiera alla conferma
 import androidx.compose.ui.platform.LocalView // Accesso alla View radice del Dialog per configurare WindowManager
@@ -51,7 +55,7 @@ import androidx.compose.ui.window.DialogWindowProvider // Accesso diretto alla W
 import com.n380.scorecounter.R // Risorse XML del progetto
 import com.n380.scorecounter.ui.components.AnimatedSelectableChip // Chip animato condiviso per i 4 preset rapidi
 import com.n380.scorecounter.ui.components.AutoResizedText // Testo auto-adattivo per intestazioni
-import com.n380.scorecounter.ui.screens.TimerPresetEditBadge // Micro-riquadro arrotondato condiviso per la matita
+import com.n380.scorecounter.ui.screens.TimerPresetEditIcon // Icona matita minimale condivisa
 import com.n380.scorecounter.ui.screens.formatRawTimeToMMSS // Formattazione cifra grezza -> "MM:SS"
 import com.n380.scorecounter.ui.screens.stripTimerEmojis // Rimozione emoji residue dal titolo
 import com.n380.scorecounter.ui.screens.toTimerSentenceCase // Formattazione Sentence case ("Avvia timer", "Chiudi")
@@ -61,17 +65,9 @@ import kotlin.math.abs // Valore assoluto per conteggio negativo dopo lo zero ("
  * ====================================================================
  * LAYOUT ORIZZONTALE (Landscape) PER IL DIALOGO DEL TIMER
  * ====================================================================
- * 🧠 PROPORZIONI CALIBRATE PER SCHERMI GRANDI (Tablet) E SMARTPHONE LANDSCAPE:
- * 1. TABLET LANDSCAPE (`screenWidthDp >= 840 && screenHeightDp >= 500`):
- *    - Modale ampio (`max = 980.dp`, `84%` dello schermo) che sfrutta l'ampiezza del tablet.
- *    - Preset rapidi grandi (`96.dp` di altezza) con testo `headlineMedium`, micro-riquadro
- *      matita `32.dp` in alto a destra, display digitale a `72.sp` e pulsanti da `58.dp`.
- * 2. SMARTPHONE LANDSCAPE:
- *    - Modale compatto (`max = 820.dp`, `92%` dello schermo), preset da `56.dp` con
- *      micro-riquadro matita `28.dp` e pulsanti da `48.dp`.
- * 3. SIMMETRIA TRA LE DUE COLONNE:
- *    - `IntrinsicSize.Max` + `fillMaxHeight()` allinea bordo superiore e inferiore della
- *      colonna sinistra (display + pulsanti) con la scheda preset a destra.
+ * Calibrato per Tablet Landscape (modale ampio `980.dp`, preset alti `96.dp`,
+ * cifre `72.sp`) e Smartphone Landscape (preset `56.dp`), con espansione
+ * continua del pulsante "Ferma timer" allo scadere del tempo.
  */
 @Composable
 internal fun TimerDialogLandscape(
@@ -116,7 +112,6 @@ internal fun TimerDialogLandscape(
 
     Dialog(
         onDismissRequest = onDismiss,
-        // `dismissOnClickOutside = false` impedisce chiusure accidentali durante la partita
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             dismissOnClickOutside = false
@@ -261,23 +256,37 @@ internal fun TimerDialogLandscape(
                         verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 10.dp else 8.dp)
                     ) {
                         if (isRunning || isPaused) {
+                            val isExpired = timeLeft <= 0
+                            // Espansione continua del pulsante Stop al posto del pulsante Pausa
+                            val pauseWeight by animateFloatAsState(
+                                targetValue = if (isExpired) 0.0001f else 1f,
+                                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                                label = "PauseWeightLandscape"
+                            )
+                            val pauseAlpha by animateFloatAsState(
+                                targetValue = if (isExpired) 0f else 1f,
+                                animationSpec = tween(durationMillis = 160),
+                                label = "PauseAlphaLandscape"
+                            )
+                            val buttonsGap by animateDpAsState(
+                                targetValue = if (isExpired) 0.dp else 10.dp,
+                                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                                label = "ButtonsGapLandscape"
+                            )
+
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateContentSize(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                AnimatedVisibility(
-                                    visible = timeLeft > 0,
-                                    enter = fadeIn(tween(250)) + expandHorizontally(tween(250)),
-                                    exit = fadeOut(tween(250)) + shrinkHorizontally(tween(250)),
-                                    modifier = Modifier.weight(1f)
-                                ) {
+                                if (pauseWeight > 0.005f) {
                                     Button(
                                         onClick = onTogglePauseResume,
+                                        enabled = !isExpired,
+                                        contentPadding = PaddingValues(0.dp),
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(buttonHeight),
+                                            .weight(pauseWeight)
+                                            .height(buttonHeight)
+                                            .graphicsLayer { alpha = pauseAlpha },
                                         shape = RoundedCornerShape(18.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = if (isRunning) {
@@ -293,6 +302,8 @@ internal fun TimerDialogLandscape(
                                             modifier = Modifier.size(if (isTabletLandscape) 28.dp else 24.dp)
                                         )
                                     }
+
+                                    Spacer(modifier = Modifier.width(buttonsGap))
                                 }
 
                                 Button(
@@ -308,12 +319,12 @@ internal fun TimerDialogLandscape(
                                     Icon(
                                         imageVector = Icons.Filled.Stop,
                                         contentDescription = null,
-                                        modifier = Modifier.size(if (timeLeft > 0) 26.dp else 22.dp)
+                                        modifier = Modifier.size(if (isExpired) 22.dp else 26.dp)
                                     )
                                     AnimatedVisibility(
-                                        visible = timeLeft <= 0,
-                                        enter = fadeIn(tween(250)) + expandHorizontally(tween(250)),
-                                        exit = fadeOut(tween(250)) + shrinkHorizontally(tween(250))
+                                        visible = isExpired,
+                                        enter = fadeIn(tween(200, delayMillis = 60)) + expandHorizontally(tween(220)),
+                                        exit = fadeOut(tween(140)) + shrinkHorizontally(tween(180))
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Spacer(Modifier.width(8.dp))
@@ -478,7 +489,7 @@ internal fun TimerDialogLandscape(
                                             },
                                             modifier = Modifier.weight(1f),
                                             trailingContent = {
-                                                TimerPresetEditBadge(
+                                                TimerPresetEditIcon(
                                                     isSelected = isPresetSelected,
                                                     enabled = !isRunning && !isPaused,
                                                     isLargeScreen = isTabletLandscape,

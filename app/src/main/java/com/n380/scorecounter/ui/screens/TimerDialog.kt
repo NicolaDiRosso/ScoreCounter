@@ -12,15 +12,17 @@ import android.os.VibrationEffect // Effetti di vibrazione modulati (Crescendo H
 import android.os.VibratorManager // Gestore hardware del motore di vibrazione (Android 12+)
 import android.view.WindowManager // Configurazione modalità softInput della finestra Dialog
 import androidx.activity.compose.BackHandler // Intercetta il tasto Indietro per fermare sveglia/vibrazione alla chiusura
-import androidx.compose.animation.AnimatedVisibility // Animazione fluida comparsa/scomparsa preset e pulsanti
+import androidx.compose.animation.AnimatedVisibility // Animazione fluida comparsa/scomparsa preset e testo Stop
 import androidx.compose.animation.animateColorAsState // Transizione cromatica graduale (Primario -> Arancione -> Rosso)
-import androidx.compose.animation.animateContentSize // Ridimensionamento fluido dei contenitori quando cambiano i tasti
+import androidx.compose.animation.core.FastOutSlowInEasing // Curva di decelerazione fluida a 120 FPS
+import androidx.compose.animation.core.animateDpAsState // Animazione fluida dello spazio tra Pausa e Stop
+import androidx.compose.animation.core.animateFloatAsState // Animazione fluida del peso (larghezza) del tasto Pausa
 import androidx.compose.animation.core.tween // Durata e curva delle transizioni animate
-import androidx.compose.animation.expandHorizontally // Espansione orizzontale dei pulsanti Pausa/Stop
+import androidx.compose.animation.expandHorizontally // Espansione orizzontale testo "Ferma timer"
 import androidx.compose.animation.expandVertically // Espansione verticale della griglia preset
 import androidx.compose.animation.fadeIn // Comparsa graduale
 import androidx.compose.animation.fadeOut // Scomparsa graduale
-import androidx.compose.animation.shrinkHorizontally // Contrazione orizzontale pulsanti
+import androidx.compose.animation.shrinkHorizontally // Contrazione orizzontale testo "Ferma timer"
 import androidx.compose.animation.shrinkVertically // Contrazione verticale della griglia preset
 import androidx.compose.foundation.BorderStroke // Bordi sottili per Surface e pulsanti Material 3
 import androidx.compose.foundation.layout.* // Layout di base (Box, Row, Column, Spacer, Padding, Alignment)
@@ -31,12 +33,12 @@ import androidx.compose.foundation.text.KeyboardOptions // Configurazione tastie
 import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
 import androidx.compose.material.icons.filled.Check // Icona spunta per salvataggio preset
 import androidx.compose.material.icons.filled.Close // Icona chiusura finestra dialogo
-import androidx.compose.material.icons.filled.Edit // Icona matita per modificare i singoli preset
+import androidx.compose.material.icons.filled.Edit // Icona matita minimale per modificare i singoli preset
 import androidx.compose.material.icons.filled.Pause // Icona pausa timer
 import androidx.compose.material.icons.filled.PlayArrow // Icona avvio/ripresa timer
 import androidx.compose.material.icons.filled.Stop // Icona arresto timer e sveglia
 import androidx.compose.material.icons.filled.Timer // Icona vettoriale cronometro/timer al posto dell'emoji
-import androidx.compose.material3.* // Componenti Material 3 (Surface, Text, Button, OutlinedButton)
+import androidx.compose.material3.* // Componenti Material 3 (Surface, Text, Button, OutlinedButton, IconButton)
 import androidx.compose.runtime.* // Stato reattivo Compose (remember, mutableStateOf, LaunchedEffect, SideEffect)
 import androidx.compose.runtime.saveable.rememberSaveable // Persistenza stato alla rotazione dello schermo
 import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
@@ -46,6 +48,7 @@ import androidx.compose.ui.focus.focusRequester // Collega il FocusRequester al 
 import androidx.compose.ui.focus.onFocusChanged // Rileva quando l'utente tocca il display per inserire un tempo libero
 import androidx.compose.ui.graphics.Color // Rappresentazione colori RGB/ARGB
 import androidx.compose.ui.graphics.SolidColor // Pennello trasparente per nascondere il cursore standard
+import androidx.compose.ui.graphics.graphicsLayer // Dissolvenza GPU del pulsante Pausa senza ricalcoli di layout
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipi di feedback tattile di sistema
 import androidx.compose.ui.platform.LocalConfiguration // Lettura orientamento e dimensioni dello schermo
 import androidx.compose.ui.platform.LocalContext // Contesto Android per servizi audio e vibrazione
@@ -102,59 +105,38 @@ internal fun String.toTimerSentenceCase(): String =
 
 /**
  * ====================================================================
- * MICRO-RIQUADRO MATITA PER MODIFICA PRESET (Material 3 Expressive)
+ * ICONA MATITA MINIMALE PER MODIFICA PRESET (Material 3 Expressive)
  * ====================================================================
- * 🧠 SCELTA UI/UX:
- * Racchiude l'icona di modifica in una piccola superficie arrotondata (`28.dp` su mobile,
- * `32.dp` su tablet) con bordino sottile da `1.dp` e sfondo tonal contrastato.
- * Questo comunica chiaramente che si tratta di un pulsante secondario cliccabile
- * separato dalla selezione rapida del preset, evitando anche che l'area di tocco
- * interferisca con le cifre centrali `MM:SS`.
+ * Icona vettoriale leggera senza riquadri o bordi aggiuntivi per preservare
+ * la simmetria delle cifre centrali `MM:SS` mantenendo chiara l'azione di modifica.
  */
 @Composable
-internal fun TimerPresetEditBadge(
+internal fun TimerPresetEditIcon(
     isSelected: Boolean,
     enabled: Boolean,
     isLargeScreen: Boolean = false,
     onClick: () -> Unit
 ) {
-    val badgeSize = if (isLargeScreen) 32.dp else 28.dp
-    val cornerRadius = if (isLargeScreen) 10.dp else 8.dp
-    val iconSize = if (isLargeScreen) 16.dp else 14.dp
+    val buttonSize = if (isLargeScreen) 30.dp else 26.dp
+    val iconSize = if (isLargeScreen) 17.dp else 15.dp
 
-    Surface(
+    IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
-            .padding(5.dp)
-            .size(badgeSize),
-        shape = RoundedCornerShape(cornerRadius),
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
-        } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-            }
-        )
+            .padding(3.dp)
+            .size(buttonSize)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Filled.Edit,
-                contentDescription = stringResource(R.string.desc_modifica_icon),
-                tint = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                },
-                modifier = Modifier.size(iconSize)
-            )
-        }
+        Icon(
+            imageVector = Icons.Filled.Edit,
+            contentDescription = stringResource(R.string.desc_modifica_icon),
+            tint = if (isSelected) {
+                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+            } else {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+            },
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -162,11 +144,10 @@ internal fun TimerPresetEditBadge(
  * ====================================================================
  * COMPONENTE PRINCIPALE UNIFICATO: TimerDialog
  * ====================================================================
- * 🧠 ARCHITETTURA E PERSISTENZA DI STATO:
  * Utilizza `rememberSaveable` per tutte le variabili critiche del conto alla rovescia
- * (`isRunning`, `isPaused`, `timeLeft`, `rawInput`): se l'utente ruota lo schermo mentre
- * il timer sta scorrendo, Android passa istantaneamente dal layout Portrait (`TimerDialogPortrait`)
- * a quello Landscape (`TimerDialogLandscape`) mantenendo intatto il tempo residuo senza interruzioni.
+ * (`isRunning`, `isPaused`, `timeLeft`, `rawInput`): ruotando lo schermo mentre
+ * il timer scorre, il layout passa istantaneamente tra Portrait e Landscape
+ * conservando il tempo residuo senza interruzioni.
  */
 @Composable
 fun TimerDialog(
@@ -377,11 +358,13 @@ fun TimerDialog(
 
 /**
  * ====================================================================
- * LAYOUT VERTICALE (Portrait) PER SMARTPHONE E TABLET
+ * LAYOUT VERTICALE (Portrait) PER SMARTPHONE E TABLET — 120 FPS SMOOTH
  * ====================================================================
- * - Preset alti (`64.dp` su smartphone, `72.dp` su tablet) per garantire
- *   un'ottima superficie di tocco verticale e dare pieno respiro tra le cifre
- *   `00:10` e il micro-riquadro della matita in alto a destra.
+ * 1. `Box(Modifier.fillMaxSize())` mantiene costante la finestra OS del Dialog
+ *    evitando chiamate IPC `relayoutWindow` durante la chiusura dei preset.
+ * 2. Allo scadere (`timeLeft <= 0`), `pauseWeight` e `buttonsGap` si riducono
+ *    progressivamente a zero così il pulsante rosso "Ferma timer" si espande
+ *    al 100% senza scatti.
  */
 @Composable
 private fun TimerDialogPortrait(
@@ -409,307 +392,329 @@ private fun TimerDialogPortrait(
 
     Dialog(
         onDismissRequest = onDismiss,
-        // `dismissOnClickOutside = false` evita chiusure involontarie mentre il timer scorre
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
     ) {
-        Surface(
-            modifier = Modifier
-                .then(
-                    if (isTabletPortrait) {
-                        Modifier.widthIn(max = 500.dp).fillMaxWidth(0.74f)
-                    } else {
-                        Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f)
-                    }
-                )
-                .wrapContentHeight()
-                .heightIn(max = screenHeight * 0.92f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .then(
+                        if (isTabletPortrait) {
+                            Modifier.widthIn(max = 500.dp).fillMaxWidth(0.74f)
+                        } else {
+                            Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f)
+                        }
+                    )
+                    .wrapContentHeight()
+                    .heightIn(max = screenHeight * 0.92f),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             ) {
-                // 1. INTESTAZIONE CON ICONA VETTORIALE (Zero emoji)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Timer,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(30.dp)
-                    )
-                    AutoResizedText(
-                        text = stringResource(R.string.titolo_timer_sfida).stripTimerEmojis(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // 2. DISPLAY DIGITALE PRINCIPALE (Cifre tabulari `tnum` per zero tremolii durante il countdown)
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    border = BorderStroke(
-                        width = if (isTextFieldFocused && !isRunning && !isPaused) 2.dp else 1.dp,
-                        color = if (isTextFieldFocused && !isRunning && !isPaused) {
-                            displayColor
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                        }
-                    )
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 26.dp, horizontal = 16.dp),
-                        contentAlignment = Alignment.Center
+                    // 1. INTESTAZIONE CON ICONA VETTORIALE (Zero emoji)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (isRunning || isPaused) {
-                            val totalSeconds = abs(timeLeft)
-                            val m = totalSeconds / 60
-                            val s = totalSeconds % 60
-                            val sign = if (timeLeft < 0) "-" else ""
-
-                            Text(
-                                text = "$sign%02d:%02d".format(m, s),
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 56.sp,
-                                    fontWeight = FontWeight.Black,
-                                    fontFeatureSettings = "tnum",
-                                    color = displayColor
-                                ),
-                                textAlign = TextAlign.Center
-                            )
-                        } else {
-                            val formattedDisplay = formatRawTimeToMMSS(rawInput)
-
-                            BasicTextField(
-                                value = rawInput,
-                                onValueChange = onRawInputChanged,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onFocusChanged { focusState -> onTextFieldFocusChanged(focusState.isFocused) },
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number,
-                                    imeAction = ImeAction.Done
-                                ),
-                                keyboardActions = KeyboardActions(
-                                    onDone = { focusManager.clearFocus() }
-                                ),
-                                textStyle = TextStyle(color = Color.Transparent),
-                                cursorBrush = SolidColor(Color.Transparent),
-                                decorationBox = {
-                                    Text(
-                                        text = formattedDisplay,
-                                        style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 56.sp,
-                                            fontWeight = FontWeight.Black,
-                                            fontFeatureSettings = "tnum",
-                                            color = if (isTextFieldFocused) displayColor else displayColor.copy(alpha = 0.72f)
-                                        ),
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Filled.Timer,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        AutoResizedText(
+                            text = stringResource(R.string.titolo_timer_sfida).stripTimerEmojis(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                }
 
-                // 3. GRIGLIA 2x2 DEI 4 PRESET RAPIDI EDITABILI (Altezza generosa `64.dp`/`72.dp` + micro-riquadro matita)
-                AnimatedVisibility(
-                    visible = !isRunning && !isPaused,
-                    enter = fadeIn(tween(220)) + expandVertically(tween(220)),
-                    exit = fadeOut(tween(180)) + shrinkVertically(tween(180))
-                ) {
+                    // 2. DISPLAY DIGITALE PRINCIPALE (Cifre tabulari `tnum` per zero tremolii durante il countdown)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = BorderStroke(
+                            width = if (isTextFieldFocused && !isRunning && !isPaused) 2.dp else 1.dp,
+                            color = if (isTextFieldFocused && !isRunning && !isPaused) {
+                                displayColor
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                            }
+                        )
                     ) {
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(vertical = 26.dp, horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = stringResource(R.string.titolo_preset_rapidi),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            if (isRunning || isPaused) {
+                                val totalSeconds = abs(timeLeft)
+                                val m = totalSeconds / 60
+                                val s = totalSeconds % 60
+                                val sign = if (timeLeft < 0) "-" else ""
 
-                            val rows = presets.chunked(2)
-                            rows.forEachIndexed { rowIndex, rowItems ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    rowItems.forEachIndexed { colIndex, rawPreset ->
-                                        val actualIndex = rowIndex * 2 + colIndex
-                                        val formattedText = formatRawTimeToMMSS(rawPreset)
-                                        val isPresetSelected = (rawInput == rawPreset)
+                                Text(
+                                    text = "$sign%02d:%02d".format(m, s),
+                                    style = MaterialTheme.typography.displayLarge.copy(
+                                        fontSize = 56.sp,
+                                        fontWeight = FontWeight.Black,
+                                        fontFeatureSettings = "tnum",
+                                        color = displayColor
+                                    ),
+                                    textAlign = TextAlign.Center
+                                )
+                            } else {
+                                val formattedDisplay = formatRawTimeToMMSS(rawInput)
 
-                                        AnimatedSelectableChip(
-                                            text = formattedText,
-                                            isSelected = isPresetSelected,
-                                            onClick = { onSelectPreset(rawPreset) },
-                                            height = presetHeight,
-                                            shapeRadius = 16.dp,
-                                            textStyle = MaterialTheme.typography.titleLarge,
-                                            modifier = Modifier.weight(1f),
-                                            trailingContent = {
-                                                TimerPresetEditBadge(
-                                                    isSelected = isPresetSelected,
-                                                    enabled = true,
-                                                    isLargeScreen = isTabletPortrait,
-                                                    onClick = { onEditPreset(actualIndex, rawPreset) }
-                                                )
-                                            }
+                                BasicTextField(
+                                    value = rawInput,
+                                    onValueChange = onRawInputChanged,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState -> onTextFieldFocusChanged(focusState.isFocused) },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = { focusManager.clearFocus() }
+                                    ),
+                                    textStyle = TextStyle(color = Color.Transparent),
+                                    cursorBrush = SolidColor(Color.Transparent),
+                                    decorationBox = {
+                                        Text(
+                                            text = formattedDisplay,
+                                            style = MaterialTheme.typography.displayLarge.copy(
+                                                fontSize = 56.sp,
+                                                fontWeight = FontWeight.Black,
+                                                fontFeatureSettings = "tnum",
+                                                color = if (isTextFieldFocused) displayColor else displayColor.copy(alpha = 0.72f)
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
                                         )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. GRIGLIA 2x2 DEI 4 PRESET RAPIDI EDITABILI (Animazione fluida a 120 FPS)
+                    AnimatedVisibility(
+                        visible = !isRunning && !isPaused,
+                        enter = fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                expandVertically(tween(240, easing = FastOutSlowInEasing)),
+                        exit = fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                                shrinkVertically(tween(220, easing = FastOutSlowInEasing))
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.titolo_preset_rapidi),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                val rows = presets.chunked(2)
+                                rows.forEachIndexed { rowIndex, rowItems ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        rowItems.forEachIndexed { colIndex, rawPreset ->
+                                            val actualIndex = rowIndex * 2 + colIndex
+                                            val formattedText = formatRawTimeToMMSS(rawPreset)
+                                            val isPresetSelected = (rawInput == rawPreset)
+
+                                            AnimatedSelectableChip(
+                                                text = formattedText,
+                                                isSelected = isPresetSelected,
+                                                onClick = { onSelectPreset(rawPreset) },
+                                                height = presetHeight,
+                                                shapeRadius = 16.dp,
+                                                textStyle = MaterialTheme.typography.titleLarge,
+                                                modifier = Modifier.weight(1f),
+                                                trailingContent = {
+                                                    TimerPresetEditIcon(
+                                                        isSelected = isPresetSelected,
+                                                        enabled = true,
+                                                        isLargeScreen = isTabletPortrait,
+                                                        onClick = { onEditPreset(actualIndex, rawPreset) }
+                                                    )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // 4. PULSANTI D'AZIONE INFERIORI
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (isRunning || isPaused) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateContentSize(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            AnimatedVisibility(
-                                visible = timeLeft > 0,
-                                enter = fadeIn(tween(250)) + expandHorizontally(tween(250)),
-                                exit = fadeOut(tween(250)) + shrinkHorizontally(tween(250)),
-                                modifier = Modifier.weight(1f)
+                    // 4. PULSANTI D'AZIONE INFERIORI
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (isRunning || isPaused) {
+                            val isExpired = timeLeft <= 0
+                            // Contrazione fluida di peso e spazio del tasto Pausa quando il timer scade
+                            val pauseWeight by animateFloatAsState(
+                                targetValue = if (isExpired) 0.0001f else 1f,
+                                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                                label = "PauseWeightPortrait"
+                            )
+                            val pauseAlpha by animateFloatAsState(
+                                targetValue = if (isExpired) 0f else 1f,
+                                animationSpec = tween(durationMillis = 160),
+                                label = "PauseAlphaPortrait"
+                            )
+                            val buttonsGap by animateDpAsState(
+                                targetValue = if (isExpired) 0.dp else 12.dp,
+                                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                                label = "ButtonsGapPortrait"
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (pauseWeight > 0.005f) {
+                                    Button(
+                                        onClick = onTogglePauseResume,
+                                        enabled = !isExpired,
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier
+                                            .weight(pauseWeight)
+                                            .height(52.dp)
+                                            .graphicsLayer { alpha = pauseAlpha },
+                                        shape = RoundedCornerShape(18.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isRunning) {
+                                                MaterialTheme.colorScheme.secondary
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            }
+                                        )
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.width(buttonsGap))
+                                }
+
                                 Button(
-                                    onClick = onTogglePauseResume,
+                                    onClick = onStopTimer,
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .weight(1f)
                                         .height(52.dp),
                                     shape = RoundedCornerShape(18.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isRunning) {
-                                            MaterialTheme.colorScheme.secondary
-                                        } else {
-                                            MaterialTheme.colorScheme.primary
-                                        }
+                                        containerColor = MaterialTheme.colorScheme.error
                                     )
                                 ) {
                                     Icon(
-                                        imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        imageVector = Icons.Filled.Stop,
                                         contentDescription = null,
-                                        modifier = Modifier.size(26.dp)
+                                        modifier = Modifier.size(if (isExpired) 22.dp else 26.dp)
                                     )
-                                }
-                            }
-
-                            Button(
-                                onClick = onStopTimer,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Stop,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(if (timeLeft > 0) 26.dp else 22.dp)
-                                )
-                                AnimatedVisibility(
-                                    visible = timeLeft <= 0,
-                                    enter = fadeIn(tween(250)) + expandHorizontally(tween(250)),
-                                    exit = fadeOut(tween(250)) + shrinkHorizontally(tween(250))
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            text = stringResource(R.string.btn_ferma_timer).toTimerSentenceCase(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    AnimatedVisibility(
+                                        visible = isExpired,
+                                        enter = fadeIn(tween(200, delayMillis = 60)) + expandHorizontally(tween(220)),
+                                        exit = fadeOut(tween(140)) + shrinkHorizontally(tween(180))
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.btn_ferma_timer).toTimerSentenceCase(),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
+                        } else {
+                            Button(
+                                onClick = onStartTimer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            ) {
+                                Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.btn_avvia_timer).toTimerSentenceCase(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                    } else {
-                        Button(
-                            onClick = onStartTimer,
+
+                        OutlinedButton(
+                            onClick = onDismiss,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp),
                             shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
-                            Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.desc_chiudi_icon),
+                                modifier = Modifier.size(20.dp)
+                            )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.btn_avvia_timer).toTimerSentenceCase(),
+                                text = stringResource(R.string.btn_chiudi).toTimerSentenceCase(),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.desc_chiudi_icon),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.btn_chiudi).toTimerSentenceCase(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
                 }
             }
