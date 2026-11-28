@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.view.drawToBitmap
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.getHistoricalCecchino
@@ -644,53 +646,172 @@ private fun HomeHistoryGridTableContent(
                             }
 
                             AnimatedVisibility(visible = expanded) {
-                                Column(modifier = Modifier.padding(top = 10.dp)) {
-                                    HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
-
-                                    // 🧠 GESTIONE CLASSIFICA CON EX-AEQUO:
-                                    // Calcola le posizioni tenendo conto del pareggio (1°, 1°, 3°...)
-                                    val rankedPlayersWithPositions = record.getRankedPlayers()
-
-                                    rankedPlayersWithPositions.forEach { (playerRecord, position) ->
-                                        val isFirst = position == 1
-                                        Row(
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    // ============================================================
+                                    // 1. MODULO CLASSIFICA E PODIO
+                                    // ============================================================
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                                        )
+                                    ) {
+                                        Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(vertical = 2.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                                .padding(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
-                                                text = if (isFirst) "🏆 ${playerRecord.name}" else "$position. ${playerRecord.name}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = if (isFirst) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "${playerRecord.score} pt",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = if (isFirst) FontWeight.Bold else FontWeight.Normal
-                                            )
+                                            // 🧠 GESTIONE CLASSIFICA CON EX-AEQUO:
+                                            // Calcola le posizioni tenendo conto del pareggio (1°, 1°, 3°...)
+                                            val rankedPlayersWithPositions = record.getRankedPlayers()
+
+                                            rankedPlayersWithPositions.forEach { (playerRecord, position) ->
+                                                val isFirst = position == 1
+
+                                                if (isFirst) {
+                                                    Surface(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                                        border = BorderStroke(
+                                                            width = 1.dp,
+                                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                                        )
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .padding(end = 6.dp),
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Filled.EmojiEvents,
+                                                                    contentDescription = null,
+                                                                    tint = MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier
+                                                                        .size(16.dp)
+                                                                        .padding(end = 4.dp)
+                                                                )
+                                                                Text(
+                                                                    text = stringResource(
+                                                                        R.string.label_classifica_primo,
+                                                                        playerRecord.name
+                                                                    ),
+                                                                    style = MaterialTheme.typography.bodyMedium,
+                                                                    fontWeight = FontWeight.ExtraBold,
+                                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                            }
+
+                                                            Surface(
+                                                                shape = RoundedCornerShape(6.dp),
+                                                                color = MaterialTheme.colorScheme.primary
+                                                            ) {
+                                                                Text(
+                                                                    text = stringResource(
+                                                                        R.string.label_punti,
+                                                                        playerRecord.score
+                                                                    ),
+                                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                                        fontFeatureSettings = "tnum"
+                                                                    ),
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                } else {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .padding(end = 6.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(6.dp),
+                                                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                                                                modifier = Modifier.size(20.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Text(
+                                                                        text = "$position°",
+                                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                                            fontFeatureSettings = "tnum"
+                                                                        ),
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                                    )
+                                                                }
+                                                            }
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(
+                                                                text = playerRecord.name,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontWeight = FontWeight.Medium,
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+
+                                                        Text(
+                                                            text = stringResource(
+                                                                R.string.label_punti,
+                                                                playerRecord.score
+                                                            ),
+                                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                                fontFeatureSettings = "tnum"
+                                                            ),
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
 
-                                    // ------------------------------------------------------------
-                                    // GRAFICO DELL'ANDAMENTO PUNTEGGI (SCORE CHART)
-                                    // ------------------------------------------------------------
+                                    // ============================================================
+                                    // 2. GRAFICO DELL'ANDAMENTO PUNTEGGI (SCORE CHART)
+                                    // ============================================================
                                     val validHistory = record.allPlayers.any {
                                         (it.scoreHistory ?: emptyList()).size > 1
                                     }
                                     if (validHistory) {
-                                        Spacer(modifier = Modifier.height(10.dp))
-
                                         // 🧠 TEORIA AREA TATTILE & OVERLAY GRAFICO:
-                                        // Racchiudiamo titolo del grafico e mini-grafico in una Column con combinedClickable.
-                                        // Toccando il grafico si innesca onExpandMatch, che imposta expandedMatchIndex aprendo
-                                        // il grafico a schermo intero (MatchAnalysisOverlay)!
-                                        Column(
+                                        // Racchiudiamo titolo del grafico e mini-grafico in una Surface con combinedClickable.
+                                        // Toccando il grafico si innesca onExpandMatch, aprendo il grafico a schermo intero!
+                                        Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(vertical = 2.dp)
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .combinedClickable(
                                                     onClick = {
                                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -700,34 +821,78 @@ private fun HomeHistoryGridTableContent(
                                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                         onExpandMatch(viewModel.history.indexOf(record))
                                                     }
-                                                )
+                                                ),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                            )
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(8.dp)
                                             ) {
-                                                Text(
-                                                    text = stringResource(R.string.titolo_andamento_punteggi),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Icon(
-                                                    imageVector = Icons.Filled.Fullscreen,
-                                                    contentDescription = stringResource(R.string.desc_espandi_grafico),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.Insights,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
+                                                        Text(
+                                                            text = stringResource(R.string.titolo_andamento_punteggi),
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                    }
 
-                                            // 🧠 TEORIA ANDROID VIEW WRAPPER PER CATTURA BITMAP:
-                                            // Per poter fotografare il grafico come immagine (Bitmap) da condividere,
-                                            // avvolgiamo ScoreChart in una ComposeView salvandone il riferimento in chartViewByCard.
-                                            AndroidView(
-                                                factory = { ctx ->
-                                                    ComposeView(ctx).apply {
-                                                        chartViewByCard = this
-                                                        setContent {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(6.dp),
+                                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.OpenInFull,
+                                                            contentDescription = stringResource(R.string.desc_espandi_grafico),
+                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            modifier = Modifier
+                                                                .padding(4.dp)
+                                                                .size(12.dp)
+                                                        )
+                                                    }
+                                                }
+
+                                                // 🧠 TEORIA ANDROID VIEW WRAPPER PER CATTURA BITMAP:
+                                                // Per poter fotografare il grafico come immagine (Bitmap) da condividere,
+                                                // avvolgiamo ScoreChart in una ComposeView salvandone il riferimento in chartViewByCard.
+                                                AndroidView(
+                                                    factory = { ctx ->
+                                                        ComposeView(ctx).apply {
+                                                            chartViewByCard = this
+                                                            setContent {
+                                                                ScoreChart(
+                                                                    players = record.allPlayers,
+                                                                    modifier = Modifier
+                                                                        .height(100.dp)
+                                                                        .fillMaxWidth()
+                                                                        .padding(top = 4.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    update = { view ->
+                                                        (view as ComposeView).setContent {
                                                             ScoreChart(
                                                                 players = record.allPlayers,
                                                                 modifier = Modifier
@@ -737,57 +902,51 @@ private fun HomeHistoryGridTableContent(
                                                             )
                                                         }
                                                     }
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                update = { view ->
-                                                    (view as ComposeView).setContent {
-                                                        ScoreChart(
-                                                            players = record.allPlayers,
-                                                            modifier = Modifier
-                                                                .height(100.dp)
-                                                                .fillMaxWidth()
-                                                                .padding(top = 4.dp)
-                                                        )
-                                                    }
-                                                }
-                                            )
+                                                )
+                                            }
                                         }
-
-                                        HorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
                                     }
 
-                                    // ------------------------------------------------------------
-                                    // DATA/ORA PARTITA E PULSANTI AZIONE (CONDIVIDI ED ELIMINA)
-                                    // ------------------------------------------------------------
+                                    // ============================================================
+                                    // 3. DATA/ORA PARTITA E PULSANTI AZIONE TONALI (CONDIVIDI ED ELIMINA)
+                                    // ============================================================
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(top = 8.dp),
+                                            .padding(top = 2.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        // 🧠 TEORIA BLOCCO DATA/ORA (AutoResizedText con Weight):
-                                        // AutoResizedText con Modifier.weight(1f) garantisce che la data ed orario
-                                        // (es. "Alle 14:30 del 22/09/2026") occupino tutto lo spazio disponibile a sinistra
-                                        // senza mai spingere o nascondere i pulsanti di condivisione ed eliminazione a destra!
-                                        AutoResizedText(
-                                            text = stringResource(
-                                                R.string.label_data_ora_partita,
-                                                timeFormatter.format(Date(record.timestamp)),
-                                                if (record.timestamp > 0L) formatDate(record.timestamp) else ""
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .padding(end = 8.dp)
-                                        )
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Schedule,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            AutoResizedText(
+                                                text = stringResource(
+                                                    R.string.label_data_ora_partita,
+                                                    timeFormatter.format(Date(record.timestamp)),
+                                                    if (record.timestamp > 0L) formatDate(record.timestamp) else ""
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
 
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            IconButton(
+                                            Surface(
                                                 onClick = {
                                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     val playersData = record.allPlayers.map { Pair(it.name, it.score) }
@@ -821,17 +980,25 @@ private fun HomeHistoryGridTableContent(
                                                         }
                                                     }
                                                 },
-                                                modifier = Modifier.size(32.dp)
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                                                border = BorderStroke(
+                                                    width = 1.dp,
+                                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                                ),
+                                                modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(
-                                                    Icons.Filled.Share,
-                                                    null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Share,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             }
 
-                                            IconButton(
+                                            Surface(
                                                 onClick = {
                                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     val removedIndex = viewModel.history.indexOf(record)
@@ -849,14 +1016,22 @@ private fun HomeHistoryGridTableContent(
                                                         }
                                                     }
                                                 },
-                                                modifier = Modifier.size(32.dp)
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
+                                                border = BorderStroke(
+                                                    width = 1.dp,
+                                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                                                ),
+                                                modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Delete,
-                                                    contentDescription = stringResource(R.string.desc_elimina_icon),
-                                                    tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Delete,
+                                                        contentDescription = stringResource(R.string.desc_elimina_icon),
+                                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }

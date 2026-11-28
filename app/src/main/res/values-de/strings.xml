@@ -44,8 +44,8 @@
     <string name="desc_inizia_sfida">Starte eine Herausforderung, um deinen ersten Sieg zu speichern!</string>
     <string name="titolo_nessun_risultato">Keine Ergebnisse gefunden.</string>
     <string name="desc_prova_altra_ricerca">Versuche nach einem anderen Namen oder Spieler zu suchen</string>
-    <string name="label_vincitore">🏆 Gewinner: %s</string>
-    <string name="label_vincitori">🏆 Gewinner: %s</string>
+    <string name="label_vincitore">Gewinner: %s</string>
+    <string name="label_vincitori">Gewinner: %s</string>
     <string name="label_classifica_primo">1. %s</string>
     <string name="label_classifica_generico">%d. %s</string>
     <string name="label_punti">%d Pkt.</string>
@@ -255,7 +255,7 @@
     <!-- OVERLAY ANALISI GRAFICO: MatchAnalysisOverlay                        -->
     <!-- ==================================================================== -->
     <string name="titolo_analisi_partita">Spielanalyse</string>
-    <string name="label_vinta_da_con_punti">🏆 Gewonnen von %1$s mit %2$d Pkt.</string>
+    <string name="label_vinta_da_con_punti">Gewonnen von %1$s mit %2$d Pkt.</string>
     <string name="desc_info_grafico">Diagramm-Infos</string>
     <string name="titolo_guida_grafico">So liest du das Diagramm</string>
     <string name="desc_guida_grafico">Lerne, wie du Linien, Punkte und Überholmanöver im Spiel interpretierst!</string>

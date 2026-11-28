@@ -44,8 +44,8 @@
     <string name="desc_inizia_sfida">अपनी पहली जीत को सहेजने के लिए एक चुनौती शुरू करें!</string>
     <string name="titolo_nessun_risultato">कोई परिणाम नहीं मिला।</string>
     <string name="desc_prova_altra_ricerca">कोई अन्य नाम या खिलाड़ी खोजने का प्रयास करें</string>
-    <string name="label_vincitore">🏆 विजेता: %s</string>
-    <string name="label_vincitori">🏆 विजेता: %s</string>
+    <string name="label_vincitore">विजेता: %s</string>
+    <string name="label_vincitori">विजेता: %s</string>
     <string name="label_classifica_primo">पहला %s</string>
     <string name="label_classifica_generico">%dवां %s</string>
     <string name="label_punti">%d अंक</string>
@@ -255,7 +255,7 @@
     <!-- OVERLAY ANALISI GRAFICO: MatchAnalysisOverlay                        -->
     <!-- ==================================================================== -->
     <string name="titolo_analisi_partita">मैच का विश्लेषण</string>
-    <string name="label_vinta_da_con_punti">🏆 %1$s द्वारा %2$d अंकों के साथ जीता गया</string>
+    <string name="label_vinta_da_con_punti">%1$s द्वारा %2$d अंकों के साथ जीता गया</string>
     <string name="desc_info_grafico">चार्ट की जानकारी</string>
     <string name="titolo_guida_grafico">चार्ट को कैसे पढ़ें</string>
     <string name="desc_guida_grafico">मैच में लाइनों, अंकों और ओवरटेक को समझना सीखें!</string>

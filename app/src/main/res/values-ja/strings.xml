@@ -44,8 +44,8 @@
     <string name="desc_inizia_sfida">チャレンジを開始して、最初の勝利を記録しましょう！</string>
     <string name="titolo_nessun_risultato">結果が見つかりませんでした。</string>
     <string name="desc_prova_altra_ricerca">別の名前またはプレイヤーで検索してください</string>
-    <string name="label_vincitore">🏆 勝者: %s</string>
-    <string name="label_vincitori">🏆 勝者: %s</string>
+    <string name="label_vincitore">勝者: %s</string>
+    <string name="label_vincitori">勝者: %s</string>
     <string name="label_classifica_primo">1位 %s</string>
     <string name="label_classifica_generico">%d位 %s</string>
     <string name="label_punti">%d 点</string>
@@ -255,7 +255,7 @@
     <!-- OVERLAY ANALISI GRAFICO: MatchAnalysisOverlay                        -->
     <!-- ==================================================================== -->
     <string name="titolo_analisi_partita">試合分析</string>
-    <string name="label_vinta_da_con_punti">🏆 %1$s が %2$d 点で勝利</string>
+    <string name="label_vinta_da_con_punti">%1$s が %2$d 点で勝利</string>
     <string name="desc_info_grafico">グラフ情報</string>
     <string name="titolo_guida_grafico">グラフの見方</string>
     <string name="desc_guida_grafico">試合内の折れ線、ポイント、追い抜きを読解する方法を学びましょう！</string>
