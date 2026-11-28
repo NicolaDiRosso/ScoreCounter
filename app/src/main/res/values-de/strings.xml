@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">Stechwürfel 🎲</string>
+    <string name="titolo_impostazioni_dado">Würfeleinstellungen</string>
     <string name="desc_impostazioni_dado">Wähle die Anzahl der Würfelseiten zum Werfen.</string>
     <string name="label_scegli_formato_dado">Schnellformat:</string>
     <string name="label_inserimento_manuale">Manuelle Eingabe:</string>

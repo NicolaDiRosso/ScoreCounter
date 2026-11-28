@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">タイブレークサイコロ 🎲</string>
+    <string name="titolo_impostazioni_dado">サイコロ設定</string>
     <string name="desc_impostazioni_dado">振るサイコロの面数を選択してください。</string>
     <string name="label_scegli_formato_dado">クイックフォーマット：</string>
     <string name="label_inserimento_manuale">手動入力：</string>

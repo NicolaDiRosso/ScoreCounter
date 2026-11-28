@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">Tie-breaker dice 🎲</string>
+    <string name="titolo_impostazioni_dado">Dice settings</string>
     <string name="desc_impostazioni_dado">Choose the number of dice faces to roll.</string>
     <string name="label_scegli_formato_dado">Quick format:</string>
     <string name="label_inserimento_manuale">Manual input:</string>

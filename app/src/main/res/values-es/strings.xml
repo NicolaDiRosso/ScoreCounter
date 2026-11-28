@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">Dado de desempate 🎲</string>
+    <string name="titolo_impostazioni_dado">Ajustes de dados</string>
     <string name="desc_impostazioni_dado">Elige el número de caras del dado para lanzar.</string>
     <string name="label_scegli_formato_dado">Formato rápido:</string>
     <string name="label_inserimento_manuale">Inserción manual:</string>

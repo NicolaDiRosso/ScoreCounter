@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">Dado spareggio 🎲</string>
+    <string name="titolo_impostazioni_dado">Impostazioni dado</string>
     <string name="desc_impostazioni_dado">Scegli il numero di facce del dado da lanciare.</string>
     <string name="label_scegli_formato_dado">Formato rapido:</string>
     <string name="label_inserimento_manuale">Inserimento manuale:</string>

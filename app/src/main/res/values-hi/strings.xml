@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">टाई-ब्रेकर पासा 🎲</string>
+    <string name="titolo_impostazioni_dado">पासा सेटिंग्स</string>
     <string name="desc_impostazioni_dado">फेंकने के लिए पासे के चेहरों की संख्या चुनें।</string>
     <string name="label_scegli_formato_dado">त्वरित प्रारूप:</string>
     <string name="label_inserimento_manuale">मैन्युअल प्रविष्टि:</string>

@@ -3,51 +3,66 @@ package com.n380.scorecounter.ui.screens
 // ====================================================================
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
-import android.content.res.Configuration // Import per rilevare l'orientamento dello schermo (Portrait o Landscape)
-import androidx.compose.animation.core.Animatable // Gestore nativo per variabili numeriche animate ad alte prestazioni
-import androidx.compose.animation.core.FastOutSlowInEasing // Curva di accelerazione/decelerazione fluida per l'animazione
-import androidx.compose.animation.core.LinearEasing // Curva di velocità costante senza accelerazione
+import android.content.res.Configuration // Import per rilevare l'orientamento hardware (Portrait o Landscape)
+import androidx.activity.compose.BackHandler // Intercetta il tasto Indietro di sistema per gestire la navigazione interna
+import androidx.compose.animation.core.Animatable // Gestore nativo per variabili numeriche animate ad alte prestazioni (60/120 FPS)
+import androidx.compose.animation.core.FastOutSlowInEasing // Curva di accelerazione/decelerazione fluida per le animazioni
+import androidx.compose.animation.core.LinearEasing // Curva a velocità costante per l'impatto del dado
 import androidx.compose.animation.core.Spring // Costanti fisiche per le animazioni a molla di Jetpack Compose
 import androidx.compose.animation.core.spring // Funzione per creare un'animazione con comportamento elastico (Spring)
 import androidx.compose.animation.core.tween // Funzione per configurare la durata in millisecondi delle transizioni
-import androidx.compose.foundation.BorderStroke // Strumento per tracciare bordi attorno ai componenti Surface e Card
-import androidx.compose.foundation.background // Modificatore per applicare colori o sfumature di sfondo
-import androidx.compose.foundation.layout.* // Import di massa per layout (Box, Row, Column, Size, Padding, Alignment)
-import androidx.compose.foundation.rememberScrollState // Ricorda lo stato dello scorrimento per contenitori scorrevoli
+import androidx.compose.foundation.BorderStroke // Strumento per tracciare bordi sottili attorno a Surface e pulsanti
+import androidx.compose.foundation.background // Modificatore per applicare colori di sfondo (es. pallini del D6)
+import androidx.compose.foundation.clickable // Rende cliccabile direttamente l'arena del dado per rilanciare al volo
+import androidx.compose.foundation.layout.* // Import di massa per layout (Box, Row, Column, Spacer, Padding, Alignment)
+import androidx.compose.foundation.rememberScrollState // Ricorda lo stato dello scorrimento per contenitori adattivi
 import androidx.compose.foundation.shape.RoundedCornerShape // Permette di creare angoli arrotondati o forme "squircle"
-import androidx.compose.foundation.text.KeyboardOptions // Opzioni per personalizzare il tipo di tastiera (es. numerica)
-import androidx.compose.foundation.verticalScroll // Modificatore per abilitare lo scorrimento verticale
+import androidx.compose.foundation.text.KeyboardActions // Gestisce il tasto Conferma/Done sulla tastiera numerica
+import androidx.compose.foundation.text.KeyboardOptions // Opzioni per personalizzare il tipo di tastiera (numerica + Done)
+import androidx.compose.foundation.verticalScroll // Modificatore per abilitare lo scorrimento verticale su schermi piccoli
 import androidx.compose.material.icons.Icons // Catalogo di icone vettoriali standard di Google Material Design
-import androidx.compose.material.icons.filled.Settings // Icona specifica dell'ingranaggio per le impostazioni
-import androidx.compose.material3.* // Design System Google Material 3 (Surface, Card, Text, Button, AlertDialog)
+import androidx.compose.material.icons.automirrored.filled.ArrowBack // Freccia indietro con adattamento automatico RTL
+import androidx.compose.material.icons.filled.Casino // Icona dado per intestazione e pulsante rilancia
+import androidx.compose.material.icons.filled.Check // Icona spunta per confermare le impostazioni
+import androidx.compose.material.icons.filled.Clear // Icona croce per svuotare rapidamente il campo numerico
+import androidx.compose.material.icons.filled.Close // Icona chiusura finestra dialogo
+import androidx.compose.material.icons.filled.Tune // Icona regolazione per aprire le impostazioni del dado
+import androidx.compose.material3.* // Design System Google Material 3 (Surface, Text, Button, OutlinedTextField)
 import androidx.compose.runtime.* // Stato reattivo di Compose (remember, mutableStateOf, LaunchedEffect, getValue, setValue)
-import androidx.compose.ui.Alignment // Strumento per allineare gli elementi negli assi X e Y (Center, TopStart, ecc.)
+import androidx.compose.ui.Alignment // Strumento per allineare gli elementi negli assi X e Y
 import androidx.compose.ui.Modifier // Il "pennello" di Compose per modificare dimensioni, bordi, gesti e grafica
 import androidx.compose.ui.draw.clip // Taglia la grafica di un elemento secondo una specifica forma geometrica
 import androidx.compose.ui.graphics.Color // Rappresentazione dei colori nei formati RGB o ARGB
-import androidx.compose.ui.graphics.graphicsLayer // Layer grafico avanzato per applicare rotazioni 3D, scala, opacità e cameraDistance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipi di vibrazioni tattili del sistema operativo (Confirm, LongPress, TextHandleMove)
-import androidx.compose.ui.platform.LocalConfiguration // Fornisce informazioni sulla configurazione corrente del dispositivo (DPI, Orientamento)
-import androidx.compose.ui.platform.LocalHapticFeedback // Accede al motore di vibrazione della tastiera/schermo del dispositivo
+import androidx.compose.ui.graphics.graphicsLayer // Layer grafico GPU per rotazioni 3D, scala, opacità e cameraDistance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipi di vibrazioni tattili del sistema operativo
+import androidx.compose.ui.platform.LocalConfiguration // Fornisce informazioni sulla configurazione corrente dello schermo
+import androidx.compose.ui.platform.LocalFocusManager // Permette di chiudere la tastiera virtuale alla conferma
+import androidx.compose.ui.platform.LocalHapticFeedback // Accede al motore di vibrazione aptica del dispositivo
 import androidx.compose.ui.res.stringResource // Permette di leggere le stringhe tradotte dai file XML delle risorse
-import androidx.compose.ui.text.font.FontWeight // Definizione del peso del testo (Bold, ExtraBold, Black)
-import androidx.compose.ui.text.input.KeyboardType // Tipo di input della tastiera (Number, Text, ecc.)
-import androidx.compose.ui.text.style.TextAlign // Allineamento del testo (Center, Start, End)
-import androidx.compose.ui.unit.dp // Unità di misura scalabile "Density-independent Pixels"
-import androidx.compose.ui.unit.sp // Unità di misura scalabile "Scale-independent Pixels" per la tipografia
+import androidx.compose.ui.text.font.FontWeight // Definizione del peso del testo (Bold, Black)
+import androidx.compose.ui.text.input.ImeAction // Azione principale della tastiera (Done / Conferma)
+import androidx.compose.ui.text.input.KeyboardType // Tipo di tastiera (Number per sole cifre)
+import androidx.compose.ui.text.style.TextAlign // Allineamento orizzontale del testo (Center, Start, End)
+import androidx.compose.ui.unit.Dp // Unità di misura indipendente dalla densità dei pixel
+import androidx.compose.ui.unit.dp // Costruttore per valori Dp
+import androidx.compose.ui.unit.sp // Unità di misura scalabile per la tipografia
 import androidx.compose.ui.window.Dialog // Componente per creare finestre sovrapposte (Dialoghi modali)
 import androidx.compose.ui.window.DialogProperties // Proprietà avanzate per configurare il comportamento del Dialog
-import com.n380.scorecounter.R // Riferimento generato agli ID delle risorse del progetto
-import com.n380.scorecounter.ui.components.AutoResizedText // Componente custom dell'app che scala il testo per non farlo uscire dai bordi
-import com.n380.scorecounter.ui.components.AnimatedSelectableChip // Componente animato riutilizzabile per i preset di selezione rapida
-import com.n380.scorecounter.ui.components.DialogAnimatedContent // Transizione fluida con accelerazione GPU e snap per finestre Dialog
-import kotlinx.coroutines.delay // Funzione di sospensione per mettere in pausa la coroutine per X millisecondi
-import kotlinx.coroutines.launch // Innesca l'esecuzione concorrente di un blocco di codice in background
+import com.n380.scorecounter.R // Riferimento generato agli ID delle risorse XML del progetto
+import com.n380.scorecounter.ui.components.AnimatedSelectableChip // Chip animato riutilizzabile per i preset rapidi
+import com.n380.scorecounter.ui.components.AutoResizedText // Componente custom che ridimensiona il testo su una riga
+import com.n380.scorecounter.ui.components.DialogAnimatedContent // Transizione fluida GPU + snap per finestre Dialog
+import com.n380.scorecounter.ui.screens.landscape.DiceDialogLandscape // Layout orizzontale dedicato (Smartphone + Tablet)
+import kotlinx.coroutines.delay // Funzione di sospensione non bloccante per l'effetto Slot Machine
+import kotlinx.coroutines.launch // Avvia animazioni 3D concorrenti in parallelo
+import java.util.Locale // Gestione formattazione maiuscole/minuscole rispettando la lingua corrente
 
 /**
- * 🧠 STATI DELLA SCHERMATA DEL DADO:
+ * ====================================================================
+ * STATI DELLA SCHERMATA INTERNA AL DIALOGO DEL DADO
+ * ====================================================================
  * - ROLL: Vista principale del lancio del dado (Lancio del dado).
- * - SETTINGS: Vista di configurazione delle facce del dado (Dado spareggio / Impostazioni).
+ * - SETTINGS: Vista di configurazione delle facce (Impostazioni dado).
  */
 enum class DiceScreen {
     ROLL,
@@ -56,13 +71,31 @@ enum class DiceScreen {
 
 /**
  * ====================================================================
- * COMPONENTE UNIFICATO: DiceDialog (CON TRANSIZIONE FLUIDA DialogAnimatedContent)
+ * FUNZIONI DI UTILITÀ PER TESTI E STRINGHE XML
+ * ====================================================================
+ * - `stripDiceEmojis()`: Rimuove eventuali emoji iniziali/finali dalle risorse XML
+ *   (es. "Dado spareggio 🎲" -> "Dado spareggio") per affiancare icone Material 3 pulite.
+ * - `toSentenceCase()`: Normalizza stringhe tutto maiuscolo come "CHIUDI" in "Chiudi"
+ *   mantenendo lo stile coerente con tutti gli altri pulsanti dell'app.
+ */
+internal fun String.stripDiceEmojis(): String =
+    this.dropWhile { !it.isLetterOrDigit() }
+        .dropLastWhile { !it.isLetterOrDigit() && it != ')' && it != '.' }
+        .trim()
+
+internal fun String.toSentenceCase(): String =
+    this.lowercase(Locale.getDefault())
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+
+/**
+ * ====================================================================
+ * COMPONENTE UNIFICATO: DiceDialog (Routing Portrait / Landscape)
  * ====================================================================
  * 🧠 SPIEGAZIONE DIDATTICA:
- * Questo componente unifica "Lancio del dado" e "Dado spareggio" in un'UNICA finestra Dialog.
- * Sfruttando `DialogAnimatedContent`, il passaggio da una vista all'altra avviene in modo fluido
- * con accelerazione hardware GPU (`graphicsLayer`) e ridimensionamento istantaneo (`snap`),
- * eliminando completamente il lampeggio (flicker) e la ricreazione della finestra di sistema.
+ * Questo componente funge da punto di ingresso unico per il dialogo del dado:
+ * rileva l'orientamento hardware (`LocalConfiguration.current.orientation`) e delega
+ * il rendering al layout verticale (`DiceDialogPortrait`) oppure a quello orizzontale
+ * (`DiceDialogLandscape`), mantenendo invariata l'API pubblica per `CounterScreen`.
  */
 @Composable
 fun DiceDialog(
@@ -74,71 +107,123 @@ fun DiceDialog(
     onDismiss: () -> Unit,
     initialScreen: DiceScreen = DiceScreen.ROLL
 ) {
-    var currentScreen by remember { mutableStateOf(initialScreen) }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (isLandscape) {
+        DiceDialogLandscape(
+            result = result,
+            diceSides = diceSides,
+            rollCount = rollCount,
+            initialScreen = initialScreen,
+            onRollAgain = onRollAgain,
+            onSidesChanged = onSidesChanged,
+            onDismiss = onDismiss
+        )
+    } else {
+        DiceDialogPortrait(
+            result = result,
+            diceSides = diceSides,
+            rollCount = rollCount,
+            initialScreen = initialScreen,
+            onRollAgain = onRollAgain,
+            onSidesChanged = onSidesChanged,
+            onDismiss = onDismiss
+        )
+    }
+}
+
+/**
+ * ====================================================================
+ * LAYOUT VERTICALE (Portrait) PER SMARTPHONE E TABLET
+ * ====================================================================
+ */
+@Composable
+private fun DiceDialogPortrait(
+    result: Int,
+    diceSides: Int,
+    rollCount: Int,
+    initialScreen: DiceScreen,
+    onRollAgain: () -> Unit,
+    onSidesChanged: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    // Su tablet in verticale limitiamo la larghezza massima a 480.dp per evitare un modale troppo largo
+    val isTabletPortrait = configuration.screenWidthDp >= 600
     val haptic = LocalHapticFeedback.current
 
-    Dialog(
-        onDismissRequest = onDismiss, // 🧠 Blocco chiusura accidentale: richiede azione esplicita
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var currentScreen by remember { mutableStateOf(initialScreen) }
 
+    // Se l'utente ha aperto le impostazioni dal lancio del dado, il tasto Indietro torna al lancio
+    BackHandler(enabled = currentScreen == DiceScreen.SETTINGS && initialScreen == DiceScreen.ROLL) {
+        currentScreen = DiceScreen.ROLL
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        // 🧠 PROTEZIONE TOCCO ACCIDENTALE:
+        // `dismissOnClickOutside = false` evita che un tocco involontario fuori dal box
+        // chiuda il dialogo mentre si sta giocando.
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
+    ) {
         Surface(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 20.dp)
                 .then(
-                    if (isLandscape) {
-                        Modifier.widthIn(max = 680.dp).fillMaxWidth(0.75f).heightIn(max = 420.dp)
+                    if (isTabletPortrait) {
+                        Modifier.widthIn(max = 480.dp).fillMaxWidth(0.72f)
                     } else {
-                        Modifier.widthIn(max = 400.dp).fillMaxWidth(0.92f)
+                        Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f)
                     }
                 )
-                .wrapContentHeight(),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+                .wrapContentHeight()
+                .heightIn(max = screenHeight * 0.88f),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.background,
             shadowElevation = 12.dp,
-            tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
         ) {
-            CompositionLocalProvider(LocalHapticFeedback provides haptic) {
-                // Componente riutilizzabile per la transizione fluida fra le schermate del dialogo
-                DialogAnimatedContent(
-                    targetState = currentScreen,
-                    isForward = { _, target -> target == DiceScreen.SETTINGS },
-                    label = "DiceDialogAnimation"
-                ) { screen ->
-                    when (screen) {
-                        DiceScreen.ROLL -> {
-                            DiceRollContent(
-                                result = result,
-                                diceSides = diceSides,
-                                rollCount = rollCount,
-                                onRollAgain = onRollAgain,
-                                onDismiss = onDismiss,
-                                onOpenSettings = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    currentScreen = DiceScreen.SETTINGS
-                                }
-                            )
-                        }
-                        DiceScreen.SETTINGS -> {
-                            DiceSettingsContent(
-                                currentSides = diceSides,
-                                onSidesChanged = { newSides ->
-                                    onSidesChanged(newSides)
+            // Transizione fluida GPU + snap tra vista Lancio e vista Impostazioni
+            DialogAnimatedContent(
+                targetState = currentScreen,
+                isForward = { _, target -> target == DiceScreen.SETTINGS },
+                label = "DicePortraitAnimation"
+            ) { screen ->
+                when (screen) {
+                    DiceScreen.ROLL -> {
+                        DiceRollPortraitContent(
+                            result = result,
+                            diceSides = diceSides,
+                            rollCount = rollCount,
+                            onRollAgain = onRollAgain,
+                            onDismiss = onDismiss,
+                            onOpenSettings = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                currentScreen = DiceScreen.SETTINGS
+                            }
+                        )
+                    }
+
+                    DiceScreen.SETTINGS -> {
+                        DiceSettingsPortraitContent(
+                            currentSides = diceSides,
+                            onSidesChanged = { newSides ->
+                                onSidesChanged(newSides)
+                                if (initialScreen == DiceScreen.SETTINGS) {
+                                    onDismiss()
+                                } else {
                                     currentScreen = DiceScreen.ROLL
-                                },
-                                onBackToRoll = {
-                                    if (initialScreen == DiceScreen.SETTINGS) {
-                                        onDismiss()
-                                    } else {
-                                        currentScreen = DiceScreen.ROLL
-                                    }
-                                },
-                                onDismiss = onDismiss
-                            )
-                        }
+                                }
+                            },
+                            onCancel = {
+                                if (initialScreen == DiceScreen.SETTINGS) {
+                                    onDismiss()
+                                } else {
+                                    currentScreen = DiceScreen.ROLL
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -148,11 +233,11 @@ fun DiceDialog(
 
 /**
  * ====================================================================
- * CONTENUTO: Vista Lancio del Dado (DiceRollContent)
+ * VISTA 1 (Portrait): Lancio del Dado (DiceRollPortraitContent)
  * ====================================================================
  */
 @Composable
-private fun DiceRollContent(
+private fun DiceRollPortraitContent(
     result: Int,
     diceSides: Int,
     rollCount: Int,
@@ -169,66 +254,84 @@ private fun DiceRollContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Intestazione con Titolo e Chip Impostazioni ("D6", "D10", ecc.)
+        // 1. INTESTAZIONE: Icona Dado + Titolo + Pillola Impostazioni ("D20")
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Icon(
+                imageVector = Icons.Filled.Casino,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(30.dp)
+            )
+
             AutoResizedText(
                 text = stringResource(R.string.titolo_lancio_dado),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
 
+            // Pulsante pillola per scegliere il numero di facce (es. "D20")
             Surface(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onOpenSettings()
-                },
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                onClick = onOpenSettings,
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Settings,
+                        imageVector = Icons.Filled.Tune,
                         contentDescription = stringResource(R.string.desc_gestisci_rapidi_icon),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
                     )
-                    AutoResizedText(
+                    Text(
                         text = "D$diceSides",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.widthIn(max = 50.dp)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
         }
 
-        // Faccia del dado 3D con animazione fisica
-        Box(
+        // 2. ARENA DEL DADO 3D (Cliccabile direttamente per rilanciare al volo)
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(20.dp))
+                .clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onRollAgain()
+                },
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
         ) {
-            MaterialYouDice3D(
-                result = result,
-                diceSides = diceSides,
-                rollCount = rollCount
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 28.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                MaterialYouDice3D(
+                    result = result,
+                    diceSides = diceSides,
+                    rollCount = rollCount,
+                    diceSize = 148.dp
+                )
+            }
         }
 
-        // Bottoni d'azione inferiori ("Chiudi" e "Rilancia")
+        // 3. PULSANTI D'AZIONE INFERIORI ("Chiudi" e "Rilancia")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -236,31 +339,47 @@ private fun DiceRollContent(
             OutlinedButton(
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp),
-                shape = RoundedCornerShape(20.dp),
+                    .height(50.dp),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onDismiss()
                 }
             ) {
-                Text(stringResource(R.string.btn_chiudi), fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                AutoResizedText(
+                    text = stringResource(R.string.btn_chiudi).toSentenceCase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
             Button(
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp),
-                shape = RoundedCornerShape(20.dp),
+                    .height(50.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onRollAgain()
                 }
             ) {
-                AutoResizedText(stringResource(R.string.btn_rilancia), fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Casino, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                AutoResizedText(
+                    text = stringResource(R.string.btn_rilancia),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -268,237 +387,225 @@ private fun DiceRollContent(
 
 /**
  * ====================================================================
- * CONTENUTO: Vista Dado Spareggio / Impostazioni (DiceSettingsContent)
+ * VISTA 2 (Portrait): Configurazione Facce Dado (DiceSettingsPortraitContent)
  * ====================================================================
  */
 @Composable
-private fun DiceSettingsContent(
+private fun DiceSettingsPortraitContent(
     currentSides: Int,
     onSidesChanged: (Int) -> Unit,
-    onBackToRoll: () -> Unit,
-    onDismiss: () -> Unit
+    onCancel: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
     var pendingDiceSides by remember { mutableIntStateOf(currentSides) }
     var customDiceInput by remember { mutableStateOf("") }
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    if (isLandscape) {
+    // Conferma la selezione scegliendo il numero manuale (se valido) oppure il preset selezionato
+    val applySelection = {
+        val manualSides = customDiceInput.toIntOrNull()
+        val finalSides = if (manualSides != null && manualSides > 0) {
+            manualSides.coerceAtMost(9999)
+        } else {
+            pendingDiceSides
+        }
+        focusManager.clearFocus()
+        onSidesChanged(finalSides)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. INTESTAZIONE PULITA (Icona Material 3 + Titolo senza emoji grezze)
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Tune,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.titolo_impostazioni_dado).stripDiceEmojis(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.desc_impostazioni_dado),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // 2. CORPO SCORREVOLE (Scheda Formato Rapido + Scheda Inserimento Manuale)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // COLONNA SINISTRA (42%): TITOLO, DESCRIZIONE & PULSANTI ANNULLA/APPLICA
-            Column(
-                modifier = Modifier
-                    .weight(0.42f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween
+            // Scheda A: Formato rapido (D6, D10, D20, D100)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.titolo_impostazioni_dado),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.desc_impostazioni_dado),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onBackToRoll()
-                        }
-                    ) {
-                        AutoResizedText(stringResource(R.string.btn_annulla))
-                    }
+                    Text(
+                        text = stringResource(R.string.label_scegli_formato_dado),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                    Button(
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            val manualSides = customDiceInput.toIntOrNull()
-                            val finalSides = if (manualSides != null && manualSides > 0) manualSides else pendingDiceSides
-                            onSidesChanged(finalSides)
-                        }
-                    ) {
-                        AutoResizedText(stringResource(R.string.btn_applica))
-                    }
-                }
-            }
-
-            // COLONNA DESTRA (58%): SELEZIONE FORMATO DADO & CAMPO MANUALE
-            Column(
-                modifier = Modifier
-                    .weight(0.58f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.label_scegli_formato_dado),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-
-                val diceOptions = listOf(6, 10, 20, 100)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    diceOptions.chunked(2).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowItems.forEach { sides ->
-                                val isSelected = pendingDiceSides == sides && customDiceInput.isEmpty()
-                                AnimatedSelectableChip(
-                                    text = stringResource(R.string.label_dado, sides),
-                                    isSelected = isSelected,
-                                    onClick = {
-                                        pendingDiceSides = sides
-                                        customDiceInput = ""
-                                    },
-                                    height = 40.dp,
-                                    modifier = Modifier.weight(1f)
-                                )
+                    val diceOptions = listOf(6, 10, 20, 100)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        diceOptions.chunked(2).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowItems.forEach { sides ->
+                                    val isSelected = pendingDiceSides == sides && customDiceInput.isEmpty()
+                                    AnimatedSelectableChip(
+                                        text = stringResource(R.string.label_dado, sides),
+                                        isSelected = isSelected,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            pendingDiceSides = sides
+                                            customDiceInput = ""
+                                        },
+                                        height = 44.dp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
                 }
+            }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            // Scheda B: Inserimento manuale personalizzato
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_inserimento_manuale),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                Text(
-                    text = stringResource(R.string.label_inserimento_manuale),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                OutlinedTextField(
-                    value = customDiceInput,
-                    onValueChange = { if (it.all { char -> char.isDigit() }) customDiceInput = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.hint_es_facce_dado), style = MaterialTheme.typography.bodySmall) },
-                    label = { Text(stringResource(R.string.hint_n_facce), style = MaterialTheme.typography.bodySmall) },
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
-                )
+                    OutlinedTextField(
+                        value = customDiceInput,
+                        onValueChange = { input ->
+                            if (input.length <= 4 && input.all { char -> char.isDigit() }) {
+                                customDiceInput = input
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.hint_es_facce_dado)) },
+                        label = { Text(stringResource(R.string.hint_n_facce)) },
+                        trailingIcon = {
+                            if (customDiceInput.isNotEmpty()) {
+                                IconButton(onClick = { customDiceInput = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Clear,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                applySelection()
+                            }
+                        ),
+                        singleLine = true
+                    )
+                }
             }
         }
-    } else {
-        // PORTRAIT
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+
+        // 3. PULSANTI D'AZIONE ("Annulla" e "Applica")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = stringResource(R.string.titolo_impostazioni_dado),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Text(
-                text = stringResource(R.string.desc_impostazioni_dado),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = stringResource(R.string.label_scegli_formato_dado),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
-
-            val diceOptions = listOf(6, 10, 20, 100)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                diceOptions.chunked(2).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowItems.forEach { sides ->
-                            val isSelected = pendingDiceSides == sides && customDiceInput.isEmpty()
-                            AnimatedSelectableChip(
-                                text = stringResource(R.string.label_dado, sides),
-                                isSelected = isSelected,
-                                onClick = {
-                                    pendingDiceSides = sides
-                                    customDiceInput = ""
-                                },
-                                height = 44.dp,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+            OutlinedButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    focusManager.clearFocus()
+                    onCancel()
                 }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.label_inserimento_manuale),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                OutlinedTextField(
-                    value = customDiceInput,
-                    onValueChange = { if (it.all { char -> char.isDigit() }) customDiceInput = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.hint_es_facce_dado)) },
-                    label = { Text(stringResource(R.string.hint_n_facce)) },
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onBackToRoll()
-                    }
-                ) {
-                    Text(stringResource(R.string.btn_annulla), maxLines = 1)
-                }
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                AutoResizedText(
+                    text = stringResource(R.string.btn_annulla).toSentenceCase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
 
-                Button(
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        val manualSides = customDiceInput.toIntOrNull()
-                        val finalSides = if (manualSides != null && manualSides > 0) manualSides else pendingDiceSides
-                        onSidesChanged(finalSides)
-                    }
-                ) {
-                    Text(stringResource(R.string.btn_applica))
+            Button(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    applySelection()
                 }
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                AutoResizedText(
+                    text = stringResource(R.string.btn_applica).toSentenceCase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -509,52 +616,45 @@ private fun DiceSettingsContent(
  * COMPONENTE DADO FISICO MATERIAL YOU 3D (Tumbling Animation & Pips)
  * ====================================================================
  * 🧠 SPIEGAZIONE TEORICA E TECNICA DETTAGLIATA:
- * Questo componente ricrea la fisica tridimensionale di un dado reale.
- * Quando l'utente preme "Rilancia" (incrementando `rollCount`):
+ * Questo componente ricrea la fisica tridimensionale di un dado reale:
  * 1. `graphicsLayer`: Applica trasformazioni 3D sull'asse Z (rotazione) e sull'asse X (ribaltamento),
- *    con una prospettiva di profondità `cameraDistance`.
- * 2. `Animatable`: Gestisce l'accelerazione e il rimbalzo con la curva elastica `spring()`.
+ *    con prospettiva di profondità `cameraDistance`.
+ * 2. `Animatable`: Gestisce accelerazione e rimbalzo con la curva elastica `spring()`.
  * 3. Effetto "Slot Machine": Durante i ~600ms di ruzzolamento, una Coroutine fa scorrere numeri casuali
  *    ogni 50ms accompagnati da micro-vibrazioni tattili (`Haptic Ticks`).
  * 4. 🛡️ SISTEMA ANTI-INCLINAZIONE (Anti-Tilt Safety Net):
- *    I target di rotazione sono calibrati come multipli interi esatti di 360° (`rollCount * 720f` e `rollCount * 360f`).
- *    Nel blocco `finally`, anche se l'utente clicca freneticamente "Rilancia", gli angoli vengono forzati
- *    a riallinearsi in modo perfettamente piatto rispetto alla vista dell'utente (`angle % 360 == 0`),
- *    risolvendo definitivamente qualsiasi bug di inclinazione o capovolgimento.
+ *    I target di rotazione sono multipli interi esatti di 360° (`rollCount * 720f` e `rollCount * 360f`).
+ *    Nel blocco `finally`, anche in caso di click frenetici su "Rilancia", gli angoli vengono forzati
+ *    a riallinearsi perfettamente piatti rispetto allo schermo (`angle % 360 == 0`).
  */
 @Composable
 fun MaterialYouDice3D(
     result: Int,                  // Il valore reale estratto dal generatore di numeri casuali
     diceSides: Int,               // Il numero totale di facce del dado (D6, D10, D20, D100)
-    rollCount: Int,               // Contatore progressivo che incrementa ad ogni click per forzare il re-trigger dell'animazione
-    modifier: Modifier = Modifier // Modificatore opzionale per personalizzare margini o posizionamento esterno
+    rollCount: Int,               // Contatore progressivo che incrementa ad ogni click per forzare il re-trigger
+    modifier: Modifier = Modifier,// Modificatore opzionale per posizionamento esterno
+    diceSize: Dp = 148.dp         // Dimensione parametrica del dado (148.dp Portrait, 136.dp Smartphone Landscape)
 ) {
-    // Accediamo al motore di vibrazione aptica del dispositivo
     val haptic = LocalHapticFeedback.current
 
-    // 🧠 ANIMATABLE COMPOSE: Creo tre contenitori per gestire le variabili animate ad alte prestazioni (60/120 FPS)
-    val rotationZ = remember { Animatable(0f) } // Gestisce la rotazione oraria/antioraria sul piano 2D dello schermo
-    val rotationX = remember { Animatable(0f) } // Gestisce il ribaltamento 3D in avanti/indietro lungo l'asse X
-    val scale = remember { Animatable(1f) }     // Gestisce lo schiacciamento e l'effetto rimbalzo all'impatto sul tavolo
+    // 🧠 ANIMATABLE COMPOSE: Tre contenitori per variabili animate ad alte prestazioni (60/120 FPS)
+    val rotationZ = remember { Animatable(0f) } // Rotazione oraria/antioraria sul piano 2D dello schermo
+    val rotationX = remember { Animatable(0f) } // Ribaltamento 3D in avanti/indietro lungo l'asse X
+    val scale = remember { Animatable(1f) }     // Schiacciamento e rimbalzo all'impatto sul tavolo
 
-    // Stato reattivo per memorizzare il numero temporaneo mostrato a schermo durante il rotolamento
+    // Numero temporaneo visualizzato durante il ruzzolamento
     var displayedNumber by remember { mutableIntStateOf(result) }
 
-    // 🧠 LAUNCHED EFFECT: Si attiva ad ogni cambiamento del parametro 'rollCount'
     LaunchedEffect(rollCount) {
-        // Eseguiamo la sequenza di lancio solo se rollCount è maggiore di 0 (ovvero al primo o ai successivi lanci)
         if (rollCount > 0) {
             try {
-                // 1. Calcolo dei target di rotazione come multipli interi esatti di 360°
-                // In questo modo, qualsiasi punto di arrivo finale è matematicamente equivalente a 0° (vista perfettamente piatta)
                 val targetZ = rollCount * 720f // 2 rotazioni complete a 360° sull'asse Z
                 val targetX = rollCount * 360f // 1 ribaltamento completo a 360° sull'asse X
 
-                // 2. Avvio concorrente in parallelo delle tre animazioni (Rotazione Z, Rotazione X e Scale)
                 launch {
                     rotationZ.animateTo(
                         targetValue = targetZ,
-                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing) // Accelerazione parte veloce e frena dolce
+                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
                     )
                 }
                 launch {
@@ -564,40 +664,33 @@ fun MaterialYouDice3D(
                     )
                 }
                 launch {
-                    // Sequenza di schiacciamento e rimbalzo elastico all'impatto col tavolo (Impact Bounce)
-                    scale.animateTo(1.18f, tween(180, easing = FastOutSlowInEasing)) // Si espande leggermente nella fase iniziale
-                    scale.animateTo(0.88f, tween(150, easing = LinearEasing))            // Si schiaccia all'impatto
-                    scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) // Molla elastica
+                    // Sequenza di schiacciamento e rimbalzo elastico all'impatto (Impact Bounce)
+                    scale.animateTo(1.16f, tween(180, easing = FastOutSlowInEasing))
+                    scale.animateTo(0.88f, tween(150, easing = LinearEasing))
+                    scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
                 }
 
-                // 3. Ciclo di Flicker rapido dei numeri casuali ("Effetto Slot Machine")
-                val startTime = System.currentTimeMillis() // Salva il tempo di inizio in millisecondi
-                val duration = 600L                        // Durata complessiva del ruzzolamento (600 ms)
+                // Ciclo di Flicker rapido dei numeri casuali ("Effetto Slot Machine")
+                val startTime = System.currentTimeMillis()
+                val duration = 600L
                 while (System.currentTimeMillis() - startTime < duration) {
-                    displayedNumber = (1..diceSides).random()            // Estrae un numero casuale temporaneo tra 1 e N facce
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // Micro-vibrazione al cambio di cifra
-                    delay(50L)                                           // Pausa di 50ms tra una cifra e l'altra
+                    displayedNumber = (1..diceSides).random()
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    delay(50L)
                 }
 
-                // 4. Assestamento finale sul valore reale ed emissione della vibrazione di impatto finale
+                // Assestamento finale sul valore reale con vibrazione di impatto
                 displayedNumber = result
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-
             } finally {
                 // 🛡️ CLAUSOLA FINALLY (Anti-Tilt Safety Net):
-                // Questo blocco viene eseguito SEMPRE, sia alla conclusione naturale che in caso di cancellazione prematura
-                // (es. quando l'utente clicca freneticamente "Rilancia" interrompendo la Coroutine precedente).
-                // Garanzia Matematica: Riportiamo istantaneamente la rotazione ai multipli esatti di 360° (targetZ e targetX)
-                // e la scala a 1.0f, impedendo al dado di rimanere storto, ruotato o inclinato sullo schermo!
-                val finalZ = rollCount * 720f
-                val finalX = rollCount * 360f
-                rotationZ.snapTo(finalZ)
-                rotationX.snapTo(finalX)
+                // Riporta istantaneamente rotazione e scala a multipli esatti di 360° anche in caso di click rapidi.
+                rotationZ.snapTo(rollCount * 720f)
+                rotationX.snapTo(rollCount * 360f)
                 scale.snapTo(1f)
                 displayedNumber = result
             }
         } else {
-            // Se rollCount è 0 (stato iniziale), mostra direttamente il risultato senza animazione
             displayedNumber = result
         }
     }
@@ -605,43 +698,51 @@ fun MaterialYouDice3D(
     // 🎨 FACCIA DEL DADO IN STILE MATERIAL YOU 3D (Squircle con Elevation e Bordo)
     Surface(
         modifier = modifier
-            .size(115.dp) // Dimensione quadrata del dado (115 x 115 dp)
+            .size(diceSize)
             .graphicsLayer {
-                // Assegniamo le rotazioni e gli attributi di scala correnti calcolati dagli Animatable
                 this.rotationZ = rotationZ.value
                 this.rotationX = rotationX.value
                 this.scaleX = scale.value
                 this.scaleY = scale.value
-                // Prospettiva 3D: 'cameraDistance' simula la distanza della telecamera virtuale in pixel di densità
                 this.cameraDistance = 14f * density
             },
-        shape = RoundedCornerShape(28.dp), // Forma a "Squircle" caratteristica del design Material 3
-        color = MaterialTheme.colorScheme.primaryContainer, // Colore del contenitore primario
-        border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary), // Bordo marcato del colore primario
-        shadowElevation = 8.dp, // Ombra reale proiettata sullo sfondo del dialogo
-        tonalElevation = 6.dp  // Tinta del colore primario applicata allo sfondo (Material 3)
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
+        shadowElevation = 8.dp,
+        tonalElevation = 6.dp
     ) {
         Box(
-            contentAlignment = Alignment.Center, // Centra perfettamente il contenuto interno (testo e pallini)
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(8.dp)
         ) {
-            // Se si gioca con il dado standard a 6 facce (D6), disegniamo i pallini tradizionali sulla faccia
+            // Pallini tradizionali sulla faccia per il dado classico a 6 facce (D6)
             if (diceSides == 6 && displayedNumber in 1..6) {
                 DicePipsOverlay(
                     number = displayedNumber,
+                    diceSize = diceSize,
                     pipColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.25f)
                 )
             }
 
-            // Testo del numero principale in primo piano
+            // Numero principale proporzionato alla dimensione del dado e con cifre tabulari (`tnum`)
+            val digitCount = "$displayedNumber".length
+            val scaleFactor = diceSize.value / 140f
+            val targetFontSize = when {
+                digitCount >= 4 -> (28f * scaleFactor).sp
+                digitCount == 3 -> (38f * scaleFactor).sp
+                else -> (58f * scaleFactor).sp
+            }
+
             Text(
                 text = "$displayedNumber",
                 style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = if ("$displayedNumber".length > 2) 32.sp else 52.sp // Se il numero ha 3+ cifre scala il font
+                    fontSize = targetFontSize,
+                    fontFeatureSettings = "tnum"
                 ),
-                fontWeight = FontWeight.Black, // Font ultra-bold per massima leggibilità
+                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center
             )
@@ -650,21 +751,20 @@ fun MaterialYouDice3D(
 }
 
 /**
+ * ====================================================================
  * COMPONENTE PER I PALLINI TRADIZIONALI DEL DADO (PIPS D6)
- * 🧠 SPIEGAZIONE TECNICA:
- * Questo composable secondario calcola e posiziona nello spazio 2D del Box i pallini bianchi/scuri
- * del dado tradizionale a 6 facce (D6) in base al valore attualmente visualizzato (1..6).
+ * ====================================================================
  */
 @Composable
 private fun DicePipsOverlay(
     number: Int,     // Il valore del numero corrente (1..6)
+    diceSize: Dp,    // Dimensione del dado per scalare proporzionalmente pallini e margini
     pipColor: Color  // Il colore da applicare ai pallini
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        val dotSize = 12.dp // Dimensione di ogni singolo pallino
-        val margin = 10.dp  // Margine di distanza dagli angoli della faccia del dado
+        val dotSize = diceSize * 0.105f
+        val margin = diceSize * 0.088f
 
-        // Calcolo logico booleano per attivare o disattivare ogni singola posizione dei pallini
         val showTopLeft = number in listOf(2, 3, 4, 5, 6)
         val showTopRight = number in listOf(4, 5, 6)
         val showCenter = number in listOf(1, 3, 5)
@@ -673,20 +773,19 @@ private fun DicePipsOverlay(
         val showBottomLeft = number in listOf(4, 5, 6)
         val showBottomRight = number in listOf(2, 3, 4, 5, 6)
 
-        // Rendering condizionale dei pallini con allineamento preciso (Alignment)
-        if (showTopLeft) Box(modifier = Modifier.align(Alignment.TopStart).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showTopRight) Box(modifier = Modifier.align(Alignment.TopEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showMiddleLeft) Box(modifier = Modifier.align(Alignment.CenterStart).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showCenter) Box(modifier = Modifier.align(Alignment.Center).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showMiddleRight) Box(modifier = Modifier.align(Alignment.CenterEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showBottomLeft) Box(modifier = Modifier.align(Alignment.BottomStart).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
-        if (showBottomRight) Box(modifier = Modifier.align(Alignment.BottomEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(6.dp)).background(pipColor))
+        if (showTopLeft) Box(modifier = Modifier.align(Alignment.TopStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showTopRight) Box(modifier = Modifier.align(Alignment.TopEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showMiddleLeft) Box(modifier = Modifier.align(Alignment.CenterStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showCenter) Box(modifier = Modifier.align(Alignment.Center).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showMiddleRight) Box(modifier = Modifier.align(Alignment.CenterEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showBottomLeft) Box(modifier = Modifier.align(Alignment.BottomStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+        if (showBottomRight) Box(modifier = Modifier.align(Alignment.BottomEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
     }
 }
 
 /**
  * ====================================================================
- * COMPONENTE: DiceRollDialog (Wrapper retrocompatibile)
+ * WRAPPER RETROCOMPATIBILI (DiceRollDialog / DiceSettingsDialog)
  * ====================================================================
  */
 @Composable
@@ -709,11 +808,6 @@ fun DiceRollDialog(
     )
 }
 
-/**
- * ====================================================================
- * COMPONente: DiceSettingsDialog (Wrapper retrocompatibile)
- * ====================================================================
- */
 @Composable
 fun DiceSettingsDialog(
     currentSides: Int,

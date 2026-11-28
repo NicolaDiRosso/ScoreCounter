@@ -122,7 +122,7 @@
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
-    <string name="titolo_impostazioni_dado">Dé de départage 🎲</string>
+    <string name="titolo_impostazioni_dado">Paramètres des dés</string>
     <string name="desc_impostazioni_dado">Choisissez le nombre de faces du dé à lancer.</string>
     <string name="label_scegli_formato_dado">Format rapide :</string>
     <string name="label_inserimento_manuale">Saisie manuelle :</string>
