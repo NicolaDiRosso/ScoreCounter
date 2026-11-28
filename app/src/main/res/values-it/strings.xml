@@ -174,7 +174,7 @@
     <!-- ==================================================================== -->
     <!-- TIMER E PRESET: TimerComponents                                      -->
     <!-- ==================================================================== -->
-    <string name="titolo_timer_sfida">⏱️ Timer sfida</string>
+    <string name="titolo_timer_sfida">Timer sfida</string>
     <string name="btn_ferma_timer">FERMA TIMER</string>
     <string name="btn_avvia_timer">AVVIA TIMER</string>
     <string name="btn_chiudi">CHIUDI</string>

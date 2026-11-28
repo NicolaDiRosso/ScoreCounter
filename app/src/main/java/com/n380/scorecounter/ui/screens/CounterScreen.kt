@@ -1320,7 +1320,7 @@
             )
         }
         // ---> POPUP DEL TIMER <---
-        // Viene invocato dal file TimerComponents.kt che abbiamo creato a parte
+        // Viene invocato dal file TimerDialog.kt che abbiamo creato a parte
         if (showTimerDialog) {
             TimerSettingsDialog(
                 // 1. Passagli la memoria salvata

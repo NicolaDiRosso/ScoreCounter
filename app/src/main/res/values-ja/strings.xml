@@ -174,7 +174,7 @@
     <!-- ==================================================================== -->
     <!-- TIMER E PRESET: TimerComponents                                      -->
     <!-- ==================================================================== -->
-    <string name="titolo_timer_sfida">⏱️ チャレンジタイマー</string>
+    <string name="titolo_timer_sfida">チャレンジタイマー</string>
     <string name="btn_ferma_timer">タイマー停止</string>
     <string name="btn_avvia_timer">タイマー開始</string>
     <string name="btn_chiudi">閉じる</string>
