@@ -43,7 +43,7 @@ private data class FeatureInfoItem(
 )
 
 /**
- * Lista completa delle 7 funzionalità guidate (incluso il sorteggio casuale del primo giocatore)
+ * Lista completa delle 7 funzionalità guidate (inclusa la scelta casuale del primo turno)
  */
 private val allFeatureItems = listOf(
     FeatureInfoItem(R.string.titolo_info_punteggio, R.string.msg_info_punteggio),

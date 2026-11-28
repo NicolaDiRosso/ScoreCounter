@@ -441,10 +441,10 @@
     <string name="msg_nessuna_mossa_cronologia">No moves recorded yet</string>
     <string name="msg_mossa_annullata">Move undone</string>
     <string name="lbl_punteggio_totale">Total: %1$d</string>
-    <string name="btn_sorteggio">Draw</string>
+    <string name="btn_sorteggio">Turn</string>
     <string name="badge_inizia">Start!</string>
-    <string name="titolo_info_sorteggio">🔀 Draw First Player</string>
-    <string name="msg_info_sorteggio">Tapping the draw button randomly picks the first player to start the match. A roulette animation scrolls across player cards, slowing down to land on the winner and showing the \"Start!\" badge.</string>
+    <string name="titolo_info_sorteggio">🔀 First turn</string>
+    <string name="msg_info_sorteggio">Tapping the turn button randomly picks the first player to start the match. A roulette animation scrolls across player cards, slowing down to land on the winner and showing the \"Start!\" badge.</string>
     <string name="label_seleziona_sfumatura">Custom hue:</string>
     <string name="titolo_info_nuova_sfida">New challenge guide</string>
     <string name="label_regola_nome">Match name:</string>

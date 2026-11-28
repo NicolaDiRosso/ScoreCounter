@@ -297,7 +297,7 @@ fun CounterScreenLandscape(
                                 )
                             }
 
-                            // TASTO SORTEGGIO: Per la scelta casuale del primo giocatore che inizia la partita
+                            // TASTO TURNO: Per la scelta casuale del primo giocatore che inizia la partita
                             FilledTonalButton(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)

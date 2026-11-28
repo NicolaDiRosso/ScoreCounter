@@ -108,15 +108,15 @@
         val context = LocalContext.current
         val coroutineScope = rememberCoroutineScope()
 
-        // 🎲 STATO E LOGICA SORTEGGIO PRIMO GIOCATORE ("Roulette" casuale)
+        // 🎲 STATO E LOGICA TURNO PRIMO GIOCATORE ("Roulette" casuale)
         // Memorizza l'indice del giocatore attualmente illuminato durante i salti della roulette
         var highlightedPlayerIndex by remember { mutableStateOf<Int?>(null) }
         // Memorizza l'indice del giocatore estratto vincitore per mostrare il badge "Inizia!"
         var selectedFirstPlayerIndex by remember { mutableStateOf<Int?>(null) }
-        // Flag booleano di protezione che disabilita il pulsante "Sorteggio" durante l'animazione per evitare click sovrapposti
+        // Flag booleano di protezione che disabilita il pulsante "Turno" durante l'animazione per evitare click sovrapposti
         var isRaffleAnimating by remember { mutableStateOf(false) }
 
-        // 🧠 FUNZIONE AZIONE SORTEGGIO (Estrazione casuale con animazione a rallentamento progressivo):
+        // 🧠 FUNZIONE AZIONE TURNO (Estrazione casuale con animazione a rallentamento progressivo):
         val startRaffle: () -> Unit = {
             val playerCount = viewModel.players.size
             if (playerCount >= 2 && !isRaffleAnimating) {
@@ -153,7 +153,7 @@
             }
         }
 
-        // Funzione di utilità per azzerare l'evidenziazione del sorteggio al tocco o alla modifica del punteggio
+        // Funzione di utilità per azzerare l'evidenziazione del turno al tocco o alla modifica del punteggio
         val clearRaffle: () -> Unit = {
             highlightedPlayerIndex = null
             selectedFirstPlayerIndex = null
@@ -650,7 +650,7 @@
                                 AutoResizedText(stringResource(R.string.btn_dado), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
 
-                            // PULSANTE SORTEGGIO: Per la scelta casuale del primo giocatore che inizia la partita
+                            // PULSANTE TURNO: Per la scelta casuale del primo giocatore che inizia la partita
                             FilledTonalButton(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)

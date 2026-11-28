@@ -441,10 +441,10 @@
     <string name="msg_nessuna_mossa_cronologia">Aucun coup enregistré pour l\'instant</string>
     <string name="msg_mossa_annullata">Coup annulé</string>
     <string name="lbl_punteggio_totale">Total : %1$d</string>
-    <string name="btn_sorteggio">Tirage</string>
+    <string name="btn_sorteggio">Tour</string>
     <string name="badge_inizia">Commence !</string>
-    <string name="titolo_info_sorteggio">🔀 Tirage premier joueur</string>
-    <string name="msg_info_sorteggio">En appuyant sur le bouton de tirage, vous choisissez au hasard le premier joueur à commencer. Une animation de roulette défile sur les cartes des joueurs et s\'arrête sur le gagnant avec le badge \"Commence !\".</string>
+    <string name="titolo_info_sorteggio">🔀 Premier tour</string>
+    <string name="msg_info_sorteggio">En appuyant sur le bouton de tour, vous choisissez au hasard le premier joueur à commencer. Une animation de roulette défile sur les cartes des joueurs et s\'arrête sur le gagnant avec le badge \"Commence !\".</string>
     <string name="label_seleziona_sfumatura">Teinte personnalisée :</string>
     <string name="titolo_info_nuova_sfida">Guide du nouveau défi</string>
     <string name="label_regola_nome">Nom du défi :</string>

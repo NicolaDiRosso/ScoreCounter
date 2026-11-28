@@ -604,7 +604,7 @@
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
-                // 🧠 BADGE "INIZIA!": Visualizzato affiancato al nome del primo giocatore estratto dal sorteggio
+                // 🧠 BADGE "INIZIA!": Visualizzato affiancato al nome del primo giocatore estratto dal turno
                 if (showStartBadge) {
                     Spacer(modifier = Modifier.width(8.dp))
                     StartPlayerBadge()
@@ -1247,7 +1247,7 @@
  * SUB-COMPONENTE DIDATTICO: StartPlayerBadge
  * ====================================================================
  * Piccolo badge Material 3 / Material You ad alto contrasto visivo che reca
- * l'icona Play e la scritta "Inizia!" per indicare il primo giocatore estratto dal sorteggio casuale.
+ * l'icona Play e la scritta "Inizia!" per indicare il primo giocatore estratto dal turno casuale.
  * ====================================================================
  */
 @Composable
