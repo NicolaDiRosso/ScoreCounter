@@ -1492,6 +1492,7 @@ fun HomeScreen(
                 MatchAnalysisOverlay(
                     match = match,
                     hideMatchAwards = viewModel.hideMatchAwards,
+                    backgroundStyle = viewModel.backgroundStyle,
                     onClose = {
                         expandedMatchIndex =
                             -1 // 🧠 STATE: Cambiando l'indice a -1, la Home nasconde l'overlay.

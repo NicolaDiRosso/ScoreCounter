@@ -1,18 +1,19 @@
 package com.n380.scorecounter.ui.screens.landscape
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,20 +22,22 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.MatchRecord
+import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.model.getHistoricalCecchino
+import com.n380.scorecounter.model.getHistoricalDiesel
+import com.n380.scorecounter.model.getHistoricalDittatore
 import com.n380.scorecounter.model.getHistoricalFenice
 import com.n380.scorecounter.model.getHistoricalGambero
 import com.n380.scorecounter.model.getHistoricalInarrestabile
-import com.n380.scorecounter.model.getHistoricalDittatore
+import com.n380.scorecounter.model.getHistoricalLumaca
 import com.n380.scorecounter.model.getHistoricalPredatore
 import com.n380.scorecounter.model.getHistoricalTestaATesta
-import com.n380.scorecounter.model.getHistoricalLumaca
-import com.n380.scorecounter.model.getHistoricalDiesel
+import com.n380.scorecounter.model.getRankedPlayers
 import com.n380.scorecounter.model.getWinnerFormattedNames
+import com.n380.scorecounter.model.getWinners
 import com.n380.scorecounter.ui.components.ChartGuideDialog
 import com.n380.scorecounter.ui.components.*
 
@@ -42,8 +45,9 @@ import com.n380.scorecounter.ui.components.*
  * ====================================================================
  * COMPONENTE OVERLAY ANALISI PARTITA ORIZZONTALE (MatchAnalysisOverlayLandscape.kt)
  * ====================================================================
- * Design System a 2 Colonne Asimmetriche:
- * - Sinistra (~40%): Intestazione match, Carte dei Premi della Partita + Tasto Ancorato "Chiudi Analisi".
+ * Design System a 2 Colonne Asimmetriche (coerente con HomeScreenLandscape e CreateMatchScreenLandscape):
+ * - Sinistra (~40%): Titolo schermata "Analisi partita" in alto a sinistra fuori dalla card,
+ *   Card con scheda riepilogativa match + Premi della Partita, e Dock ancorato "Chiudi Analisi".
  * - Destra (~60%): Grafico a linee a TUTTA ALTEZZA con cronologia completa.
  * ====================================================================
  */
@@ -51,6 +55,7 @@ import com.n380.scorecounter.ui.components.*
 fun MatchAnalysisOverlayLandscape(
     match: MatchRecord,
     hideMatchAwards: Boolean = false,
+    backgroundStyle: BackgroundStyle = BackgroundStyle.ICONS,
     showAwardsInfoDialog: Boolean,
     onShowAwardsInfoDialogChange: (Boolean) -> Unit,
     showChartInfoDialog: Boolean,
@@ -76,7 +81,7 @@ fun MatchAnalysisOverlayLandscape(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
-            PatternedBackground()
+            AppBackground(style = backgroundStyle)
 
             Row(
                 modifier = Modifier
@@ -87,7 +92,7 @@ fun MatchAnalysisOverlayLandscape(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // ====================================================================
-                // COLONNA SINISTRA (40% LARGHEZZA): PREMI PARTITA & TASTO CHIUDI ANCORATO
+                // COLONNA SINISTRA (40% LARGHEZZA): TITOLO, RIEPILOGO, PREMI & CHIUDI
                 // ====================================================================
                 Column(
                     modifier = Modifier
@@ -95,20 +100,20 @@ fun MatchAnalysisOverlayLandscape(
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // TITOLO DELLA PAGINA "Analisi Partita" (In alto a sinistra, sopra e fuori la prima colonna)
-                    // 🧠 STILE UNIFORME: Usiamo 'headlineMedium' ed 'AutoResizedText' per rispecchiare esattamente
-                    // la dimensione e la prominenza visiva del titolo 'Storico Sfide' in HomeScreenLandscape.kt!
+                    // 🧠 COERENZA LANDSCAPE (IDENTICO A "Storico sfide" E "Nuova sfida"):
+                    // Il titolo della schermata sta sempre in alto a sinistra SOPRA la card,
+                    // con 'headlineMedium', Bold e colore 'primary'.
                     AutoResizedText(
                         text = stringResource(R.string.titolo_analisi_partita),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary, // Colore Material primario per il titolo della finestra
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 6.dp, start = 2.dp)
                     )
 
-                    // TAVOLO PREMI E HEADER MATCH
+                    // TAVOLO RIEPILOGO MATCH E PREMI
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -121,57 +126,66 @@ fun MatchAnalysisOverlayLandscape(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(12.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // Header Titolo Match, Vincitore e Pillole Informative Centrati Orizzontalmente
-                            // 🧠 ALLINEAMENTO LANDSCAPE: Centratura orizzontale di tutti i dati del blocco riepilogativo
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            // 🧠 FASCIA UNIFICATA DATI DELLA SFIDA:
+                            // Raccoglie nome della partita, vincitore, durata e criterio di vittoria
+                            // dentro una Surface 'surface' semi-trasparente (alpha = 0.55f) allineata
+                            // a sinistra per una lettura ordinata e immediata.
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
                             ) {
-                                // 1. Titolo della partita (Centrato)
-                                AutoResizedText(
-                                    text = match.title,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Center
-                                )
-
-                                // 2. Riga del vincitore (Centrata con icona del trofeo)
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.label_vinta_da_con_punti, match.getWinnerFormattedNames(), match.winningScore),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-
-                                // 3 & 4. Riquadri affiancati (Durata + Modalità di Vittoria) Centrati orizzontalmente
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.Start,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    if (match.durationSeconds > 0) {
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                                        ) {
+                                    // 1. Titolo della partita disputata
+                                    AutoResizedText(
+                                        text = match.title.ifEmpty { stringResource(R.string.titolo_sfida_default) },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    // 2. Vincitore e punteggio finale
+                                    // 🧠 CALCOLO ADATTIVO DEL PUNTEGGIO VINCENTE:
+                                    // 'match.getWinners()' calcola il vincitore corretto basandosi su 'isLowestScoreWins':
+                                    // - Se true: estrae il punteggio MINIMO tra i partecipanti.
+                                    // - Se false: estrae il punteggio MASSIMO tra i partecipanti.
+                                    val actualWinningScore = match.getWinners().firstOrNull()?.score ?: match.winningScore
+
+                                    AutoResizedText(
+                                        text = stringResource(
+                                            R.string.label_vinta_da_con_punti,
+                                            match.getWinnerFormattedNames(),
+                                            actualWinningScore
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 2.dp),
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                                    )
+
+                                    // 3. Metadati tecnici: Durata | Criterio di vittoria
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (match.durationSeconds > 0) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
@@ -183,198 +197,239 @@ fun MatchAnalysisOverlayLandscape(
                                                 )
                                                 Text(
                                                     text = formatTime(match.durationSeconds),
-                                                    style = MaterialTheme.typography.labelMedium,
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontFeatureSettings = "tnum"
+                                                    ),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
-                                        }
-                                    }
 
-                                    val isLowest = match.isLowestScoreWins
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isLowest) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                                    ) {
+                                            // Separatore verticale discreto tra durata e modalità vittoria
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(1.dp)
+                                                    .height(14.dp)
+                                                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                            )
+                                        }
+
+                                        val isLowest = match.isLowestScoreWins
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.weight(1f, fill = false),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Icon(
                                                 imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
                                                 contentDescription = null,
-                                                tint = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(14.dp)
                                             )
-                                            Text(
+                                            AutoResizedText(
                                                 text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isLowest) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
                                             )
                                         }
                                     }
                                 }
                             }
 
-                            // Sezione Premi Partita (Visualizzata solo se l'impostazione "Nascondi premi di partita" è disattivata)
-                            if (!hideMatchAwards && (storiciCecchino != null || storiciInarrestabile != null || storiciGambero != null || storiciFenice != null || storiciDittatore != null || storiciPredatore != null || storiciTestaATesta != null || storiciLumaca != null || storiciDiesel != null)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    AutoResizedText(
-                                        text = stringResource(R.string.btn_premi_partita),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.weight(1f))
+                            // Area Scorrevole Classifica e Premi Partita
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                // --- SEZIONE: CLASSIFICA FINALE GIOCATORI ---
+                                // 🧠 ORDINAMENTO ADATTIVO AL CRITERIO DI VITTORIA:
+                                // 'match.getRankedPlayers()' ordina i partecipanti in base a 'isLowestScoreWins':
+                                // - Se true: il 1° posto spetta al punteggio minore (es. 5 pt vince su 12 pt).
+                                // - Se false: il 1° posto spetta al punteggio maggiore (es. 12 pt vince su 5 pt).
+                                val rankedPlayersWithPositions = remember(match) { match.getRankedPlayers() }
 
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onShowAwardsInfoDialogChange(true)
-                                        },
-                                        modifier = Modifier.size(28.dp)
-                                    ) {
-                                        Icon(Icons.Filled.Info, stringResource(R.string.desc_info_premi), tint = MaterialTheme.colorScheme.primary)
+                                rankedPlayersWithPositions.forEach { (playerRecord, position) ->
+                                    val tempPlayer = remember(playerRecord) {
+                                        Player(playerRecord.name, playerRecord.score).apply {
+                                            color = playerRecord.color
+                                        }
                                     }
-                                }
-
-                                // CARTE PREMI STORICI
-                                storiciCecchino?.let { (player, punti) ->
-                                    AwardCard(
-                                        icon = "🎯",
-                                        title = stringResource(R.string.premio_cecchino),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_punti_positivi, punti)
+                                    PlayerResultCard(
+                                        player = tempPlayer,
+                                        position = position
                                     )
                                 }
 
-                                storiciInarrestabile?.let { (player, combo) ->
-                                    AwardCard(
-                                        icon = "🔥",
-                                        title = stringResource(R.string.premio_inarrestabile),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_combo, combo)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                if (!hideMatchAwards && (storiciCecchino != null || storiciInarrestabile != null || storiciGambero != null || storiciFenice != null || storiciDittatore != null || storiciPredatore != null || storiciTestaATesta != null || storiciLumaca != null || storiciDiesel != null)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        AutoResizedText(
+                                            text = stringResource(R.string.btn_premi_partita),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.weight(1f))
 
-                                storiciGambero?.let { (player, punti) ->
-                                    AwardCard(
-                                        icon = "🦞",
-                                        title = stringResource(R.string.premio_gambero),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_punti_negativi, punti)
-                                    )
-                                }
+                                        IconButton(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onShowAwardsInfoDialogChange(true)
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.Info, stringResource(R.string.desc_info_premi), tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
 
-                                storiciFenice?.let { (player, punti) ->
-                                    AwardCard(
-                                        icon = "🦅",
-                                        title = stringResource(R.string.premio_fenice),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_punti_positivi, punti)
-                                    )
-                                }
+                                    // CARTE PREMI STORICI
+                                    storiciCecchino?.let { (player, punti) ->
+                                        AwardCard(
+                                            icon = "🎯",
+                                            title = stringResource(R.string.premio_cecchino),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_punti_positivi, punti)
+                                        )
+                                    }
 
-                                storiciDittatore?.let { (player, turni) ->
-                                    AwardCard(
-                                        icon = "👑",
-                                        title = stringResource(R.string.premio_dittatore),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_turni, turni)
-                                    )
-                                }
+                                    storiciInarrestabile?.let { (player, combo) ->
+                                        AwardCard(
+                                            icon = "🔥",
+                                            title = stringResource(R.string.premio_inarrestabile),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_combo, combo)
+                                        )
+                                    }
 
-                                storiciPredatore?.let { (player, sorpassi) ->
-                                    AwardCard(
-                                        icon = "🐺",
-                                        title = stringResource(R.string.premio_predatore),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_sorpassi, sorpassi)
-                                    )
-                                }
+                                    storiciGambero?.let { (player, punti) ->
+                                        AwardCard(
+                                            icon = "🦞",
+                                            title = stringResource(R.string.premio_gambero),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_punti_negativi, punti)
+                                        )
+                                    }
 
-                                storiciTestaATesta?.let { (p1, p2) ->
-                                    AwardCard(
-                                        icon = "🤝",
-                                        title = stringResource(R.string.premio_testa_a_testa),
-                                        playerName = stringResource(R.string.label_testa_a_testa_valore, p1.name, p2.name),
-                                        playerColorInt = p1.color,
-                                        valueText = "" // Nessun valore extra numerico da mostrare
-                                    )
-                                }
+                                    storiciFenice?.let { (player, punti) ->
+                                        AwardCard(
+                                            icon = "🦅",
+                                            title = stringResource(R.string.premio_fenice),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_punti_positivi, punti)
+                                        )
+                                    }
 
-                                storiciLumaca?.let { (player, variazioni) ->
-                                    AwardCard(
-                                        icon = "🐌",
-                                        title = stringResource(R.string.premio_lumaca),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_variazioni, variazioni)
-                                    )
-                                }
+                                    storiciDittatore?.let { (player, turni) ->
+                                        AwardCard(
+                                            icon = "👑",
+                                            title = stringResource(R.string.premio_dittatore),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_turni, turni)
+                                        )
+                                    }
 
-                                storiciDiesel?.let { (player, percentuale) ->
-                                    AwardCard(
-                                        icon = "🚂",
-                                        title = stringResource(R.string.premio_diesel),
-                                        playerName = player.name,
-                                        playerColorInt = player.color,
-                                        valueText = stringResource(R.string.label_percentuale, percentuale)
-                                    )
+                                    storiciPredatore?.let { (player, sorpassi) ->
+                                        AwardCard(
+                                            icon = "🐺",
+                                            title = stringResource(R.string.premio_predatore),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_sorpassi, sorpassi)
+                                        )
+                                    }
+
+                                    storiciTestaATesta?.let { (p1, p2) ->
+                                        AwardCard(
+                                            icon = "🤝",
+                                            title = stringResource(R.string.premio_testa_a_testa),
+                                            playerName = stringResource(R.string.label_testa_a_testa_valore, p1.name, p2.name),
+                                            playerColorInt = p1.color,
+                                            valueText = "" // Nessun valore extra numerico da mostrare
+                                        )
+                                    }
+
+                                    storiciLumaca?.let { (player, variazioni) ->
+                                        AwardCard(
+                                            icon = "🐌",
+                                            title = stringResource(R.string.premio_lumaca),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_variazioni, variazioni)
+                                        )
+                                    }
+
+                                    storiciDiesel?.let { (player, percentuale) ->
+                                        AwardCard(
+                                            icon = "🚂",
+                                            title = stringResource(R.string.premio_diesel),
+                                            playerName = player.name,
+                                            playerColorInt = player.color,
+                                            valueText = stringResource(R.string.label_percentuale, percentuale)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // TASTO CHIUDI ANALISI ANCORATO IN BASSO A SINISTRA
+                    // TASTO CHIUDI ANALISI ANCORATO IN BASSO A SINISTRA (Stile ResultsScreenLandscape)
                     Surface(
                         color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
                         shape = RoundedCornerShape(20.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                     ) {
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onClose()
-                            },
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                                .padding(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.desc_chiudi_icon),
-                                modifier = Modifier.padding(end = 6.dp).size(22.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.btn_chiudi_analisi),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onClose()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.desc_chiudi_icon),
+                                    modifier = Modifier
+                                        .padding(end = 6.dp)
+                                        .size(20.dp)
+                                )
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_chiudi_analisi),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -401,7 +456,7 @@ fun MatchAnalysisOverlayLandscape(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.ShowChart,
+                                imageVector = Icons.AutoMirrored.Filled.ShowChart,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
