@@ -1,10 +1,6 @@
 package com.n380.scorecounter.ui.screens.landscape
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -31,11 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.n380.scorecounter.R
+import com.n380.scorecounter.ui.components.DialogAnimatedContent
 import com.n380.scorecounter.ui.components.ExportScreen
 import com.n380.scorecounter.ui.components.stripLeadingEmoji
 
@@ -52,7 +47,10 @@ import com.n380.scorecounter.ui.components.stripLeadingEmoji
  * - SMARTPHONE LANDSCAPE (`screenHeightDp < 500` o larghezza compatta):
  *   Split asimmetrico a 2 colonne (`30%` intestazione + Chiudi a sinistra,
  *   `70%` con le due schede impilate a destra e pulsanti laterali larghi,
- *   senza `IntrinsicSize.Max` così la transizione resta sempre fluida a 120 FPS).
+ *   senza `IntrinsicSize.Max` per garantire 60/120 FPS costanti).
+ *
+ * Entrambe le varianti utilizzano `DialogAnimatedContent` per transizioni
+ * interne accelerate via GPU senza ridimensionamenti a scatti.
  */
 @Composable
 internal fun BackupRestoreDialogLandscape(
@@ -94,28 +92,9 @@ internal fun BackupRestoreDialogLandscape(
                 shadowElevation = 12.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             ) {
-                AnimatedContent(
+                DialogAnimatedContent(
                     targetState = currentScreen,
-                    modifier = Modifier.graphicsLayer(),
-                    transitionSpec = {
-                        val slideTween = tween<IntOffset>(200, easing = FastOutSlowInEasing)
-                        val fadeTween = tween<Float>(180, easing = FastOutSlowInEasing)
-
-                        val contentTransform = if (targetState == ExportScreen.EXPORT_CHOICE) {
-                            (slideInHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                    (slideOutHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeOut(animationSpec = fadeTween))
-                        } else {
-                            (slideInHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                    (slideOutHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeOut(animationSpec = fadeTween))
-                        }
-
-                        // 🧠 FIX SCATTI & RITARDO PULSANTE "CHIUDI" SU TABLET:
-                        // `snap()` evita il ridimensionamento progressivo della finestra Dialog sul rientro,
-                        // eliminando ogni scatto e mostrando immediatamente l'intera schermata.
-                        contentTransform.using(
-                            SizeTransform(clip = false) { _, _ -> snap() }
-                        )
-                    },
+                    isForward = { _, target -> target == ExportScreen.EXPORT_CHOICE },
                     label = "BackupTabletLandscapeAnimation"
                 ) { screen ->
                     when (screen) {
@@ -442,10 +421,8 @@ internal fun BackupRestoreDialogLandscape(
             // VARIANTE B: SMARTPHONE LANDSCAPE (2 Colonne bilanciate)
             // ================================================================
             // 🧠 OTTIMIZZAZIONE PRESTAZIONI IN LANDSCAPE:
-            // Evitiamo `IntrinsicSize.Max` sulla Row esterna: con `IntrinsicSize.Max` Compose
-            // è costretto a misurare due volte l'intero albero di `AnimatedContent` (e dello scroll)
-            // ad ogni frame. Lasciando la Row libera con `Alignment.CenterVertically` e `snap()`,
-            // il passaggio tra le due viste avviene in un unico ciclo di misura senza scatti.
+            // Evitiamo `IntrinsicSize.Max` sulla Row esterna per non forzare un doppio
+            // ciclo di misura ad ogni frame, delegando la transizione a `DialogAnimatedContent`.
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(0.92f)
@@ -523,31 +500,11 @@ internal fun BackupRestoreDialogLandscape(
                         }
                     }
 
-                    // PANNELLO DESTRO (~70%): AnimatedContent tra Schede Principali e Scelta Esportazione
-                    AnimatedContent(
+                    // PANNELLO DESTRO (~70%): Transizione fluida con `DialogAnimatedContent`
+                    DialogAnimatedContent(
                         targetState = currentScreen,
-                        modifier = Modifier
-                            .weight(0.70f)
-                            .graphicsLayer(),
-                        transitionSpec = {
-                            val slideTween = tween<IntOffset>(200, easing = FastOutSlowInEasing)
-                            val fadeTween = tween<Float>(180, easing = FastOutSlowInEasing)
-
-                            val contentTransform = if (targetState == ExportScreen.EXPORT_CHOICE) {
-                                (slideInHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                        (slideOutHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeOut(animationSpec = fadeTween))
-                            } else {
-                                (slideInHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                        (slideOutHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeOut(animationSpec = fadeTween))
-                            }
-
-                            // 🧠 FIX SCATTI IN SMARTPHONE LANDSCAPE:
-                            // `snap()` evita il ridimensionamento incrementale della finestra Dialog al ritorno,
-                            // garantendo una transizione fluida al 100%.
-                            contentTransform.using(
-                                SizeTransform(clip = false) { _, _ -> snap() }
-                            )
-                        },
+                        isForward = { _, target -> target == ExportScreen.EXPORT_CHOICE },
+                        modifier = Modifier.weight(0.70f),
                         label = "BackupSmartphoneLandscapeAnimation"
                     ) { screen ->
                         when (screen) {

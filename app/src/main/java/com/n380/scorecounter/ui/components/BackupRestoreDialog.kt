@@ -6,10 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +27,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -40,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -76,8 +70,8 @@ internal fun String.stripLeadingEmoji(): String =
  * COMPONENTE UI: DIALOGO BACKUP E RIPRISTINO DATI (JSON)
  * ====================================================================
  * Gestisce l'intero flusso di esportazione e importazione dei salvataggi dell'app
- * con navigazione interna a scorrimento orizzontale (AnimatedContent) e altezza dinamica,
- * delegando la presentazione ai layout dedicati Portrait e Landscape (Smartphone/Tablet).
+ * delegando la presentazione ai layout dedicati Portrait e Landscape (Smartphone/Tablet)
+ * e sfruttando `DialogAnimatedContent` per le transizioni interne fluide.
  */
 @Composable
 fun BackupRestoreDialog(
@@ -420,8 +414,8 @@ fun BackupRestoreDialog(
  * ====================================================================
  * LAYOUT VERTICALE (Portrait) PER IL DIALOGO PRINCIPALE
  * ====================================================================
- * Con navigazione interna animata (AnimatedContent + GPU graphicsLayer)
- * tra vista principale e sotto-menu di esportazione.
+ * Utilizza `DialogAnimatedContent` per passare fluidamente tra la vista
+ * principale e il sotto-menu di esportazione senza lag sul tasto Chiudi.
  */
 @Composable
 private fun BackupRestoreDialogPortrait(
@@ -466,34 +460,11 @@ private fun BackupRestoreDialogPortrait(
             shadowElevation = 12.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
         ) {
-            AnimatedContent(
+            // 🧠 COMPONENTE DEDICATO ALL'ANIMAZIONE DEL DIALOGO:
+            // Gestisce slide orizzontale GPU + snap istantaneo dell'altezza finestra.
+            DialogAnimatedContent(
                 targetState = currentScreen,
-                // 🧠 OTTIMIZZAZIONE PRESTAZIONI (Accelerazione Hardware GPU):
-                // `Modifier.graphicsLayer()` forza il rendering off-screen su GPU durante lo slide,
-                // garantendo 60/120 FPS stabili senza ricalcoli CPU per ogni pixel spostato.
-                modifier = Modifier.graphicsLayer(),
-                transitionSpec = {
-                    val slideTween = tween<IntOffset>(200, easing = FastOutSlowInEasing)
-                    val fadeTween = tween<Float>(180, easing = FastOutSlowInEasing)
-
-                    val contentTransform = if (targetState == ExportScreen.EXPORT_CHOICE) {
-                        (slideInHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                (slideOutHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeOut(animationSpec = fadeTween))
-                    } else {
-                        (slideInHorizontally(animationSpec = slideTween) { width -> -width / 5 } + fadeIn(animationSpec = fadeTween)) togetherWith
-                                (slideOutHorizontally(animationSpec = slideTween) { width -> width / 5 } + fadeOut(animationSpec = fadeTween))
-                    }
-
-                    // 🧠 FIX DEFINITIVO SCATTI & RITARDO PULSANTE "CHIUDI" (snap SizeTransform):
-                    // Interpolare gradualmente l'altezza dentro un Dialog Android costringe il WindowManager
-                    // a ridimensionare la finestra di sistema su ogni singolo frame (IPC bloccante) e schiaccia
-                    // temporaneamente la colonna centrale di MAIN, facendo comparire il tasto Chiudi in ritardo.
-                    // Con `snap()`, la finestra assume subito l'altezza finale al Frame 0 in un unico passaggio
-                    // e l'intera schermata (incluso Chiudi) entra fluida senza alcun lag.
-                    contentTransform.using(
-                        SizeTransform(clip = false) { _, _ -> snap() }
-                    )
-                },
+                isForward = { _, target -> target == ExportScreen.EXPORT_CHOICE },
                 label = "BackupPortraitAnimation"
             ) { screen ->
                 when (screen) {

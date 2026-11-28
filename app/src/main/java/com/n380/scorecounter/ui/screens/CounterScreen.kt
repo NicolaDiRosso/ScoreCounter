@@ -1285,39 +1285,28 @@
         }
 
         // ====================================================================
-        // POPUP IMPOSTAZIONI DADO
+        // POPUP UNIFICATO DEL DADO E DADO SPAREGGIO (CON DialogAnimatedContent)
         // ====================================================================
-        if (showDiceSettingsDialog) {
-            DiceSettingsDialog(
-                currentSides = viewModel.diceSides,
-                onSidesChanged = { newSides -> viewModel.diceSides = newSides },
-                onDismiss = {
-                    showDiceSettingsDialog = false
-                    // Quando chiudo le impostazioni, riapro automaticamente il dado per lanciare!
-                    showDiceDialog = true
-                }
-            )
-        }
-
-        // ---> POPUP DEL DADO E SUE IMPOSTAZIONI <---
-        if (showDiceDialog) {
-            DiceRollDialog(
-                // Parametri obbligatori per l'animazione e il calcolo del numero
+        // 🧠 TRANSIZIONE FLUIDA TRA VISTE:
+        // Sfruttando `DiceDialog` e `DialogAnimatedContent`, il passaggio dalla vista
+        // "Lancio del dado" alla vista "Dado spareggio" (impostazioni) avviene in un'unica
+        // finestra modale con transizione GPU accelerata e zero sfarfallii.
+        if (showDiceDialog || showDiceSettingsDialog) {
+            DiceDialog(
                 result = diceResult,
-                rollCount = diceRollCount,
                 diceSides = viewModel.diceSides,
-
-                // Logica del rilancio
+                rollCount = diceRollCount,
+                initialScreen = if (showDiceSettingsDialog) DiceScreen.SETTINGS else DiceScreen.ROLL,
                 onRollAgain = {
                     diceResult = (1..viewModel.diceSides).random()
                     diceRollCount++
                 },
-                onDismiss = { showDiceDialog = false },
-
-                // Logica per aprire le impostazioni
-                onOpenSettings = {
+                onSidesChanged = { newSides ->
+                    viewModel.diceSides = newSides
+                },
+                onDismiss = {
                     showDiceDialog = false
-                    showDiceSettingsDialog = true
+                    showDiceSettingsDialog = false
                 }
             )
         }
