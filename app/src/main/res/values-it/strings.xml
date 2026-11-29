@@ -237,7 +237,7 @@
     <string name="premio_lumaca">La lumaca</string>
 
     <string name="titolo_diesel_guida">🚂 Il diesel</string>
-    <string name="msg_diesel">Assegnato a chi ha ottenuto almeno il 75% dei suoi punti totali nella seconda metà della partita.</string>
+    <string name="msg_diesel">Assegnato a chi ha ottenuto almeno il 75%% dei suoi punti totali nella seconda metà della partita.</string>
     <string name="premio_diesel">Il diesel</string>
 
     <string name="desc_guida_premi">Scopri tutti i riconoscimenti speciali assegnati in automatico alla fine di ogni partita!</string>

@@ -237,7 +237,7 @@
     <string name="premio_lumaca">घोंघा</string>
 
     <string name="titolo_diesel_guida">🚂 डीजल</string>
-    <string name="msg_diesel">खेल के दूसरे भाग में अपने कुल अंकों का कम से कम 75% हासिल करने वाले खिलाड़ी को दिया जाता है।</string>
+    <string name="msg_diesel">खेल के दूसरे भाग में अपने कुल अंकों का कम से कम 75%% हासिल करने वाले खिलाड़ी को दिया जाता है।</string>
     <string name="premio_diesel">डीजल</string>
 
     <string name="desc_guida_premi">हर मैच के अंत में स्वचालित रूप से दिए जाने वाले सभी विशेष पुरस्कारों की खोज करें!</string>
@@ -459,8 +459,10 @@
     <string name="desc_partecipanti_rapidi">प्र प्रबंधित करें बटन से प्रोफ़ाइल सहेजें या संपादित करें।</string>
     <string name="label_partecipanti_manuale">मैन्युअल रूप से जोड़ें:</string>
     <string name="desc_partecipanti_manuale">नाम टाइप करके खिलाड़ी जोड़ें।</string>
-    <string name="label_tavolo_partecipanti">टेबल प्रतिभागी:</string>
-    <string name="desc_tavolo_partecipanti">खिलाड़ी दिखाएं: पुनorder करें या संपादित करें।</string>
+    <string name="label_tavolo_ordine">टेबल क्रम</string>
+    <string name="desc_tavolo_ordine">टेबल पर बैठने की व्यवस्था दर्शाने के लिए खिलाड़ियों को ले जाएं।</string>
+    <string name="label_tavolo_modifica">कार्ड कस्टमाइज़ करें</string>
+    <string name="desc_tavolo_modifica">प्रत्यék प्रतिभागी का नाम और रंग संशोधित करें。</string>
     <string name="label_sfondo_app">ऐप पृष्ठभूमि</string>
     <string name="desc_sfondo_app">पृष्ठभूमि की दृश्य शैली चुनें</string>
     <string name="sfondo_icone">थीमैटिक आइकन</string>
@@ -521,4 +523,12 @@
     <string name="desc_combo_fuoco_vs">साझा मैचों में कुल लगातार स्ट्रीक</string>
     <string name="tab_log">इतिहास</string>
     <string name="tab_grafico">ग्राफ</string>
+    <string name="titolo_scegli_giocatori_vs">तुलना करने के लिए दो खिलाड़ियों को चुनें</string>
+    <string name="titolo_dialog_scegli_g1">खिलाड़ी 1 चुनें</string>
+    <string name="titolo_dialog_scegli_g2">खिलाड़ी 2 चुनें</string>
+    <string name="hint_cerca_giocatore">खिलाड़ी खोजें...</string>
+    <string name="msg_nessun_giocatore_trovato">कोई खिलाड़ी नहीं मिला</string>
+    <string name="label_partite_giocatore_vs">%d मैच</string>
+    <string name="label_una_partita_giocatore_vs">1 मैच</string>
+    <string name="btn_annulla_dialog_vs">रद्द करें</string>
 </resources>

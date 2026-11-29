@@ -237,7 +237,7 @@
     <string name="premio_lumaca">El caracol</string>
 
     <string name="titolo_diesel_guida">🚂 El diésel</string>
-    <string name="msg_diesel">Otorgado al jugador que obtuvo al menos el 75% de sus puntos totales en la segunda mitad del juego.</string>
+    <string name="msg_diesel">Otorgado al jugador que obtuvo al menos el 75%% de sus puntos totales en la segunda mitad del juego.</string>
     <string name="premio_diesel">El diésel</string>
 
     <string name="desc_guida_premi">¡Descubre todos los premios especiales asignados automáticamente al final de cada partida!</string>

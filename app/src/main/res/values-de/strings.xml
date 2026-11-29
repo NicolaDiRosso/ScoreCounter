@@ -237,7 +237,7 @@
     <string name="premio_lumaca">Die Schnecke</string>
 
     <string name="titolo_diesel_guida">🚂 Der Diesel</string>
-    <string name="msg_diesel">Wird dem Spieler verliehen, der mindestens 75 % seiner Punkte in der zweiten Spielhälfte erzielt hat.</string>
+    <string name="msg_diesel">Wird dem Spieler verliehen, der mindestens 75 %% seiner Punkte in der zweiten Spielhälfte erzielt hat.</string>
     <string name="premio_diesel">Der Diesel</string>
 
     <string name="desc_guida_premi">Entdecke alle Spezialpreise, die am Ende jedes Spiels automatisch vergeben werden!</string>
@@ -523,4 +523,12 @@
     <string name="desc_combo_fuoco_vs">Gesamte Siegessserien in gemeinsamen Spielen</string>
     <string name="tab_log">Verlauf</string>
     <string name="tab_grafico">Diagramm</string>
+    <string name="titolo_scegli_giocatori_vs">Wähle zwei Spieler zum Vergleichen</string>
+    <string name="titolo_dialog_scegli_g1">Spieler 1 wählen</string>
+    <string name="titolo_dialog_scegli_g2">Spieler 2 wählen</string>
+    <string name="hint_cerca_giocatore">Spieler suchen...</string>
+    <string name="msg_nessun_giocatore_trovato">Kein Spieler gefunden</string>
+    <string name="label_partite_giocatore_vs">%d Spiele</string>
+    <string name="label_una_partita_giocatore_vs">1 Spiel</string>
+    <string name="btn_annulla_dialog_vs">Abbrechen</string>
 </resources>

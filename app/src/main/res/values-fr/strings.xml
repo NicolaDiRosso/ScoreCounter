@@ -237,7 +237,7 @@
     <string name="premio_lumaca">L\'escargot</string>
 
     <string name="titolo_diesel_guida">🚂 Le diesel</string>
-    <string name="msg_diesel">Décerné au joueur qui a obtenu au moins 75% de ses points totaux en seconde période.</string>
+    <string name="msg_diesel">Décerné au joueur qui a obtenu au moins 75%% de ses points totaux en seconde période.</string>
     <string name="premio_diesel">Le diesel</string>
 
     <string name="desc_guida_premi">Découvrez tous les prix spéciaux attribués automatiquement à la fin de chaque partie !</string>
@@ -523,4 +523,12 @@
     <string name="desc_combo_fuoco_vs">Séries consécutives totales dans les parties partagées</string>
     <string name="tab_log">Historique</string>
     <string name="tab_grafico">Graphique</string>
+    <string name="titolo_scegli_giocatori_vs">Choisissez deux joueurs à comparer</string>
+    <string name="titolo_dialog_scegli_g1">Choisir le joueur 1</string>
+    <string name="titolo_dialog_scegli_g2">Choisir le joueur 2</string>
+    <string name="hint_cerca_giocatore">Rechercher un joueur...</string>
+    <string name="msg_nessun_giocatore_trovato">Aucun joueur trouvé</string>
+    <string name="label_partite_giocatore_vs">%d parties</string>
+    <string name="label_una_partita_giocatore_vs">1 partie</string>
+    <string name="btn_annulla_dialog_vs">Annuler</string>
 </resources>

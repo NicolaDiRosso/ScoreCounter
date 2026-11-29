@@ -237,7 +237,7 @@
     <string name="premio_lumaca">カタツムリ</string>
 
     <string name="titolo_diesel_guida">🚂 ディーゼル</string>
-    <string name="msg_diesel">ゲームの後半で獲得ポイントの75%以上を獲得したプレイヤーに贈られます。</string>
+    <string name="msg_diesel">ゲームの後半で獲得ポイントの75%%以上を獲得したプレイヤーに贈られます。</string>
     <string name="premio_diesel">ディーゼル</string>
 
     <string name="desc_guida_premi">試合終了時に自動的に与えられるすべての特別賞をご覧ください！</string>
@@ -523,4 +523,12 @@
     <string name="desc_combo_fuoco_vs">共通の試合での合計連続ストリーク</string>
     <string name="tab_log">履歴</string>
     <string name="tab_grafico">グラフ</string>
+    <string name="titolo_scegli_giocatori_vs">比較する2人のプレイヤーを選択してください</string>
+    <string name="titolo_dialog_scegli_g1">プレイヤー1を選択</string>
+    <string name="titolo_dialog_scegli_g2">プレイヤー2を選択</string>
+    <string name="hint_cerca_giocatore">プレイヤーを検索...</string>
+    <string name="msg_nessun_giocatore_trovato">プレイヤーが見つかりませんでした</string>
+    <string name="label_partite_giocatore_vs">%d 試合</string>
+    <string name="label_una_partita_giocatore_vs">1 試合</string>
+    <string name="btn_annulla_dialog_vs">キャンセル</string>
 </resources>

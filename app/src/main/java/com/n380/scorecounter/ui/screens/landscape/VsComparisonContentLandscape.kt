@@ -166,10 +166,10 @@ fun VsComparisonRightPanel(
                             subtitle = stringResource(R.string.desc_media_punti_vs),
                             p1Name = stats.player1Name,
                             p1Color = stats.player1Color,
-                            p1Value = String.format(Locale.getDefault(), "%.1f", stats.p1AverageScore),
+                            p1Value = String.format(Locale.ROOT, "%.1f", stats.p1AverageScore),
                             p2Name = stats.player2Name,
                             p2Color = stats.player2Color,
-                            p2Value = String.format(Locale.getDefault(), "%.1f", stats.p2AverageScore),
+                            p2Value = String.format(Locale.ROOT, "%.1f", stats.p2AverageScore),
                             p1Highlights = stats.p1AverageScore > stats.p2AverageScore,
                             p2Highlights = stats.p2AverageScore > stats.p1AverageScore,
                             modifier = Modifier

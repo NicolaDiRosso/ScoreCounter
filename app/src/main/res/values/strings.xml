@@ -237,7 +237,7 @@
     <string name="premio_lumaca">The snail</string>
 
     <string name="titolo_diesel_guida">🚂 The diesel</string>
-    <string name="msg_diesel">Awarded to the player who earned at least 75% of their total points in the second half of the game.</string>
+    <string name="msg_diesel">Awarded to the player who earned at least 75%% of their total points in the second half of the game.</string>
     <string name="premio_diesel">The diesel</string>
 
     <string name="desc_guida_premi">Discover all the special awards automatically assigned at the end of every match!</string>
