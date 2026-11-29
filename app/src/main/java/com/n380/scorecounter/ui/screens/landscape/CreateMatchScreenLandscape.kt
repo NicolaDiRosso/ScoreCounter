@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.toArgb
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.ui.components.AutoResizedText
-import com.n380.scorecounter.ui.components.CreateMatchInfoDialog
 import com.n380.scorecounter.ui.components.AnimatedSelectableChip
 import com.n380.scorecounter.ui.components.FadedRightEdgeWrapper
 import com.n380.scorecounter.ui.components.PlayerAtTableCard

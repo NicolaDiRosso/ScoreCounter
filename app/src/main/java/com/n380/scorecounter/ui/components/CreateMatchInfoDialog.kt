@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -19,18 +20,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.n380.scorecounter.R
 
 /**
- * Modello interno per la singola riga di elenco puntato guidato (Icona + Parola chiave in grassetto + Descrizione).
+- Modello interno per la singola riga di elenco puntato guidato (Icona + Parola chiave in grassetto + Descrizione).
  */
 data class CreateMatchBulletItem(
     val icon: ImageVector,
@@ -39,7 +38,7 @@ data class CreateMatchBulletItem(
 )
 
 /**
- * Modello interno per la scheda card della nuova sfida.
+- Modello interno per la scheda card della nuova sfida.
  */
 data class CreateMatchCardModel(
     val sectionTitleRes: Int,
@@ -48,7 +47,7 @@ data class CreateMatchCardModel(
 )
 
 /**
- * Lista completa delle 3 card informative della nuova sfida con icone tematiche e parole chiave in grassetto.
+- Lista completa delle 3 card informative della nuova sfida con icone tematiche e parole chiave in grassetto.
  */
 private val createMatchCardsList = listOf(
     // CARD 1: Regole del gioco
@@ -71,20 +70,21 @@ private val createMatchCardsList = listOf(
             CreateMatchBulletItem(Icons.Filled.PersonAdd, R.string.label_partecipanti_manuale, R.string.desc_partecipanti_manuale)
         )
     ),
-    // CARD 3: Tavolo partecipanti
+    // CARD 3: Tavolo partecipanti (suddivisa in due azioni chiare ed essenziali)
     CreateMatchCardModel(
         sectionTitleRes = R.string.titolo_tavolo_partecipanti,
         sectionIcon = Icons.Filled.Groups,
         bullets = listOf(
-            CreateMatchBulletItem(Icons.Filled.Edit, R.string.label_tavolo_partecipanti, R.string.desc_tavolo_partecipanti)
+            CreateMatchBulletItem(Icons.Filled.SwapVert, R.string.label_tavolo_ordine, R.string.desc_tavolo_ordine),
+            CreateMatchBulletItem(Icons.Filled.Edit, R.string.label_tavolo_modifica, R.string.desc_tavolo_modifica)
         )
     )
 )
 
 /**
- * ====================================================================
- * DIALOG INFO NUOVA SFIDA ADATTIVO (Landscape & Portrait)
- * ====================================================================
+- ====================================================================
+- DIALOG INFO NUOVA SFIDA ADATTIVO (Landscape & Portrait)
+- ====================================================================
  */
 @Composable
 fun CreateMatchInfoDialog(
@@ -100,7 +100,7 @@ fun CreateMatchInfoDialog(
 }
 
 /**
- * LAYOUT ORIZZONTALE (Landscape Split-Screen) con altezza massima estesa (85%-90%) e intestazione pulita.
+- LAYOUT ORIZZONTALE (Landscape Split-Screen) con altezza massima estesa (85%-90%) e intestazione pulita.
  */
 @Composable
 fun CreateMatchInfoDialogLandscape(
@@ -112,7 +112,7 @@ fun CreateMatchInfoDialogLandscape(
     val maxDialogHeight = screenHeight * 0.88f
 
     Dialog(
-        onDismissRequest = { },
+        onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -139,14 +139,25 @@ fun CreateMatchInfoDialogLandscape(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = stringResource(R.string.desc_info_icon),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .padding(bottom = 6.dp)
-                    )
+                    // Badge tonale circolare/arrotondato coerente con il Design System Material 3 Expressive
+                    Surface(
+                        modifier = Modifier.size(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Info,
+                                contentDescription = stringResource(R.string.desc_info_icon),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     Text(
                         text = stringResource(R.string.titolo_info_nuova_sfida),
                         style = MaterialTheme.typography.titleMedium,
@@ -164,8 +175,12 @@ fun CreateMatchInfoDialogLandscape(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp),
-                        shape = RoundedCornerShape(16.dp)
+                            .height(44.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     ) {
                         Icon(Icons.Filled.Check, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -195,7 +210,7 @@ fun CreateMatchInfoDialogLandscape(
 }
 
 /**
- * LAYOUT VERTICALE (Portrait) con altezza massima estesa (85%-90%) e intestazione pulita.
+- LAYOUT VERTICALE (Portrait) con altezza massima estesa (85%-90%) e intestazione pulita.
  */
 @Composable
 fun CreateMatchInfoDialogPortrait(
@@ -207,7 +222,7 @@ fun CreateMatchInfoDialogPortrait(
     val maxDialogHeight = screenHeight * 0.88f
 
     Dialog(
-        onDismissRequest = { },
+        onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -226,19 +241,27 @@ fun CreateMatchInfoDialogPortrait(
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. INTESTAZIONE PULITA (Senza sottotitolo per massimizzare lo spazio verticale)
+                // 1. INTESTAZIONE PULITA (Badge icona + titolo principale)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .padding(end = 10.dp)
-                    )
+                    Surface(
+                        modifier = Modifier.size(38.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = stringResource(R.string.titolo_info_nuova_sfida),
                         style = MaterialTheme.typography.titleLarge,
@@ -252,8 +275,8 @@ fun CreateMatchInfoDialogPortrait(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
                     items(createMatchCardsList) { cardModel ->
                         CreateMatchFeatureCard(cardModel = cardModel)
@@ -268,15 +291,19 @@ fun CreateMatchInfoDialogPortrait(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(20.dp)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 ) {
                     Icon(Icons.Filled.Check, null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
                     AutoResizedText(
                         stringResource(R.string.btn_ho_capito),
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
@@ -285,7 +312,9 @@ fun CreateMatchInfoDialogPortrait(
 }
 
 /**
- * SCHEDA SINGOLA INFORMATIVA (Con titolo principale, icona e righe di elenchi puntati formattate).
+- SCHEDA SINGOLA INFORMATIVA (Material 3 Expressive: Segnaposto Circolare + Titolo + Descrizione separata).
+- Separa visivamente titolo e descrizione di ogni funzione per eliminare l'effetto "muro di testo"
+- e migliorare la leggibilità rapida sia su smartphone che su tablet.
  */
 @Composable
 fun CreateMatchFeatureCard(
@@ -293,14 +322,14 @@ fun CreateMatchFeatureCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(11.dp)
         ) {
             // Intestazione della Card con icona della sezione
             Row(
@@ -326,42 +355,54 @@ fun CreateMatchFeatureCard(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
             )
 
-            // Elenco delle sotto-voci con icone tematiche e parole chiave in grassetto
+            // Elenco delle sotto-voci strutturate con punto elenco circolare piatto e gerarchia titolo/descrizione
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 cardModel.bullets.forEach { bullet ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Icona tematica della sotto-voce
-                        Icon(
-                            imageVector = bullet.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .padding(top = 2.dp)
-                        )
-
-                        // Testo formattato con parola chiave in grassetto tramite buildAnnotatedString
-                        val annotatedText = buildAnnotatedString {
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append(stringResource(bullet.keywordRes))
+                        // 🧠 AFFORDANCE NON-CLICCABILE (CircleShape + Tinta Traslucida al 10%):
+                        // Evita riquadri pieni/squadrati che nell'app identificano pulsanti interattivi,
+                        // fungendo da puro segnaposto editoriale coerente col badge Info dell'intestazione.
+                        Surface(
+                            modifier = Modifier.size(32.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = bullet.icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
-                            append(" ")
-                            append(stringResource(bullet.descRes))
                         }
 
-                        Text(
-                            text = annotatedText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.weight(1f)
-                        )
+                        // Colonna con Titolo in evidenza + Descrizione sintetica separata
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(
+                                text = stringResource(bullet.keywordRes).removeSuffix(":"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(bullet.descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Start
+                            )
+                        }
                     }
                 }
             }
