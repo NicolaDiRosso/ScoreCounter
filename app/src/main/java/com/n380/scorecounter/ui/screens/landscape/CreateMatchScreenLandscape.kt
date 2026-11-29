@@ -2,7 +2,6 @@ package com.n380.scorecounter.ui.screens.landscape
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -150,19 +149,15 @@ fun CreateMatchScreenLandscape(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Contenitore esterno coerente con il Portrait che racchiude le 2 card di configurazione
+                // Contenitore esterno perfettamente identico a HomeScreen che racchiude le 2 card di configurazione
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     ),
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
-                    )
+                    shape = RoundedCornerShape(24.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -288,13 +283,9 @@ fun CreateMatchScreenLandscape(
                     .weight(if (isTabletLandscape) 0.54f else 0.52f)
                     .fillMaxHeight(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
-                )
+                shape = RoundedCornerShape(24.dp)
             ) {
                 MatchSectionCard(
                     title = stringResource(R.string.titolo_tavolo_partecipanti),

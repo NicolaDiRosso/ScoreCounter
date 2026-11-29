@@ -3,7 +3,6 @@ package com.n380.scorecounter.ui.screens
 import android.content.res.Configuration
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -237,20 +236,16 @@ fun CreateMatchScreen(
                         }
                     }
 
-                    // 2. IL GRANDE TAVOLO CONTENITIVO (Contenitore esterno coerente con le altre schermate)
+                    // 2. IL GRANDE TAVOLO CONTENITIVO (Contenitore esterno perfettamente identico a HomeScreen)
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                             .padding(bottom = 12.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
                         ),
-                        shape = RoundedCornerShape(24.dp),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
-                        )
+                        shape = RoundedCornerShape(24.dp)
                     ) {
                         // AREA SCORREVOLE INTERNA DEI 3 MACRO-BLOCCHI
                         Column(

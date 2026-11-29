@@ -126,26 +126,20 @@ fun MatchSectionCard(
  * ====================================================================
  * PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
  * ====================================================================
- * 🧠 UX & SPAZIO: Compare solo quando il campo contiene testo, senza sottrarre
- * spazio quando il campo è vuoto. Coerente con la barra di ricerca dello Storico
- * (puoi eventualmente sostituirlo con l'helper condiviso in SharedUtils.kt se preferisci).
+ * 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da SharedUtils.kt
+ * (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
+ * forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
  */
 @Composable
 fun ClearInputTrailingButton(
     onClear: () -> Unit,
     contentDescription: String? = null
 ) {
-    IconButton(
+    ClearInputButton(
         onClick = onClear,
-        modifier = Modifier.size(36.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Close,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp)
-        )
-    }
+        contentDescription = contentDescription ?: stringResource(R.string.btn_cancella),
+        modifier = Modifier.padding(end = 6.dp)
+    )
 }
 
 /**
@@ -194,12 +188,12 @@ fun GameRulesSectionContent(
             }
             Icon(Icons.Default.VideogameAsset, contentDescription = null, tint = iconColor)
         },
-        // Pulsante "X" rapido visibile solo se il titolo non è vuoto
+        // Pulsante "X" rapido visibile solo se il titolo non è vuoto (riutilizza ClearInputButton condiviso)
         trailingIcon = if (viewModel.matchTitle.isNotEmpty()) {
             {
                 ClearInputTrailingButton(
                     onClear = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         viewModel.matchTitle = ""
                     }
                 )
@@ -231,8 +225,9 @@ fun GameRulesSectionContent(
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
-                    // Spazio extra a destra per permettere all'ultimo chip di uscire dalla sfumatura
-                    contentPadding = PaddingValues(start = 2.dp, end = 36.dp)
+                    // 🧠 PADDING ORIZZONTALE MARGINE SINISTRO (start = 6.dp):
+                    // Previene il taglio/clip del bordo esterno della prima chip selezionata a sinistra
+                    contentPadding = PaddingValues(start = 6.dp, end = 36.dp)
                 ) {
                     items(viewModel.matchTitleHistory) { recentTitle ->
                         val isSelected = viewModel.matchTitle == recentTitle
@@ -417,7 +412,9 @@ fun ParticipantsInputSectionContent(
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(start = 2.dp, end = 36.dp)
+                // 🧠 PADDING ORIZZONTALE MARGINE SINISTRO (start = 6.dp):
+                // Previene il taglio/clip del bordo esterno della prima chip selezionata a sinistra
+                contentPadding = PaddingValues(start = 6.dp, end = 36.dp)
             ) {
                 items(viewModel.favoritePlayers) { favPlayer ->
                     val isAlreadyAtTable = viewModel.players.any {
