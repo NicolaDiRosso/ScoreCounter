@@ -195,13 +195,16 @@ fun MatchAnalysisOverlayLandscape(
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(14.dp)
                                                 )
+                                                // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
                                                 Text(
                                                     text = formatTime(match.durationSeconds),
                                                     style = MaterialTheme.typography.labelMedium.copy(
                                                         fontFeatureSettings = "tnum"
                                                     ),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    softWrap = false
                                                 )
                                             }
 

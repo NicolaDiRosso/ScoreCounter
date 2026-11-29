@@ -60,11 +60,26 @@
     import kotlin.math.sin
     import kotlin.random.Random
 
-    // FUNZIONE DI SUPPORTO: Formatta i secondi in "Minuti:Secondi" (Es. 05:12)
+    // ====================================================================
+    // FUNZIONE DI SUPPORTO: Formatta i secondi per la visualizzazione UI
+    // ====================================================================
+    // 🧠 LOGICA FORMATTAZIONE DURATA PARTITA:
+    // - Sotto 1 ora (totalSeconds < 3600): Mantiene il formato "MM:SS" con padding a due cifre
+    //   così da mostrare lo scorrimento dei secondi nelle sfide brevi (es. "45:12", "09:05").
+    // - Da 1 ora in poi (totalSeconds >= 3600): Converte la durata nel formato compatto
+    //   ore e minuti "${hours}h ${minutes}m" (es. "1h 58m", "2h 00m").
+    // Nota: 'totalSeconds' (o durationSeconds) nel ViewModel, nei modelli e nel database
+    // resta SEMPRE salvato rigorosamente in SECONDI per non alterare calcoli o salvataggi.
     fun formatTime(totalSeconds: Long): String {
-        val m = totalSeconds / 60
-        val s = totalSeconds % 60
-        return "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
+        return if (totalSeconds >= 3600) {
+            val hours = totalSeconds / 3600
+            val minutes = (totalSeconds % 3600) / 60
+            "${hours}h ${minutes.toString().padStart(2, '0')}m"
+        } else {
+            val m = totalSeconds / 60
+            val s = totalSeconds % 60
+            "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
+        }
     }
 
     // 🧠 LEZIONE TEORICA I18N: Formattazione Universale

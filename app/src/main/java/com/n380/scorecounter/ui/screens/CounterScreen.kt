@@ -572,13 +572,16 @@
                                 )
                                 // Configurazione delle cifre tabulari (fontFeatureSettings = "tnum")
                                 // Garantisce larghezza fissa uniforme per tutte le cifre (0-9), mantenendo perfetto l'allineamento.
+                                // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
                                 Text(
                                     text = formatTime(viewModel.matchDurationSeconds),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFeatureSettings = "tnum"
                                     ),
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
 

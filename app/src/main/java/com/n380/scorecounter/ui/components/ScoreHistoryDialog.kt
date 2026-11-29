@@ -689,7 +689,9 @@ private fun ScoreActionItemRow(
                         Text(
                             text = formatTime(action.matchDurationSeconds),
                             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

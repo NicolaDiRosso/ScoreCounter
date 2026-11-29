@@ -388,13 +388,16 @@ fun ResultsScreen(
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
+                                        // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
                                         Text(
                                             text = formatTime(viewModel.matchDurationSeconds),
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontFeatureSettings = "tnum"
                                             ),
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
 

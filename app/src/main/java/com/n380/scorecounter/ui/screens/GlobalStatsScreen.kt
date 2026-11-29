@@ -732,12 +732,14 @@ fun GlobalStatsScreen(
                                                 modifier = Modifier.padding(start = 8.dp)
                                             )
                                         }
-                                        // Ricicliamo la nostra utilissima funzione 'formatTime' per trasformare i secondi grezzi in "05:12"
+                                        // Ricicliamo la nostra utilissima funzione 'formatTime' per trasformare i secondi grezzi nel formato "MM:SS" (<1h) o "Xh YYm" (>=1h)
                                         Text(
                                             formatTime(totalSeconds),
                                             style = MaterialTheme.typography.titleLarge,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -933,7 +935,9 @@ fun GlobalStatsScreen(
                                                     text = formatTime(longestMatch.durationSeconds),
                                                     style = MaterialTheme.typography.displaySmall,
                                                     fontWeight = FontWeight.Black,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                    softWrap = false
                                                 )
                                             }
                                         }
