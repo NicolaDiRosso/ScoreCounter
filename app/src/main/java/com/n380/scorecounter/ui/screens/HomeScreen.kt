@@ -12,28 +12,20 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import com.n380.scorecounter.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.filled.Search//icone per la barra di ricerca
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,44 +38,21 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.draw.clip
-import androidx.core.view.drawToBitmap
-import android.view.View
 import com.n380.scorecounter.model.MatchRecord
-import com.n380.scorecounter.model.getHistoricalCecchino
-import com.n380.scorecounter.model.getHistoricalFenice
-import com.n380.scorecounter.model.getHistoricalGambero
-import com.n380.scorecounter.model.getHistoricalInarrestabile
-import com.n380.scorecounter.model.getWinnerNames
-import com.n380.scorecounter.model.getWinnerFormattedNames
-import com.n380.scorecounter.model.getRankedPlayers
 import com.n380.scorecounter.ui.components.AboutAppDialog
 import com.n380.scorecounter.ui.components.AutoResizedText
 import com.n380.scorecounter.ui.components.DonationDialog
 import com.n380.scorecounter.ui.components.BackupRestoreDialog
-import com.n380.scorecounter.ui.components.ClearInputButton
 import com.n380.scorecounter.ui.components.FilledActionPill
-import com.n380.scorecounter.ui.components.ScoreChart
+import com.n380.scorecounter.ui.components.HistoryEmptyState
+import com.n380.scorecounter.ui.components.HistorySearchBar
+import com.n380.scorecounter.ui.components.MatchHistoryCard
 import com.n380.scorecounter.ui.components.SlideUpAnimatedVisibility
-import com.n380.scorecounter.ui.components.TonalActionPill
-import com.n380.scorecounter.ui.components.buildMatchShareText
-import com.n380.scorecounter.ui.components.formatDate
-import com.n380.scorecounter.ui.components.formatTime
-import com.n380.scorecounter.ui.components.launchShareIntent
-import com.n380.scorecounter.ui.components.launchShareIntentWithImage
 import com.n380.scorecounter.ui.screens.landscape.HomeScreenLandscape
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.launch
 
-// L'annotazione @OptIn serve a sopprimere gli avvisi del compilatore quando si utilizzano
-// API che Google considera ancora "sperimentali" o soggette a modifiche future.
-// Qui è necessaria per poter utilizzare Modifier.combinedClickable().
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     viewModel: MatchViewModel,
@@ -372,328 +341,348 @@ fun HomeScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
 
 
-        // ====================================================================
-        // NUOVO DOCK INFERIORE (Ancorato ai bordi dello schermo)
-        // ====================================================================
-        bottomBar = {
-            // ---> LEZIONE: SURFACE ANCORATA (Senza margini esterni) <---
-            // Abbiamo rimosso il 'modifier = Modifier.padding(...)' dalla Surface.
-            // Senza margini esterni, la Surface si espande automaticamente fino a toccare
-            // i bordi fisici laterali e il bordo inferiore dello schermo del telefono.
-            Surface(
-                color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
-                // ---> FIX GEOMETRICO: ARROTONDAMENTO PARZIALE <---
-                // Usiamo topStart e topEnd a 24.dp per creare la curva morbida solo in alto.
-                // Non specificando bottomStart e bottomEnd, essi rimangono a 0.dp (angoli retti),
-                // permettendo al dock di "incollarsi" perfettamente alla base dello schermo.
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // ---> LEZIONE: PROTEZIONE DI SISTEMA <---
-                        .navigationBarsPadding() //"spinge" in alto il contenuto interno solo di quel
-                        // tanto che basta per non finire sotto la riga orizzontale bianca di Android.
-                        //.navigationBarsPadding()
-                        // ---> FIX ALTEZZA: PADDING INTERNO <---
-                        // Qui decidiamo quanto il bottone è distante dai bordi del dock (la Surface).
-                        // Usando 'horizontal = 16.dp' teniamo il bottone allineato con le card sopra.
-                        // Usando 'vertical = 16.dp' riduciamo lo spazio vuoto sotto e sopra il bottone,
-                        // evitando che risulti "troppo rialzato" rispetto alla base dello schermo.
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
+            // ====================================================================
+            // NUOVO DOCK INFERIORE (Ancorato ai bordi dello schermo)
+            // ====================================================================
+            bottomBar = {
+                // ---> LEZIONE: SURFACE ANCORATA (Senza margini esterni) <---
+                // Abbiamo rimosso il 'modifier = Modifier.padding(...)' dalla Surface.
+                // Senza margini esterni, la Surface si espande automaticamente fino a toccare
+                // i bordi fisici laterali e il bordo inferiore dello schermo del telefono.
+                Surface(
+                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
+                    // ---> FIX GEOMETRICO: ARROTONDAMENTO PARZIALE <---
+                    // Usiamo topStart e topEnd a 24.dp per creare la curva morbida solo in alto.
+                    // Non specificando bottomStart e bottomEnd, essi rimangono a 0.dp (angoli retti),
+                    // permettendo al dock di "incollarsi" perfettamente alla base dello schermo.
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                    )
                 ) {
-
-                    // -------------------------------------------
-                    // IL GARAGE FISSO
-                    // -------------------------------------------
-                    // Definizione di un Box ad altezza invariabile (72dp) per stabilizzare il layout.
-                    // La rimozione del padding orizzontale in questo livello assicura che il pulsante
-                    // occupi l'intera larghezza consentita dal contenitore padre (Column),
-                    // garantendo simmetria geometrica con la schermata CreateMatchScreen.
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(72.dp), // Altezza bloccata per prevenire oscillazioni del tavolo soprastante
-                        contentAlignment = Alignment.TopCenter // Posizionamento del contenuto al vertice centrale
+                            // ---> LEZIONE: PROTEZIONE DI SISTEMA <---
+                            .navigationBarsPadding() //"spinge" in alto il contenuto interno solo di quel
+                            // tanto che basta per non finire sotto la riga orizzontale bianca di Android.
+                            //.navigationBarsPadding()
+                            // ---> FIX ALTEZZA: PADDING INTERNO <---
+                            // Qui decidiamo quanto il bottone è distante dai bordi del dock (la Surface).
+                            // Usando 'horizontal = 16.dp' teniamo il bottone allineato con le card sopra.
+                            // Usando 'vertical = 16.dp' riduciamo lo spazio vuoto sotto e sopra il bottone,
+                            // evitando che risulti "troppo rialzato" rispetto alla base dello schermo.
+                            .padding(horizontal = 16.dp, vertical = 16.dp)
                     ) {
-                        // ====================================================================
-                        // IL BOTTONE ANIMATO (Ora usa il componente globale DRY)
-                        // ====================================================================
-                        // Invochiamo il nostro guscio riutilizzabile. Tutta la logica di scorrimento,
-                        // tempistiche e trasparenze è nascosta e sicura nel file AnimationComponents.kt
-                        SlideUpAnimatedVisibility(
-                            visible = showNewMatchButton
+
+                        // -------------------------------------------
+                        // IL GARAGE FISSO
+                        // -------------------------------------------
+                        // Definizione di un Box ad altezza invariabile (72dp) per stabilizzare il layout.
+                        // La rimozione del padding orizzontale in questo livello assicura che il pulsante
+                        // occupi l'intera larghezza consentita dal contenitore padre (Column),
+                        // garantendo simmetria geometrica con la schermata CreateMatchScreen.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(72.dp), // Altezza bloccata per prevenire oscillazioni del tavolo soprastante
+                            contentAlignment = Alignment.TopCenter // Posizionamento del contenuto al vertice centrale
                         ) {
-                            // Questo è il "content" che viene iniettato nello slot!
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    // Facciamo comunque la pulizia di sicurezza
-                                    viewModel.clearMatch()
-                                    onNavigateToCreate()
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(72.dp),
-                                shape = RoundedCornerShape(24.dp),
-                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                            // ====================================================================
+                            // IL BOTTONE ANIMATO (Ora usa il componente globale DRY)
+                            // ====================================================================
+                            // Invochiamo il nostro guscio riutilizzabile. Tutta la logica di scorrimento,
+                            // tempistiche e trasparenze è nascosta e sicura nel file AnimationComponents.kt
+                            SlideUpAnimatedVisibility(
+                                visible = showNewMatchButton
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 8.dp).size(28.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.btn_nuova_sfida), // Testo del pulsante flottante per una nuova sfida
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                // Questo è il "content" che viene iniettato nello slot!
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        // Facciamo comunque la pulizia di sicurezza
+                                        viewModel.clearMatch()
+                                        onNavigateToCreate()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(72.dp),
+                                    shape = RoundedCornerShape(24.dp),
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(end = 8.dp).size(28.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.btn_nuova_sfida), // Testo del pulsante flottante per una nuova sfida
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-    ) { innerPadding -> // <-- L'innerPadding contiene le misure degli ingombri di sistema (orologio, barra di navigazione in basso e il nostro FAB)
+        ) { innerPadding -> // <-- L'innerPadding contiene le misure degli ingombri di sistema (orologio, barra di navigazione in basso e il nostro FAB)
 
-        // --------------------------------------------------------------------
-        // IL CONTENITORE PRINCIPALE E IL CONCETTO DI "EDGE-TO-EDGE"
-        // --------------------------------------------------------------------
-        // LEZIONE CRITICA: Abbiamo rimosso '.padding(innerPadding)' da questo Column.
-        // Se lo avessimo lasciato, il Column si sarebbe fermato PRIMA del FAB, creando un vuoto.
-        // Togliendolo, diciamo al Column di ignorare gli ingombri e di espandersi al 100%
-        // dello schermo, "infilandosi" fisicamente anche sotto il FAB e la status bar.
-        Column(modifier = Modifier.fillMaxSize()) {
+            // --------------------------------------------------------------------
+            // IL CONTENITORE PRINCIPALE E IL CONCETTO DI "EDGE-TO-EDGE"
+            // --------------------------------------------------------------------
+            // LEZIONE CRITICA: Abbiamo rimosso '.padding(innerPadding)' da questo Column.
+            // Se lo avessimo lasciato, il Column si sarebbe fermato PRIMA del FAB, creando un vuoto.
+            // Togliendolo, diciamo al Column di ignorare gli ingombri e di espandersi al 100%
+            // dello schermo, "infilandosi" fisicamente anche sotto il FAB e la status bar.
+            Column(modifier = Modifier.fillMaxSize()) {
 
-            // INTESTAZIONE (Titolo e Bottone Statistiche)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Poiché il genitore (Column) ora ignora gli ingombri, dobbiamo dire manualmente
-                    // all'intestazione di non finire "sotto" l'orologio e la batteria del telefono.
-                    // calculateTopPadding() recupera i pixel esatti della barra di sistema superiore.
-                    .padding(
-                        top = innerPadding.calculateTopPadding() + 16.dp,
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = 24.dp
-                    ),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // -------------------------------------------------
-                // IL MODIFICATORE WEIGHT E IL CONTROLLO SPAZIALE
-                // -------------------------------------------------
-                // In una 'Row', gli elementi senza 'weight' prendono tutto lo spazio di cui hanno bisogno.
-                // Se il titolo è troppo lungo, rischierebbe di finire "sotto" le icone a destra.
-                //
-                // LA SOLUZIONE:
-                // 1. Modifier.weight(1f): Obbliga il titolo a occupare SOLO lo spazio che avanza
-                //    dopo che le icone a destra si sono posizionate. Crea un confine invalicabile.
-                // 2. padding(end = 16.dp): Garantisce una "zona di rispetto" tra la fine del testo
-                //    e l'inizio della prima icona (il cuore), evitando che si tocchino.
-                // 3. AutoResizedText: Avendo ora un confine preciso (il weight), il componente
-                //    può calcolare quanto deve rimpicciolire il font per far stare tutto in una riga.
-                // ====================================================================
-                AutoResizedText(
-                    text = stringResource(R.string.titolo_storico_sfide),//Titolo principale della schermata Home
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp)
-                )
-
-                // UX: Raggruppiamo i pulsanti in alto a destra in una sotto-riga (Row)
+                // INTESTAZIONE (Titolo e Bottone Statistiche)
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Poiché il genitore (Column) ora ignora gli ingombri, dobbiamo dire manualmente
+                        // all'intestazione di non finire "sotto" l'orologio e la batteria del telefono.
+                        // calculateTopPadding() recupera i pixel esatti della barra di sistema superiore.
+                        .padding(
+                            top = innerPadding.calculateTopPadding() + 16.dp,
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = 24.dp
+                        ),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // -------------------------------------------------
+                    // IL MODIFICATORE WEIGHT E IL CONTROLLO SPAZIALE
+                    // -------------------------------------------------
+                    // In una 'Row', gli elementi senza 'weight' prendono tutto lo spazio di cui hanno bisogno.
+                    // Se il titolo è troppo lungo, rischierebbe di finire "sotto" le icone a destra.
+                    //
+                    // LA SOLUZIONE:
+                    // 1. Modifier.weight(1f): Obbliga il titolo a occupare SOLO lo spazio che avanza
+                    //    dopo che le icone a destra si sono posizionate. Crea un confine invalicabile.
+                    // 2. padding(end = 16.dp): Garantisce una "zona di rispetto" tra la fine del testo
+                    //    e l'inizio della prima icona (il cuore), evitando che si tocchino.
+                    // 3. AutoResizedText: Avendo ora un confine preciso (il weight), il componente
+                    //    può calcolare quanto deve rimpicciolire il font per far stare tutto in una riga.
+                    // ====================================================================
+                    AutoResizedText(
+                        text = stringResource(R.string.titolo_storico_sfide),//Titolo principale della schermata Home
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
+                    )
 
-                    // ==========================================================
-                    // 1. PULSANTE STATISTICHE GLOBALI (Azione Primaria Bordo Pista)
-                    // ==========================================================
-                    // 🧠 STRATEGIA UX CHIAVE: Le Statistiche Globali sono una funzionalità core di gioco
-                    // (non una semplice opzione di sistema) che l'utente consulta di frequente per i record.
-                    // Di conseguenza, la lasciamo IN EVIDENZA fuori dal menu come pulsante d'accesso rapido diretto!
-                    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-                    val menuWidthModifier = if (isTablet) Modifier.widthIn(min = 340.dp, max = 400.dp) else Modifier.widthIn(min = 220.dp, max = 280.dp)
-                    val menuItemTextStyle = if (isTablet) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
-                    val menuItemFontWeight = if (isTablet) FontWeight.Bold else FontWeight.SemiBold
-                    val menuItemIconSize = if (isTablet) 28.dp else 22.dp
-                    val pillIconSize = if (isTablet) 36.dp else 30.dp
+                    // UX: Raggruppiamo i pulsanti in alto a destra in una sotto-riga (Row)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
 
-                    if (viewModel.history.isNotEmpty()) {
-                        FilledActionPill(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onNavigateToStats()
-                            },
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.BarChart,
-                                contentDescription = stringResource(R.string.desc_statistiche_globali),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(pillIconSize)
-                            )
+                        // ==========================================================
+                        // 1. PULSANTE STATISTICHE GLOBALI (Azione Primaria Bordo Pista)
+                        // ==========================================================
+                        // 🧠 STRATEGIA UX CHIAVE: Le Statistiche Globali sono una funzionalità core di gioco
+                        // (non una semplice opzione di sistema) che l'utente consulta di frequente per i record.
+                        // Di conseguenza, la lasciamo IN EVIDENZA fuori dal menu come pulsante d'accesso rapido diretto!
+                        val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+                        val menuWidthModifier = if (isTablet) Modifier.widthIn(
+                            min = 340.dp,
+                            max = 400.dp
+                        ) else Modifier.widthIn(min = 220.dp, max = 280.dp)
+                        val menuItemTextStyle =
+                            if (isTablet) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+                        val menuItemFontWeight =
+                            if (isTablet) FontWeight.Bold else FontWeight.SemiBold
+                        val menuItemIconSize = if (isTablet) 28.dp else 22.dp
+                        val pillIconSize = if (isTablet) 36.dp else 30.dp
+
+                        if (viewModel.history.isNotEmpty()) {
+                            FilledActionPill(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onNavigateToStats()
+                                },
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.BarChart,
+                                    contentDescription = stringResource(R.string.desc_statistiche_globali),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(pillIconSize)
+                                )
+                            }
                         }
-                    }
 
-                    // ==========================================================
-                    // 2. MENU A TENDINA "ALTRE OPZIONI" (DropdownMenu Material 3 Adattivo)
-                    // ==========================================================
-                    // 🧠 REATTIVITÀ DINAMICA SCHERMO (Tablet vs Smartphone):
-                    // smallestScreenWidthDp >= 600 identifica i Tablet.
-                    // Su Tablet la larghezza del menu passa a 340-400dp, il font passa a titleMedium
-                    // e le icone salgono a 28dp per un'armonia visiva perfetta su schermi grandi.
-                    Box {
-                        FilledActionPill(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                showTopMenu = !showTopMenu
-                            },
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.desc_menu_opzioni),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(if (isTablet) 32.dp else 28.dp)
-                            )
-                        }
-
-                        // DROPDOWN MENU MATERIAL 3 DINAMICO
-                        DropdownMenu(
-                            expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false },
-                            modifier = Modifier
-                                .then(menuWidthModifier)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .border(
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                                    shape = RoundedCornerShape(16.dp)
-                                ),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            // POSIZIONE 1: IMPOSTAZIONI E PREFERENZE (Nuova voce principale in cima alle opzioni)
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.titolo_impostazioni),
-                                        fontWeight = menuItemFontWeight,
-                                        style = menuItemTextStyle
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Filled.Settings,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(menuItemIconSize)
-                                    )
-                                },
-                                modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
+                        // ==========================================================
+                        // 2. MENU A TENDINA "ALTRE OPZIONI" (DropdownMenu Material 3 Adattivo)
+                        // ==========================================================
+                        // 🧠 REATTIVITÀ DINAMICA SCHERMO (Tablet vs Smartphone):
+                        // smallestScreenWidthDp >= 600 identifica i Tablet.
+                        // Su Tablet la larghezza del menu passa a 340-400dp, il font passa a titleMedium
+                        // e le icone salgono a 28dp per un'armonia visiva perfetta su schermi grandi.
+                        Box {
+                            FilledActionPill(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    showTopMenu = false
-                                    onNavigateToSettings()
-                                }
-                            )
-
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                            // POSIZIONE 2: BACKUP E RIPRISTINO DATI (Utility critica salvataggi)
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.titolo_backup_dialog),
-                                        fontWeight = menuItemFontWeight,
-                                        style = menuItemTextStyle
-                                    )
+                                    showTopMenu = !showTopMenu
                                 },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Filled.Storage,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(menuItemIconSize)
-                                    )
-                                },
-                                modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    showTopMenu = false
-                                    showBackupDialog = true
-                                }
-                            )
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.desc_menu_opzioni),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(if (isTablet) 32.dp else 28.dp)
+                                )
+                            }
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            // DROPDOWN MENU MATERIAL 3 DINAMICO
+                            DropdownMenu(
+                                expanded = showTopMenu,
+                                onDismissRequest = { showTopMenu = false },
+                                modifier = Modifier
+                                    .then(menuWidthModifier)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .border(
+                                        BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                        ),
+                                        shape = RoundedCornerShape(16.dp)
+                                    ),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                // POSIZIONE 1: IMPOSTAZIONI E PREFERENZE (Nuova voce principale in cima alle opzioni)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.titolo_impostazioni),
+                                            fontWeight = menuItemFontWeight,
+                                            style = menuItemTextStyle
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Settings,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(menuItemIconSize)
+                                        )
+                                    },
+                                    modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        showTopMenu = false
+                                        onNavigateToSettings()
+                                    }
+                                )
 
-                            // POSIZIONE 3: SOSTIENI SCORECOUNTER (Supporto sviluppatore)
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.titolo_donazione),
-                                        fontWeight = menuItemFontWeight,
-                                        style = menuItemTextStyle
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                        alpha = 0.4f
                                     )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Filled.Favorite,
-                                        contentDescription = null,
-                                        tint = Color(0xFFE91E63),
-                                        modifier = Modifier.size(menuItemIconSize)
-                                    )
-                                },
-                                modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    showTopMenu = false
-                                    showDonationDialog = true
-                                }
-                            )
+                                )
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                // POSIZIONE 2: BACKUP E RIPRISTINO DATI (Utility critica salvataggi)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.titolo_backup_dialog),
+                                            fontWeight = menuItemFontWeight,
+                                            style = menuItemTextStyle
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Storage,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(menuItemIconSize)
+                                        )
+                                    },
+                                    modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        showTopMenu = false
+                                        showBackupDialog = true
+                                    }
+                                )
 
-                            // POSIZIONE 4: INFORMAZIONI APP (Guida & Feedback)
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.app_name),
-                                        fontWeight = menuItemFontWeight,
-                                        style = menuItemTextStyle
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                        alpha = 0.4f
                                     )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Filled.Help,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(menuItemIconSize)
+                                )
+
+                                // POSIZIONE 3: SOSTIENI SCORECOUNTER (Supporto sviluppatore)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.titolo_donazione),
+                                            fontWeight = menuItemFontWeight,
+                                            style = menuItemTextStyle
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Favorite,
+                                            contentDescription = null,
+                                            tint = Color(0xFFE91E63),
+                                            modifier = Modifier.size(menuItemIconSize)
+                                        )
+                                    },
+                                    modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        showTopMenu = false
+                                        showDonationDialog = true
+                                    }
+                                )
+
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                        alpha = 0.4f
                                     )
-                                },
-                                modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    showTopMenu = false
-                                    showAboutDialog = true
-                                }
-                            )
+                                )
+
+                                // POSIZIONE 4: INFORMAZIONI APP (Guida & Feedback)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.app_name),
+                                            fontWeight = menuItemFontWeight,
+                                            style = menuItemTextStyle
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Help,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(menuItemIconSize)
+                                        )
+                                    },
+                                    modifier = if (isTablet) Modifier.padding(vertical = 4.dp) else Modifier,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        showTopMenu = false
+                                        showAboutDialog = true
+                                    }
+                                )
+                            }
                         }
                     }
                 }
-            }
 
                 // ====================================================================
                 // ---> IL TAVOLO DELLO STORICO (Scatola Grigia Contenitiva) <---
@@ -715,13 +704,14 @@ fun HomeScreen(
                     // ISTANZIAMO IL FOCUS MANAGER
                     // Estrae il gestore globale del focus (che sa chi ha il cursore lampeggiante in questo momento)
                     val focusManager = LocalFocusManager.current
+
                     // --------------------------------------------------------------------
                     // MOTORE DI RICERCA: GESTIONE DELLO STATO (UI STATE)
                     // --------------------------------------------------------------------
                     // Dichiarazione dello stato locale per l'input di testo della barra di ricerca.
                     // - 'by': È un delegato Kotlin. Estrae direttamente la stringa dal wrapper MutableState.
                     // - 'rememberSaveable': Salva il dato nel 'Bundle' nativo di Android. Se l'utente
-                    //   ruota lo schermo, la stringa digitata non viene distrutta. Questa cosa non accade con il solo remebre
+                    //   ruota lo schermo, la stringa digitata non viene distrutta.
                     // - 'mutableStateOf("")': Crea un "nodo osservabile". Quando cambia, Compose ridisegna.
                     var searchQuery by rememberSaveable { mutableStateOf("") }
 
@@ -754,7 +744,7 @@ fun HomeScreen(
                     }
 
                     // Struttura verticale per impilare la barra di ricerca sopra la lista scorrevole.
-                    // Questa Colum incorpora l'INTERCETTAZIONE DEI TOCCHI A VUOTO SULLA COLUMN PADRE
+                    // Questa Column incorpora l'INTERCETTAZIONE DEI TOCCHI A VUOTO SULLA COLUMN PADRE
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -771,67 +761,21 @@ fun HomeScreen(
                     ) {
 
                         // --------------------------------------------------------------------
-                        // COMPONENTE UI: BARRA DI RICERCA (TextField)
+                        // COMPONENTE UI: BARRA DI RICERCA ESTRATTA IN MatchHistoryCardComponents.kt
                         // --------------------------------------------------------------------
                         // Appare solo se il database non è totalmente vuoto
                         if (viewModel.history.isNotEmpty()) {
-                            OutlinedTextField(
-                                value = searchQuery, // Legge il testo dalla variabile di stato
-                                onValueChange = {
-                                    searchQuery = it
-                                }, // Aggiorna lo stato quando si digita
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 16.dp,
-                                        bottom = 4.dp
-                                    ),
-                                placeholder = { AutoResizedText(stringResource(R.string.hint_cerca_sfida)) }, // Placeholder della barra di ricerca
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Filled.Search,
-                                        contentDescription = stringResource(R.string.desc_cerca_icon) // Descrizione accessibilità icona ricerca
-                                    )
-                                },
-                                trailingIcon = {
-                                    // Tasto "X" dinamico: esiste solo se c'è testo da cancellare
-                                    if (searchQuery.isNotEmpty()) {
-                                        ClearInputButton(
-                                            onClick = {
-                                                searchQuery = ""
-                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            },
-                                            contentDescription = stringResource(R.string.btn_cancella),
-                                            modifier = Modifier.padding(end = 8.dp)
-                                        )
-                                    }
-                                },
-
-                                // OPZIONI DELLA TASTIERA E AZIONI
-                                // 1. keyboardOptions = Trasforma il tasto "Invio" in basso a destra nella tastiera
-                                // in un tasto con la lente d'ingrandimento (ImeAction.Search).
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-
-                                // 2. keyboardActions = Cattura il momento esatto in cui l'utente preme
-                                // quel tasto "Cerca" e innesca la funzione di rimozione del focus.
-                                keyboardActions = KeyboardActions(
-                                    onSearch = {
-                                        focusManager.clearFocus()
-                                    }
-                                ),
-
-                                // 🧠 DESIGN CHANGE: Stondatura ridotta a 12.dp per coerenza con i nuovi campi di testo (Module style)
-                                shape = RoundedCornerShape(12.dp),
-                                singleLine = true, // Impedisce di andare a capo premendo "Invio"
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(
-                                        alpha = 0.3f
-                                    )
+                            HistorySearchBar(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                focusManager = focusManager,
+                                haptic = haptic,
+                                compact = false,
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 16.dp,
+                                    bottom = 4.dp
                                 )
                             )
                         }
@@ -840,681 +784,47 @@ fun HomeScreen(
                         // GESTIONE DEGLI EMPTY STATE (STATI VUOTI) E RENDERING DELLA LISTA
                         // --------------------------------------------------------------------
                         if (viewModel.history.isEmpty()) {
-                            // ====================================================================
                             // CASO 1: EMPTY STATE ASSOLUTO (Database Totalmente Vuoto)
-                            // Innescato quando l'app è al primo avvio o dopo una pulizia dati.
-                            // ====================================================================
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center // Allineamento baricentrico rispetto al contenitore padre
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally, // Centratura orizzontale dei figli
-                                    verticalArrangement = Arrangement.Center // Compattazione verticale al centro
-                                ) {
-                                    //  Usiamo 'EmojiEvents' (il trofeo) per stimolare l'idea della vittoria.
-                                    Icon(
-                                        imageVector = Icons.Filled.EmojiEvents,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(80.dp) // Dimensione maggiorata rispetto alla ricerca per dare più peso visivo
-                                            .padding(bottom = 16.dp),
-                                        // 🧠 ALPHA CHANNEL: Portiamo l'opacità al 30% (0.3f).
-                                        // In design, una trasparenza così alta indica uno "stato latente" o un "segnaposto".
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                    )
-
-                                    // TITOLO PRINCIPALE: Usa il tuo stile Typography per coerenza
-                                    AutoResizedText(
-                                        text = stringResource(R.string.titolo_cronologia_vuota), // Messaggio quando lo storico è vuoto
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-
-                                    // CALL TO ACTION (INVITO ALL'AZIONE): Spieghiamo all'utente cosa fare.
-                                    Text(
-                                        text = stringResource(R.string.desc_inizia_sfida), // Invito a iniziare una nuova sfida
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        textAlign = TextAlign.Center, // Centra il testo se va su due righe
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(
-                                            top = 8.dp,
-                                            start = 32.dp,
-                                            end = 32.dp
-                                        )
-                                    )
-                                }
-                            }
+                            HistoryEmptyState(isSearchEmpty = false, compact = false)
                         } else if (filteredHistory.isEmpty()) {
-                            // ====================================================================
                             // CASO 2: EMPTY STATE RELATIVO (Nessun Risultato di Ricerca)
-                            // Innescato quando esistono dati, ma il filtro 'searchQuery' li esclude tutti.
-                            // ====================================================================
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    // Usiamo 'Search' per indicare esplicitamente un fallimento del filtro.
-                                    Icon(
-                                        imageVector = Icons.Filled.Search,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(64.dp)
-                                            .padding(bottom = 16.dp),
-                                        // Alpha al 50% per differenziarlo dallo stato assoluto (è un vuoto meno "grave")
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                    )
-
-                                    // Il componente AutoResizedText, perfetto per gestire stringhe lunghe
-                                    AutoResizedText(
-                                        text = stringResource(R.string.titolo_nessun_risultato), // Messaggio quando la ricerca non produce risultati
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
-
-                                    AutoResizedText(
-                                        text = stringResource(R.string.desc_prova_altra_ricerca), // Suggerimento per affinare la ricerca
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(top = 8.dp)
-                                    )
-                                }
-                            }
+                            HistoryEmptyState(isSearchEmpty = true, compact = false)
                         } else {
                             // ====================================================================
                             // CASO 3: RENDERING DELLA LISTA (Dati Presenti e/o Filtrati)
                             // ====================================================================
-                            // LAZYCOLUMN E IL SEGRETO DEL "CONTENT PADDING"
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
-
-                                // LEZIONE CRITICA: Cos'è il contentPadding?
-                                // A differenza del 'modifier.padding' (che stringe la finestra dall'esterno),
-                                // il 'contentPadding' aggiunge spazio *dentro* la fine della lista scorrrevole.
-                                // Risultato visivo: le Card scorreranno liberamente "dietro" al FAB trasparente.
-                                // Ma quando arrivi all'ultimo elemento della lista, questo non rimarrà nascosto
-                                // sotto il bottone, perché la lista sa di dover aggiungere un margine finale
-                                // pari all'ingombro del FAB in basso (calculateBottomPadding) più 16dp extra.
                                 contentPadding = PaddingValues(
-                                    top = 8.dp, // <--- Ridotto rispetto a prima perché c'è già la barra di ricerca sopra!
-                                    start = 12.dp, // Leggermente ridotto perché ci pensa già il padding esterno della Card
+                                    top = 8.dp, // Ridotto rispetto a prima perché c'è già la barra di ricerca sopra
+                                    start = 12.dp,
                                     end = 12.dp,
                                     bottom = 16.dp
                                 )
                             ) {
-                                380
-                                // MODIFICA FONDAMENTALE: Iteriamo su 'filteredHistory' invece che su 'viewModel.history'
+                                // Iteriamo su 'filteredHistory' delegando la card al componente unificato
                                 items(filteredHistory) { record ->
-                                    // Variabile di stato locale per gestire l'apertura/chiusura della singola card
-                                    var expanded by remember { mutableStateOf(false) }
-
-                                    // 📸 RIFERIMENTO ALLA VISTA: Salviamo un riferimento alla View di sistema
-                                    // per poter "fotografare" il grafico di questa specifica card.
-                                    var chartViewByCard by remember { mutableStateOf<View?>(null) }
-
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth().clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            expanded = !expanded
+                                    MatchHistoryCard(
+                                        record = record,
+                                        timeFormatter = timeFormatter,
+                                        haptic = haptic,
+                                        context = context,
+                                        coroutineScope = coroutineScope,
+                                        snackbarHostState = snackbarHostState,
+                                        onOpenFullChart = {
+                                            expandedMatchIndex = viewModel.history.indexOf(record)
                                         },
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        shape = RoundedCornerShape(20.dp) // ARMONIA: Livello Moduli
-                                    ) {
-                                        Column(modifier = Modifier.padding(20.dp)) {
-
-                                            // --- PARTE SEMPRE VISIBILE DELLA CARD ---
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                // COMPONENTE: Testo del Titolo
-                                                Text(
-                                                    // PROPRIETÀ: La stringa letta dal database
-                                                    text = record.title,
-                                                    style = MaterialTheme.typography.titleLarge,
-                                                    fontWeight = FontWeight.Bold,
-
-                                                    // LOGICA DI STATO PER L'ESPANSIONE:
-                                                    // 'expanded' è una Variabile Booleana di Stato (MutableState).
-                                                    // Se la card è aperta (true), assegniamo la Costante 'Int.MAX_VALUE' (Spazio infinito).
-                                                    // Se la card è chiusa (false), limitiamo rigorosamente l'altezza a 1 singola riga.
-                                                    maxLines = if (expanded) Int.MAX_VALUE else 1,
-
-                                                    // PROPRIETÀ ENUM: TextOverflow
-                                                    // Istruisce il motore grafico ad applicare i tre puntini (...)
-                                                    // qualora il testo superi il limite imposto da maxLines.
-                                                    overflow = TextOverflow.Ellipsis,
-
-                                                    // MODIFICATORE: weight(1f)
-                                                    // Fondamentale! Impone al Titolo di calcolare prima lo spazio occupato
-                                                    // dal cronometro a destra, e poi di occupare SOLO lo spazio rimanente,
-                                                    // impedendo al testo di spingere il timer fuori dallo schermo.
-                                                    // Aggiungiamo padding(end = 12.dp) per non far incollare i tre puntini all'orologio.
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .padding(end = 12.dp)
-                                                )
-
-                                                if (record.durationSeconds > 0) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            Icons.Filled.Timer, null,
-                                                            modifier = Modifier.size(16.dp)
-                                                                .padding(end = 4.dp),
-                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                        Text(
-                                                            text = formatTime(record.durationSeconds),
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth()
-                                                    .padding(top = 6.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                // 🧠 GESTIONE EX-AEQUO (PAREGGIO):
-                                                // Se ci sono 2 o più vincitori a pari merito, utilizziamo l'etichetta plurale "Vincitori: ..."
-                                                // altrimenti manteniamo la classica dicitura singolare "Vincitore: ...".
-                                                // Il modifier weight(1f) garantisce una gestione pulita dello spazio evitando troncamenti bruschi.
-                                                val winnerNames = record.getWinnerNames()
-                                                val isMultipleWinners = winnerNames.size > 1
-                                                val formattedWinners = record.getWinnerFormattedNames()
-                                                val labelRes = if (isMultipleWinners) R.string.label_vincitori else R.string.label_vincitore
-
-                                                Text(
-                                                    text = stringResource(
-                                                        labelRes,
-                                                        formattedWinners
-                                                    ), // Testo che indica il vincitore/i vincitori della partita
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    fontWeight = FontWeight.Medium,
-                                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
-                                                )
-                                                Icon(
-                                                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-
-                                            // --- PARTE ESPANDIBILE (DETTAGLI E GRAFICO - MATERIAL 3 EXPRESSIVE) ---
-                                            AnimatedVisibility(visible = expanded) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(top = 16.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    // ==========================================================
-                                                    // 1. MODULO CLASSIFICA E PODIO
-                                                    // ==========================================================
-                                                    Surface(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        shape = RoundedCornerShape(16.dp),
-                                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                                        border = BorderStroke(
-                                                            width = 1.dp,
-                                                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-                                                        )
-                                                    ) {
-                                                        Column(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(12.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            // 🧠 GESTIONE CLASSIFICA CON EX-AEQUO:
-                                                            // Calcola la posizione effettiva con standard ranking (es. due 1° posti seguiti da un 3°).
-                                                            val rankedPlayersWithPositions = record.getRankedPlayers()
-
-                                                            // Ciclo che genera la classifica dei giocatori
-                                                            rankedPlayersWithPositions.forEach { (playerRecord, position) ->
-                                                                val isFirst = position == 1
-
-                                                                if (isFirst) {
-                                                                    // Riquadro in evidenza per il primo classificato (o vincitori a pari merito)
-                                                                    Surface(
-                                                                        modifier = Modifier.fillMaxWidth(),
-                                                                        shape = RoundedCornerShape(12.dp),
-                                                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                                                                        border = BorderStroke(
-                                                                            width = 1.dp,
-                                                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                                                                        )
-                                                                    ) {
-                                                                        Row(
-                                                                            modifier = Modifier
-                                                                                .fillMaxWidth()
-                                                                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                                                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                                                            verticalAlignment = Alignment.CenterVertically
-                                                                        ) {
-                                                                            Row(
-                                                                                modifier = Modifier
-                                                                                    .weight(1f)
-                                                                                    .padding(end = 8.dp),
-                                                                                verticalAlignment = Alignment.CenterVertically
-                                                                            ) {
-                                                                                Icon(
-                                                                                    imageVector = Icons.Filled.EmojiEvents,
-                                                                                    contentDescription = null,
-                                                                                    tint = MaterialTheme.colorScheme.primary,
-                                                                                    modifier = Modifier
-                                                                                        .size(22.dp)
-                                                                                        .padding(end = 8.dp)
-                                                                                )
-                                                                                Text(
-                                                                                    text = stringResource(
-                                                                                        R.string.label_classifica_primo,
-                                                                                        playerRecord.name
-                                                                                    ), // Etichetta per il primo classificato
-                                                                                    style = MaterialTheme.typography.titleMedium,
-                                                                                    fontWeight = FontWeight.ExtraBold,
-                                                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                                                    maxLines = 1,
-                                                                                    overflow = TextOverflow.Ellipsis
-                                                                                )
-                                                                            }
-
-                                                                            // Pillola punteggio del vincitore
-                                                                            Surface(
-                                                                                shape = RoundedCornerShape(8.dp),
-                                                                                color = MaterialTheme.colorScheme.primary
-                                                                            ) {
-                                                                                Text(
-                                                                                    text = stringResource(
-                                                                                        R.string.label_punti,
-                                                                                        playerRecord.score
-                                                                                    ), // Testo che mostra i punti del giocatore
-                                                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                                                        fontFeatureSettings = "tnum"
-                                                                                    ),
-                                                                                    fontWeight = FontWeight.Bold,
-                                                                                    color = MaterialTheme.colorScheme.onPrimary,
-                                                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                                                                )
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                } else {
-                                                                    // Riga pulita con badge posizione per 2°, 3°, ecc.
-                                                                    Row(
-                                                                        modifier = Modifier
-                                                                            .fillMaxWidth()
-                                                                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                                        verticalAlignment = Alignment.CenterVertically
-                                                                    ) {
-                                                                        Row(
-                                                                            modifier = Modifier
-                                                                                .weight(1f)
-                                                                                .padding(end = 8.dp),
-                                                                            verticalAlignment = Alignment.CenterVertically
-                                                                        ) {
-                                                                            Surface(
-                                                                                shape = RoundedCornerShape(8.dp),
-                                                                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                                                                                modifier = Modifier.size(26.dp)
-                                                                            ) {
-                                                                                Box(contentAlignment = Alignment.Center) {
-                                                                                    Text(
-                                                                                        text = "$position°",
-                                                                                        style = MaterialTheme.typography.labelMedium.copy(
-                                                                                            fontFeatureSettings = "tnum"
-                                                                                        ),
-                                                                                        fontWeight = FontWeight.Bold,
-                                                                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                                                                    )
-                                                                                }
-                                                                            }
-                                                                            Spacer(modifier = Modifier.width(10.dp))
-                                                                            Text(
-                                                                                text = playerRecord.name,
-                                                                                style = MaterialTheme.typography.bodyLarge,
-                                                                                fontWeight = FontWeight.Medium,
-                                                                                color = MaterialTheme.colorScheme.onSurface,
-                                                                                maxLines = 1,
-                                                                                overflow = TextOverflow.Ellipsis
-                                                                            )
-                                                                        }
-
-                                                                        Text(
-                                                                            text = stringResource(
-                                                                                R.string.label_punti,
-                                                                                playerRecord.score
-                                                                            ), // Testo che mostra i punti del giocatore
-                                                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                                                fontFeatureSettings = "tnum"
-                                                                            ),
-                                                                            fontWeight = FontWeight.SemiBold,
-                                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                            modifier = Modifier.padding(end = 4.dp)
-                                                                        )
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-
-                                                    // ==========================================================
-                                                    // 2. MODULO GRAFICO ANDAMENTO PUNTEGGI (INTERATTIVO)
-                                                    // ==========================================================
-                                                    val validHistory = record.allPlayers.any {
-                                                        (it.scoreHistory ?: emptyList()).size > 1
-                                                    }
-                                                    if (validHistory) {
-                                                        // Avvolgiamo Intestazione e Grafico in una Surface arrotondata con combinedClickable:
-                                                        // comunica subito che l'intera scheda è toccabile per aprire l'analisi completa.
-                                                        Surface(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .clip(RoundedCornerShape(16.dp))
-                                                                .combinedClickable(
-                                                                    onClick = {
-                                                                        haptic.performHapticFeedback(
-                                                                            HapticFeedbackType.LongPress
-                                                                        )
-                                                                        expandedMatchIndex =
-                                                                            viewModel.history.indexOf(
-                                                                                record
-                                                                            )
-                                                                    },
-                                                                    onLongClick = {
-                                                                        haptic.performHapticFeedback(
-                                                                            HapticFeedbackType.LongPress
-                                                                        )
-                                                                        expandedMatchIndex =
-                                                                            viewModel.history.indexOf(
-                                                                                record
-                                                                            )
-                                                                    }
-                                                                ),
-                                                            shape = RoundedCornerShape(16.dp),
-                                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                                            border = BorderStroke(
-                                                                width = 1.dp,
-                                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                                                            )
-                                                        ) {
-                                                            Column(
-                                                                modifier = Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(12.dp)
-                                                            ) {
-                                                                // 1. INTESTAZIONE (Icona + Titolo + Badge Espandi)
-                                                                Row(
-                                                                    modifier = Modifier.fillMaxWidth(),
-                                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                                    verticalAlignment = Alignment.CenterVertically
-                                                                ) {
-                                                                    Row(
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Filled.Insights,
-                                                                            contentDescription = null,
-                                                                            tint = MaterialTheme.colorScheme.primary,
-                                                                            modifier = Modifier.size(18.dp)
-                                                                        )
-                                                                        Text(
-                                                                            text = stringResource(R.string.titolo_andamento_punteggi), // Intestazione sezione grafico punti
-                                                                            style = MaterialTheme.typography.labelLarge,
-                                                                            fontWeight = FontWeight.Bold,
-                                                                            color = MaterialTheme.colorScheme.primary
-                                                                        )
-                                                                    }
-
-                                                                    Surface(
-                                                                        shape = RoundedCornerShape(8.dp),
-                                                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                                                    ) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Filled.OpenInFull,
-                                                                            contentDescription = stringResource(
-                                                                                R.string.desc_espandi_grafico
-                                                                            ), // Descrizione accessibilità per espandere il grafico
-                                                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                                            modifier = Modifier
-                                                                                .padding(5.dp)
-                                                                                .size(14.dp)
-                                                                        )
-                                                                    }
-                                                                }
-
-                                                                // 2. IL MINI-GRAFICO (AndroidView wrapper per cattura Bitmap nella condivisione)
-                                                                AndroidView(
-                                                                    factory = { ctx ->
-                                                                        ComposeView(ctx).apply {
-                                                                            chartViewByCard = this
-                                                                            setContent {
-                                                                                ScoreChart(
-                                                                                    players = record.allPlayers,
-                                                                                    modifier = Modifier
-                                                                                        .height(120.dp)
-                                                                                        .fillMaxWidth()
-                                                                                        .padding(top = 8.dp)
-                                                                                )
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    modifier = Modifier.fillMaxWidth(),
-                                                                    update = { view ->
-                                                                        (view as ComposeView).setContent {
-                                                                            ScoreChart(
-                                                                                players = record.allPlayers,
-                                                                                modifier = Modifier
-                                                                                    .height(120.dp)
-                                                                                    .fillMaxWidth()
-                                                                                    .padding(top = 8.dp)
-                                                                            )
-                                                                        }
-                                                                    }
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-
-                                                    // ==========================================================
-                                                    // 3. FOOTER: DATA/ORA E PULSANTI AZIONE TONALI (CONDIVIDI / ELIMINA)
-                                                    // ==========================================================
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(top = 2.dp),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        // BLOCCO SINISTRO: ICONA OROLOGIO + ORA E DATA
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            modifier = Modifier
-                                                                .weight(1f)
-                                                                .padding(end = 12.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Filled.Schedule,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                                                                modifier = Modifier.size(15.dp)
-                                                            )
-                                                            Spacer(modifier = Modifier.width(6.dp))
-                                                            AutoResizedText(
-                                                                text = stringResource(
-                                                                    R.string.label_data_ora_partita, // Stringa formattata per data e ora della partita
-                                                                    timeFormatter.format(
-                                                                        java.util.Date(
-                                                                            record.timestamp
-                                                                        )
-                                                                    ),
-                                                                    if (record.timestamp > 0L) formatDate(
-                                                                        record.timestamp
-                                                                    ) else ""
-                                                                ),
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier.weight(1f)
-                                                            )
-                                                        }
-
-                                                        // BLOCCO DESTRO: PULSANTI TONALI ARROTONDATI CONDIVIDI ED ELIMINA
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            // Pulsante tonale Condividi (preserva cattura Bitmap del grafico + testo report)
-                                                            Surface(
-                                                                onClick = {
-                                                                    haptic.performHapticFeedback(
-                                                                        HapticFeedbackType.LongPress
-                                                                    )
-
-                                                                    val playersData =
-                                                                        record.allPlayers.map {
-                                                                            Pair(
-                                                                                it.name,
-                                                                                it.score
-                                                                            )
-                                                                        }
-
-                                                                    val mappedCecchino =
-                                                                        record.getHistoricalCecchino()
-                                                                            ?.let {
-                                                                                Pair(
-                                                                                    it.first.name,
-                                                                                    it.second
-                                                                                )
-                                                                            }
-                                                                    val mappedInarrestabile =
-                                                                        record.getHistoricalInarrestabile()
-                                                                            ?.let {
-                                                                                Pair(
-                                                                                    it.first.name,
-                                                                                    it.second
-                                                                                )
-                                                                            }
-                                                                    val mappedGambero =
-                                                                        record.getHistoricalGambero()
-                                                                            ?.let {
-                                                                                Pair(
-                                                                                    it.first.name,
-                                                                                    it.second
-                                                                                )
-                                                                            }
-                                                                    val mappedFenice =
-                                                                        record.getHistoricalFenice()
-                                                                            ?.let {
-                                                                                Pair(
-                                                                                    it.first.name,
-                                                                                    it.second
-                                                                                )
-                                                                            }
-
-                                                                    val shareText = buildMatchShareText(
-                                                                        context = context,
-                                                                        title = record.title,
-                                                                        durationSeconds = record.durationSeconds,
-                                                                        timestamp = record.timestamp,
-                                                                        rankedPlayersData = playersData,
-                                                                        cecchinoData = mappedCecchino,
-                                                                        inarrestabileData = mappedInarrestabile,
-                                                                        gamberoData = mappedGambero,
-                                                                        feniceData = mappedFenice
-                                                                    )
-
-                                                                    coroutineScope.launch {
-                                                                        try {
-                                                                            val bitmap = chartViewByCard?.drawToBitmap()
-                                                                            if (bitmap != null) {
-                                                                                launchShareIntentWithImage(context, shareText, bitmap)
-                                                                            } else {
-                                                                                launchShareIntent(context, shareText)
-                                                                            }
-                                                                        } catch (e: Exception) {
-                                                                            launchShareIntent(context, shareText)
-                                                                        }
-                                                                    }
-                                                                },
-                                                                shape = RoundedCornerShape(12.dp),
-                                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
-                                                                border = BorderStroke(
-                                                                    width = 1.dp,
-                                                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                                                                ),
-                                                                modifier = Modifier.size(40.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Filled.Share,
-                                                                        contentDescription = null,
-                                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                                        modifier = Modifier.size(20.dp)
-                                                                    )
-                                                                }
-                                                            }
-
-                                                            // Pulsante tonale Elimina (preserva eliminazione ottimistica con Undo Snackbar)
-                                                            Surface(
-                                                                onClick = {
-                                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                    val removedIndex = viewModel.history.indexOf(record)
-                                                                    viewModel.deleteMatch(record)
-
-                                                                    coroutineScope.launch {
-                                                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                                                        val result = snackbarHostState.showSnackbar(
-                                                                            message = context.getString(R.string.msg_partita_eliminata),
-                                                                            actionLabel = context.getString(R.string.btn_annulla_undo),
-                                                                            duration = SnackbarDuration.Short
-                                                                        )
-                                                                        if (result == SnackbarResult.ActionPerformed) {
-                                                                            viewModel.restoreMatch(removedIndex, record)
-                                                                        }
-                                                                    }
-                                                                },
-                                                                shape = RoundedCornerShape(12.dp),
-                                                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
-                                                                border = BorderStroke(
-                                                                    width = 1.dp,
-                                                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
-                                                                ),
-                                                                modifier = Modifier.size(40.dp)
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Filled.Delete,
-                                                                        contentDescription = stringResource(R.string.desc_elimina_icon),
-                                                                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                                                                        modifier = Modifier.size(20.dp)
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                        onDeleteMatch = {
+                                            val removedIndex = viewModel.history.indexOf(record)
+                                            viewModel.deleteMatch(record)
+                                            removedIndex
+                                        },
+                                        onRestoreMatch = { index, restoredRecord ->
+                                            viewModel.restoreMatch(index, restoredRecord)
+                                        },
+                                        compact = false
+                                    )
                                 }
                             }
                         }
@@ -1522,7 +832,7 @@ fun HomeScreen(
                 }
             }
         }
-    }
+
         // ============================================================================
         // LAYER MODALE: OVERLAY DEL GRAFICO DETTAGLIATO (ESTRATTO)
         // ============================================================================
@@ -1545,7 +855,7 @@ fun HomeScreen(
             // --------------------------------------------------------------------
             // Combiniamo due trasformazioni distinte tramite l'operatore '+'.
             enter = fadeIn(
-                // Tween (Interpolazione Temporale): Definisce una durata fissa di 150ms.
+                // Tween (Interpolazione Temporale): Definisce una durata fissa di 200ms.
                 animationSpec = tween(200)
             ) + slideInVertically(
                 // OFFSET INIZIALE: Determina la coordinata Y di partenza.
@@ -1581,7 +891,7 @@ fun HomeScreen(
             )
         ) {
             lastMatch?.let { match ->
-                // Invochiamo il nostro nuovo file esterno, passandogli i dati e
+                // Invochiamo il nostro file esterno, passandogli i dati e
                 // dicendogli cosa fare quando l'utente preme il tasto "Chiudi".
                 MatchAnalysisOverlay(
                     match = match,
@@ -1595,4 +905,4 @@ fun HomeScreen(
             }
         }
     }
-
+}
