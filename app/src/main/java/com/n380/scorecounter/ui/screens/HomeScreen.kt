@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import com.n380.scorecounter.R
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -666,7 +667,7 @@ fun HomeScreen(
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Filled.Help,
+                                            imageVector = Icons.AutoMirrored.Filled.Help,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(menuItemIconSize)

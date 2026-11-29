@@ -20,7 +20,6 @@
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import android.content.res.Configuration
     import androidx.compose.ui.platform.LocalConfiguration
-    import androidx.compose.ui.platform.LocalContext
     import androidx.compose.ui.platform.LocalHapticFeedback
     import androidx.lifecycle.compose.LocalLifecycleOwner
     import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
@@ -96,7 +95,6 @@
         val snackbarHostState = remember { SnackbarHostState() }
 
         val haptic = LocalHapticFeedback.current
-        val context = LocalContext.current
         val coroutineScope = rememberCoroutineScope()
 
         // 🎲 STATO E LOGICA TURNO PRIMO GIOCATORE ("Roulette" casuale)
