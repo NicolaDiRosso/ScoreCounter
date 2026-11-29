@@ -1,5 +1,8 @@
 package com.n380.scorecounter.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,15 +16,18 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,12 +35,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * ====================================================================
@@ -622,6 +630,55 @@ fun EmptyTablePlaceholder(modifier: Modifier = Modifier) {
 
 /**
  * ====================================================================
+ * ANIMAZIONE FLUIDA RIORDINO CARD IN COLONNA (Material 3 Expressive)
+ * ====================================================================
+ * 🧠 CONCETTO DIDATTICO (onPlaced + Animatable Spring):
+ * In Portrait il "Tavolo partecipanti" è inserito in una `Column` scorrevole,
+ * dove non è possibile annidare una `LazyColumn`. Abbinando `key(player.name)`
+ * a questo modificatore, ogni card memorizza la propria coordinata verticale `Y`
+ * precedente (`onPlaced`) e, quando cambia ordine, anima fluidamente lo scarto
+ * tramite `graphicsLayer` con fisica `spring` e priorità visiva (`zIndex`).
+ */
+@Composable
+fun Modifier.animateColumnItemPlacement(
+    isPriorityMover: Boolean = false
+): Modifier {
+    val offsetY = remember { Animatable(0f) }
+    var lastY by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
+    val isMoving = abs(offsetY.value) > 0.5f
+
+    return this
+        .zIndex(if (isMoving && isPriorityMover) 1f else 0f)
+        .onPlaced { coordinates ->
+            val newY = coordinates.positionInParent().y
+            val previousY = lastY
+            lastY = newY
+            if (previousY != null && previousY != newY) {
+                val deltaY = previousY - newY
+                scope.launch {
+                    offsetY.snapTo(offsetY.value + deltaY)
+                    offsetY.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+            }
+        }
+        .graphicsLayer {
+            translationY = offsetY.value
+            val activeProgress = (abs(offsetY.value) / 120f).coerceIn(0f, 1f)
+            val scale = if (isPriorityMover) 1f + (0.015f * activeProgress) else 1f
+            scaleX = scale
+            scaleY = scale
+        }
+}
+
+/**
+ * ====================================================================
  * SINGOLA RIGA GIOCATORE AL TAVOLO CON LOGICA DI RIMOZIONE + UNDO
  * (Preserva al 100% l'estetica originale di PlayerAtTableCard)
  * ====================================================================
@@ -635,42 +692,52 @@ fun TablePlayerRowItem(
     viewModel: MatchViewModel,
     onEditPlayer: (Player) -> Unit,
     snackbarHostState: SnackbarHostState,
-    coroutineScope: CoroutineScope
+    coroutineScope: CoroutineScope,
+    modifier: Modifier = Modifier,
+    onPlayerMoved: ((String) -> Unit)? = null
 ) {
     val msgRimozione = stringResource(R.string.msg_giocatore_rimosso, player.name)
     val btnAnnullaUndo = stringResource(R.string.btn_annulla_undo)
 
-    PlayerAtTableCard(
-        player = player,
-        isFirst = index == 0,
-        isLast = index == totalCount - 1,
-        onMoveUp = { viewModel.movePlayer(index, index - 1) },
-        onMoveDown = { viewModel.movePlayer(index, index + 1) },
-        onEdit = { onEditPlayer(player) },
-        onRemove = {
-            // Guard Statement: blocca l'esecuzione se l'app sta già navigando
-            if (!isNavigating) {
-                val removedIndex = index
-                val removedPlayer = player
-                viewModel.removePlayer(player)
+    Box(modifier = modifier) {
+        PlayerAtTableCard(
+            player = player,
+            isFirst = index == 0,
+            isLast = index == totalCount - 1,
+            onMoveUp = {
+                onPlayerMoved?.invoke(player.name)
+                viewModel.movePlayer(index, index - 1)
+            },
+            onMoveDown = {
+                onPlayerMoved?.invoke(player.name)
+                viewModel.movePlayer(index, index + 1)
+            },
+            onEdit = { onEditPlayer(player) },
+            onRemove = {
+                // Guard Statement: blocca l'esecuzione se l'app sta già navigando
+                if (!isNavigating) {
+                    val removedIndex = index
+                    val removedPlayer = player
+                    viewModel.removePlayer(player)
 
-                coroutineScope.launch {
-                    launch {
-                        delay(3000L)
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                    }
-                    val result = snackbarHostState.showSnackbar(
-                        message = msgRimozione,
-                        actionLabel = btnAnnullaUndo,
-                        duration = SnackbarDuration.Indefinite
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.restorePlayer(removedIndex, removedPlayer)
+                    coroutineScope.launch {
+                        launch {
+                            delay(3000L)
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                        }
+                        val result = snackbarHostState.showSnackbar(
+                            message = msgRimozione,
+                            actionLabel = btnAnnullaUndo,
+                            duration = SnackbarDuration.Indefinite
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.restorePlayer(removedIndex, removedPlayer)
+                        }
                     }
                 }
             }
-        }
-    )
+        )
+    }
 }
 
 /**

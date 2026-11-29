@@ -2,6 +2,9 @@ package com.n380.scorecounter.ui.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,6 +46,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.FavoritePlayer
 import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -399,7 +404,8 @@ fun ManageFavoritesDialog(
 }
 
 /**
- * Contenitore interno della lista dei giocatori preferiti con Empty State e card invariate.
+ * Contenitore interno della lista dei giocatori preferiti con Empty State,
+ * card invariate e animazione fluida Material 3 Expressive al riordino/rimozione.
  */
 @Composable
 private fun FavoritesListContainer(
@@ -411,6 +417,10 @@ private fun FavoritesListContainer(
 ) {
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    // Traccia l'ultimo preferito spostato per dargli priorità visiva (zIndex) durante lo scambio
+    var lastMovedFavName by remember { mutableStateOf<String?>(null) }
 
     Card(
         modifier = modifier,
@@ -446,15 +456,26 @@ private fun FavoritesListContainer(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(if (isCompact) 10.dp else 12.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp)
             ) {
-                itemsIndexed(viewModel.favoritePlayers) { index, favPlayer ->
+                // 🧠 CONCETTO DIDATTICO (key + Modifier.animateItem + Anchor Lock):
+                // Passando una `key` univoca basata sul nome del preferito, Compose associa
+                // ogni nodo UI all'entità specifica anziché all'indice posizionale. Quando
+                // l'utente preme Su/Giù, `animateItem` interpola fluidamente lo scambio
+                // tramite fisica `spring`, mentre `scrollToItem(anchorIndex, anchorOffset)`
+                // impedisce alla LazyColumn di seguire la vecchia prima card fuori schermo.
+                itemsIndexed(
+                    items = viewModel.favoritePlayers,
+                    key = { _, favPlayer -> favPlayer.name }
+                ) { index, favPlayer ->
                     val msgFavRimosso = stringResource(R.string.msg_rapido_rimosso, favPlayer.name)
                     val btnAnnullaFav = stringResource(R.string.btn_annulla_undo)
                     val playerColor = favPlayer.color?.let { Color(it) }
+                    val isPriorityMover = lastMovedFavName == favPlayer.name
 
                     // 🧠 FIX GRAFICO COMPOSITEOVER (Niente rettangoli scuri interni):
                     // Fondiamo matematicamente la tinta colorata al 24% sopra la superficie opaca
@@ -468,7 +489,18 @@ private fun FavoritesListContainer(
                     val cardCorner = if (isCompact) 14.dp else 16.dp
 
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // La card appena spostata mantiene zIndex superiore così scivola sopra l'altra
+                            .zIndex(if (isPriorityMover) 1f else 0f)
+                            .animateItem(
+                                fadeInSpec = tween(durationMillis = 220),
+                                fadeOutSpec = tween(durationMillis = 180),
+                                placementSpec = spring(
+                                    dampingRatio = 0.82f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            ),
                         colors = CardDefaults.cardColors(containerColor = cardContainerColor),
                         shape = RoundedCornerShape(cardCorner),
                         elevation = CardDefaults.cardElevation(
@@ -519,7 +551,16 @@ private fun FavoritesListContainer(
                                     Surface(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.moveFavorite(index, index - 1)
+                                            val anchorIndex = listState.firstVisibleItemIndex
+                                            val anchorOffset = listState.firstVisibleItemScrollOffset
+                                            val targetIndex = index - 1
+                                            lastMovedFavName = favPlayer.name
+                                            viewModel.moveFavorite(index, targetIndex)
+                                            if (index == anchorIndex || targetIndex == anchorIndex) {
+                                                coroutineScope.launch {
+                                                    listState.scrollToItem(anchorIndex, anchorOffset)
+                                                }
+                                            }
                                         },
                                         enabled = index > 0,
                                         shape = RoundedCornerShape(8.dp),
@@ -544,7 +585,16 @@ private fun FavoritesListContainer(
                                     Surface(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.moveFavorite(index, index + 1)
+                                            val anchorIndex = listState.firstVisibleItemIndex
+                                            val anchorOffset = listState.firstVisibleItemScrollOffset
+                                            val targetIndex = index + 1
+                                            lastMovedFavName = favPlayer.name
+                                            viewModel.moveFavorite(index, targetIndex)
+                                            if (index == anchorIndex || targetIndex == anchorIndex) {
+                                                coroutineScope.launch {
+                                                    listState.scrollToItem(anchorIndex, anchorOffset)
+                                                }
+                                            }
                                         },
                                         enabled = index < viewModel.favoritePlayers.size - 1,
                                         shape = RoundedCornerShape(8.dp),
@@ -632,7 +682,12 @@ private fun FavoritesListContainer(
                                                     duration = SnackbarDuration.Short
                                                 )
                                                 if (result == SnackbarResult.ActionPerformed) {
+                                                    val anchorIndex = listState.firstVisibleItemIndex
+                                                    val anchorOffset = listState.firstVisibleItemScrollOffset
                                                     viewModel.restoreFavorite(removedIndex, removedFav)
+                                                    if (removedIndex == anchorIndex) {
+                                                        listState.scrollToItem(anchorIndex, anchorOffset)
+                                                    }
                                                 }
                                             }
                                         }

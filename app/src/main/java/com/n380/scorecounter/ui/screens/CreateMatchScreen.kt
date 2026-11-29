@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  * ====================================================================
  * Definizione dei parametri iniziali (titolo, obiettivo, criterio vittoria) e gestione dei partecipanti.
  * 🧠 COERENZA ARCHITETTURALE CON IL RESTO DELL'APP:
- * - Preserva il grande contenitore esterno ("tavolo contenitivo" in `surfaceVariant` semitrasparente
+ * - Preserva il grande contenitore esterno ("tavolo contenitivo" in `surfaceVariant`
  *   con angoli a `24.dp`) che raccoglie i 3 macro-blocchi, mantenendo l'identità visiva delle altre
  *   schermate di ScoreCounter ma con padding ottimizzato (`10.dp`) per non comprimere i contenuti.
  * - Layout adattivo Tablet Portrait (`screenWidthDp >= 600`): affianca in una griglia 2 colonne
@@ -58,6 +58,9 @@ fun CreateMatchScreen(
 
     // Memorizzazione temporanea del giocatore selezionato per la modifica tramite l'icona matita
     var playerToEdit by remember { mutableStateOf<Player?>(null) }
+
+    // Traccia l'ultimo giocatore spostato per dargli priorità visiva (zIndex) durante lo scambio
+    var lastMovedPlayerName by remember { mutableStateOf<String?>(null) }
 
     // STATI PER LA GESTIONE DEI GIOCATORI RAPIDI (PREFERITI)
     var showFavoritesDialog by remember { mutableStateOf(false) }
@@ -338,7 +341,7 @@ fun CreateMatchScreen(
                                 }
                             }
 
-                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con card originali)
+                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con card originali e riordino fluido)
                             MatchSectionCard(
                                 title = stringResource(R.string.titolo_tavolo_partecipanti),
                                 icon = Icons.Filled.Groups,
@@ -355,18 +358,27 @@ fun CreateMatchScreen(
                                     )
                                 } else {
                                     viewModel.players.forEachIndexed { index, player ->
-                                        TablePlayerRowItem(
-                                            player = player,
-                                            index = index,
-                                            totalCount = viewModel.players.size,
-                                            isNavigating = isNavigating,
-                                            viewModel = viewModel,
-                                            onEditPlayer = { playerToEdit = it },
-                                            snackbarHostState = snackbarHostState,
-                                            coroutineScope = coroutineScope
-                                        )
-                                        if (index != viewModel.players.size - 1) {
-                                            Spacer(modifier = Modifier.height(6.dp))
+                                        key(player.name) {
+                                            TablePlayerRowItem(
+                                                player = player,
+                                                index = index,
+                                                totalCount = viewModel.players.size,
+                                                isNavigating = isNavigating,
+                                                viewModel = viewModel,
+                                                onEditPlayer = { playerToEdit = it },
+                                                snackbarHostState = snackbarHostState,
+                                                coroutineScope = coroutineScope,
+                                                onPlayerMoved = { movedName ->
+                                                    lastMovedPlayerName = movedName
+                                                },
+                                                modifier = Modifier
+                                                    .padding(
+                                                        bottom = if (index != viewModel.players.size - 1) 6.dp else 0.dp
+                                                    )
+                                                    .animateColumnItemPlacement(
+                                                        isPriorityMover = lastMovedPlayerName == player.name
+                                                    )
+                                            )
                                         }
                                     }
                                 }

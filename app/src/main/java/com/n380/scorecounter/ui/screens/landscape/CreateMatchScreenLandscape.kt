@@ -1,10 +1,13 @@
 package com.n380.scorecounter.ui.screens.landscape
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +45,7 @@ import kotlinx.coroutines.launch
  * 1. INTESTAZIONE SUPERIORE UNIFICATA E CONTENITORE ESTERNO COERENTE:
  *    La barra "Nuova sfida + Info" resta in cima all'intero schermo così che entrambi i
  *    pannelli partano alla stessa quota verticale. A sinistra il contenitore esterno
- *    (`surfaceVariant` semitrasparente con angoli `24.dp`) raccoglie "Regole del gioco"
+ *    (`surfaceVariant` con angoli `24.dp`) raccoglie "Regole del gioco"
  *    e "Gestione partecipanti" mantenendo la stessa gerarchia visiva del Portrait.
  *
  * 2. WINDOW INSETS & HARDWARE CUTOUT (displayCutoutPadding):
@@ -287,6 +290,7 @@ fun CreateMatchScreenLandscape(
                 ),
                 shape = RoundedCornerShape(24.dp)
             ) {
+                val tableListState = rememberLazyListState()
                 MatchSectionCard(
                     title = stringResource(R.string.titolo_tavolo_partecipanti),
                     icon = Icons.Filled.Groups,
@@ -306,6 +310,7 @@ fun CreateMatchScreenLandscape(
                         )
                     } else {
                         LazyColumn(
+                            state = tableListState,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
@@ -323,7 +328,24 @@ fun CreateMatchScreenLandscape(
                                     viewModel = viewModel,
                                     onEditPlayer = onPlayerToEditChange,
                                     snackbarHostState = snackbarHostState,
-                                    coroutineScope = coroutineScope
+                                    coroutineScope = coroutineScope,
+                                    onPlayerMoved = {
+                                        val anchorIndex = tableListState.firstVisibleItemIndex
+                                        val anchorOffset = tableListState.firstVisibleItemScrollOffset
+                                        if (index == anchorIndex || (index - 1) == anchorIndex || (index + 1) == anchorIndex) {
+                                            coroutineScope.launch {
+                                                tableListState.scrollToItem(anchorIndex, anchorOffset)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = tween(durationMillis = 220),
+                                        fadeOutSpec = tween(durationMillis = 180),
+                                        placementSpec = spring(
+                                            dampingRatio = 0.82f,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
                                 )
                             }
                         }
