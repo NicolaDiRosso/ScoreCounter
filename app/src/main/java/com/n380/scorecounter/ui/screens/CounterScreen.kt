@@ -8,8 +8,6 @@
     import androidx.compose.foundation.lazy.LazyColumn
     import androidx.compose.foundation.lazy.items
     import androidx.compose.foundation.shape.RoundedCornerShape
-    import androidx.compose.foundation.text.KeyboardActions
-    import androidx.compose.foundation.text.KeyboardOptions
     import androidx.compose.material.icons.Icons
     import androidx.compose.material.icons.automirrored.filled.ExitToApp
     import androidx.compose.material.icons.filled.*
@@ -18,8 +16,6 @@
     import androidx.compose.runtime.saveable.rememberSaveable
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
-    import androidx.compose.ui.focus.FocusRequester
-    import androidx.compose.ui.focus.focusRequester
     import androidx.compose.ui.graphics.Color
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import android.content.res.Configuration
@@ -29,18 +25,13 @@
     import androidx.lifecycle.compose.LocalLifecycleOwner
     import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
     import androidx.compose.ui.text.font.FontWeight
-    import androidx.compose.ui.text.input.KeyboardType
     import androidx.compose.ui.unit.dp
     //Importiamo la classe Lifecycle per gestire il ciclo di vita della schermata.
     import androidx.lifecycle.Lifecycle
     import androidx.lifecycle.LifecycleEventObserver
-    import androidx.compose.ui.text.TextRange
-    import androidx.compose.ui.text.input.ImeAction
-    import androidx.compose.ui.text.input.TextFieldValue
     import androidx.compose.ui.text.style.TextAlign
     import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
     import com.n380.scorecounter.model.Player
-    import com.n380.scorecounter.ui.components.ClearInputButton
     import com.n380.scorecounter.ui.components.PlayerScoreCard
     import com.n380.scorecounter.ui.components.FeatureInfoDialog
     import com.n380.scorecounter.ui.components.ScoreHistoryDialog

@@ -63,7 +63,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -130,9 +129,11 @@ fun ScoreHistoryDialogLandscape(
     onDismissRequest: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val dialogSnackbarHostState = remember { SnackbarHostState() }
+
+    val msgMossaAnnullata = stringResource(R.string.msg_mossa_annullata)
+    val btnAnnullaUndo = stringResource(R.string.btn_annulla_undo)
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -205,8 +206,8 @@ fun ScoreHistoryDialogLandscape(
                                         coroutineScope.launch {
                                             dialogSnackbarHostState.currentSnackbarData?.dismiss()
                                             val result = dialogSnackbarHostState.showSnackbar(
-                                                message = context.getString(R.string.msg_mossa_annullata),
-                                                actionLabel = context.getString(R.string.btn_annulla_undo),
+                                                message = msgMossaAnnullata,
+                                                actionLabel = btnAnnullaUndo,
                                                 duration = SnackbarDuration.Short
                                             )
                                             if (result == SnackbarResult.ActionPerformed) {
@@ -299,9 +300,10 @@ fun ScoreHistoryDialogPortrait(
     onDismissRequest: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val dialogSnackbarHostState = remember { SnackbarHostState() }
+    val msgMossaAnnullata = stringResource(R.string.msg_mossa_annullata)
+    val btnAnnullaUndo = stringResource(R.string.btn_annulla_undo)
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -442,8 +444,8 @@ fun ScoreHistoryDialogPortrait(
                                     coroutineScope.launch {
                                         dialogSnackbarHostState.currentSnackbarData?.dismiss()
                                         val result = dialogSnackbarHostState.showSnackbar(
-                                            message = context.getString(R.string.msg_mossa_annullata),
-                                            actionLabel = context.getString(R.string.btn_annulla_undo),
+                                            message = msgMossaAnnullata,
+                                            actionLabel = btnAnnullaUndo,
                                             duration = SnackbarDuration.Short
                                         )
                                         if (result == SnackbarResult.ActionPerformed) {
@@ -620,8 +622,8 @@ private fun ScoreHistoryChartBox(
 @Composable
 private fun ScoreActionItemRow(
     action: ScoreAction,
-    compact: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val playerColor = Color(action.playerColor)
     val cornerRadius = if (compact) 12.dp else 14.dp
