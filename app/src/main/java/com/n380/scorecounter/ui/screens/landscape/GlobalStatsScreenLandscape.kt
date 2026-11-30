@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -255,40 +256,45 @@ fun GlobalStatsScreenLandscape(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                            // ------------------------------------------------------------
-                            // CARD 1: CAMPIONE ASSOLUTO (Sfondo Primario + Animazione Shimmer)
-                            // ------------------------------------------------------------
-                    val infiniteTransition = rememberInfiniteTransition(label = "shimmer_campione_land")
-                    val translateAnim by infiniteTransition.animateFloat(
-                        initialValue = -500f,
-                        targetValue = 2000f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 4500, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart
-                        ),
-                        label = "shimmer_translation_campione_land"
-                    )
-                    val shimmerColor = MaterialTheme.colorScheme.primary
-                    val shimmerBrush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            shimmerColor.copy(alpha = 0.3f),
-                            Color.Transparent
-                        ),
-                        start = Offset(translateAnim, translateAnim),
-                        end = Offset(translateAnim + 400f, translateAnim + 400f)
-                    )
+                        // ------------------------------------------------------------
+                        // CARD 1: CAMPIONE ASSOLUTO (Sfondo Primario + Animazione Shimmer)
+                        // ------------------------------------------------------------
+                        val infiniteTransition = rememberInfiniteTransition(label = "shimmer_campione_land")
+                        val translateAnim by infiniteTransition.animateFloat(
+                            initialValue = -500f,
+                            targetValue = 2000f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 4500, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart
+                            ),
+                            label = "shimmer_translation_campione_land"
+                        )
+                        val shimmerColor = MaterialTheme.colorScheme.primary
+                        val shimmerBrush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                shimmerColor.copy(alpha = 0.3f),
+                                Color.Transparent
+                            ),
+                            start = Offset(translateAnim, translateAnim),
+                            end = Offset(translateAnim + 400f, translateAnim + 400f)
+                        )
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(brush = shimmerBrush)
-                            },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
+                        // Forma condivisa per ritagliare sia la Card sia il riflesso shimmer
+                        val championCardShape = RoundedCornerShape(20.dp)
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // .clip() va PRIMA di .drawWithContent per tagliare gli spigoli della luce
+                                .clip(championCardShape)
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(brush = shimmerBrush)
+                                },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            shape = championCardShape
+                        ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

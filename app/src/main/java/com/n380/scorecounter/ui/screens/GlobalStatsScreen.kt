@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess // Icona freccia su
 import androidx.compose.material.icons.filled.ExpandMore // Icona freccia giù
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent // Per disegnare la luce
 import androidx.compose.ui.geometry.Offset // Per le coordinate del raggio luminoso
 import androidx.compose.ui.graphics.Brush // Per creare la sfumatura di luce
@@ -549,23 +550,29 @@ fun GlobalStatsScreen(
                                         .padding(16.dp), // Padding interno del tavolo
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                            // ==============================================================
-                            // --- PRIMA CARD: IL CAMPIONE ASSOLUTO (Ora "Inglobata"!) ---
-                            // ==============================================================
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    // EFFETTO LUCE: drawWithContent ci permette di disegnare
-                                    // il fascio luminoso SOPRA il contenuto normale della Card.
-                                    .drawWithContent {
-                                        drawContent() // 1. Disegna normalmente
-                                        drawRect(brush = shimmerBrush) // 2. Ci passa sopra la luce
-                                    },
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                shape = RoundedCornerShape(24.dp)
-                            ) {
+                                    // ==============================================================
+                                    // --- PRIMA CARD: IL CAMPIONE ASSOLUTO (Ora "Inglobata"!) ---
+                                    // ==============================================================
+                                    // Definiamo la forma una sola volta per sincronizzare ritaglio (.clip) e Card
+                                    val championCardShape = RoundedCornerShape(24.dp)
+
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            // 🧠 FIX GLITCH ANGOLI (Ordine dei Modifier in Compose):
+                                            // .clip() DEVE stare prima di .drawWithContent! In questo modo anche il
+                                            // rettangolo luminoso disegnato da drawRect(brush = shimmerBrush) viene
+                                            // tagliato seguendo esattamente gli angoli arrotondati della Card.
+                                            .clip(championCardShape)
+                                            .drawWithContent {
+                                                drawContent() // 1. Disegna normalmente
+                                                drawRect(brush = shimmerBrush) // 2. Ci passa sopra la luce (ora ritagliata!)
+                                            },
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                                        ),
+                                        shape = championCardShape
+                                    ) {
                                 // TEORIA COMPOSE (Il Layout Box):
                                 // Il Box funziona a STRATI (Z-Index): il primo elemento scritto sta sul fondo,
                                 // i successivi gli vengono stampati sopra. Ottimo per sfondi e filigrane!
