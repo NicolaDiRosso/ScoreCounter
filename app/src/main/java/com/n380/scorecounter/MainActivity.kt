@@ -28,14 +28,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.n380.scorecounter.ui.components.AppBackground
-import com.n380.scorecounter.ui.screens.BackgroundSettingsScreen
-import com.n380.scorecounter.ui.screens.CounterScreen
-import com.n380.scorecounter.ui.screens.CreateMatchScreen
-import com.n380.scorecounter.ui.screens.GlobalStatsScreen
-import com.n380.scorecounter.ui.screens.HomeScreen
-import com.n380.scorecounter.ui.screens.ResultsScreen
-import com.n380.scorecounter.ui.screens.SettingsScreen
+import com.n380.scorecounter.ui.common.AppBackground
+import com.n380.scorecounter.ui.settings.BackgroundSettingsScreen
+import com.n380.scorecounter.ui.counter.CounterScreen
+import com.n380.scorecounter.ui.creatematch.CreateMatchScreen
+import com.n380.scorecounter.ui.stats.GlobalStatsScreen
+import com.n380.scorecounter.ui.home.HomeScreen
+import com.n380.scorecounter.ui.results.ResultsScreen
+import com.n380.scorecounter.ui.settings.SettingsScreen
 import com.n380.scorecounter.ui.theme.ScoreCounterTheme
 import com.n380.scorecounter.viewmodel.MatchViewModel
 

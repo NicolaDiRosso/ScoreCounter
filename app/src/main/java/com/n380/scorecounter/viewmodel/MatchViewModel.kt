@@ -27,7 +27,7 @@ import com.n380.scorecounter.model.PlayerRecord
 import com.n380.scorecounter.model.ScoreAction
 import com.n380.scorecounter.model.ScoreActionRecord
 import com.n380.scorecounter.model.ScoreCounterBackup
-import com.n380.scorecounter.ui.components.BackgroundStyle
+import com.n380.scorecounter.ui.common.BackgroundStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
