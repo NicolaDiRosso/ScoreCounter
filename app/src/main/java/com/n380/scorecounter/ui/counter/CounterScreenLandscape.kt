@@ -68,6 +68,8 @@ fun CounterScreenLandscape(
     onDiceRollCountChange: (Int) -> Unit,
     playerForManualEdit: Player?,
     onPlayerForManualEditChange: (Player?) -> Unit,
+    // Callback sincrona ereditata da CounterScreen: legge i MutableState dal vivo per bloccare click simultanei
+    isAnyDialogOpen: () -> Boolean = { false },
     haptic: HapticFeedback,
     snackbarHostState: SnackbarHostState,
     highlightedPlayerIndex: Int? = null,
@@ -154,6 +156,7 @@ fun CounterScreenLandscape(
                             // TASTO INFO (Larghezza dimezzata con weight(1f))
                             FilledTonalButton(
                                 onClick = {
+                                    if (isAnyDialogOpen()) return@FilledTonalButton
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onShowInfoDialogChange(true)
                                 },
@@ -180,7 +183,7 @@ fun CounterScreenLandscape(
                             val isHistoryEnabled = viewModel.scoreActions.isNotEmpty()
                             FilledIconButton(
                                 onClick = {
-                                    if (isHistoryEnabled) {
+                                    if (isHistoryEnabled && !isAnyDialogOpen()) {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onShowScoreHistoryDialogChange(true)
                                     }
@@ -240,8 +243,10 @@ fun CounterScreenLandscape(
                         }
 
                         // TASTO TIMER
+                        // Verifica isAnyDialogOpen() prima di procedere: se l'utente ha toccato Dado 1ms prima, si ferma subito
                         FilledTonalButton(
                             onClick = {
+                                if (isAnyDialogOpen()) return@FilledTonalButton
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onShowTimerDialogChange(true)
                             },
@@ -270,8 +275,10 @@ fun CounterScreenLandscape(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             // TASTO DADO
+                            // Verifica isAnyDialogOpen() prima di procedere: se l'utente ha toccato Timer 1ms prima, si ferma subito
                             FilledTonalButton(
                                 onClick = {
+                                    if (isAnyDialogOpen()) return@FilledTonalButton
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onDiceResultChange((1..viewModel.diceSides).random())
                                     onDiceRollCountChange(diceRollCount + 1)
@@ -299,6 +306,7 @@ fun CounterScreenLandscape(
                             // TASTO TURNO: Per la scelta casuale del primo giocatore che inizia la partita
                             FilledTonalButton(
                                 onClick = {
+                                    if (isAnyDialogOpen()) return@FilledTonalButton
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onStartRaffle()
                                 },
@@ -336,7 +344,7 @@ fun CounterScreenLandscape(
                 // TASTO AZZERA
                 OutlinedButton(
                     onClick = {
-                        if (viewModel.isNavigationLocked || showEndMatchDialog) return@OutlinedButton
+                        if (viewModel.isNavigationLocked || isAnyDialogOpen()) return@OutlinedButton
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onDiceRollCountChange(diceRollCount + 1)
                         if (viewModel.confirmQuickActions) {
@@ -365,7 +373,7 @@ fun CounterScreenLandscape(
                 Button(
                     enabled = viewModel.canEndMatch,
                     onClick = {
-                        if (viewModel.isNavigationLocked || showResetDialog) return@Button
+                        if (viewModel.isNavigationLocked || isAnyDialogOpen()) return@Button
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (viewModel.confirmQuickActions) {
                             viewModel.pauseTimer()
@@ -522,7 +530,9 @@ fun CounterScreenLandscape(
                                                 viewModel.updatePlayerScore(player, amount)
                                             },
                                             onScoreClick = {
-                                                onPlayerForManualEditChange(player)
+                                                if (!isAnyDialogOpen()) {
+                                                    onPlayerForManualEditChange(player)
+                                                }
                                             },
                                             onCardClick = { onClearRaffle() }
                                         )
@@ -572,7 +582,9 @@ fun CounterScreenLandscape(
                                     viewModel.updatePlayerScore(player, amount)
                                 },
                                 onScoreClick = {
-                                    onPlayerForManualEditChange(player)
+                                    if (!isAnyDialogOpen()) {
+                                        onPlayerForManualEditChange(player)
+                                    }
                                 },
                                 onCardClick = { onClearRaffle() }
                             )

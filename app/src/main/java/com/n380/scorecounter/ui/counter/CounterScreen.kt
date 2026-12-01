@@ -1,290 +1,334 @@
 package com.n380.scorecounter.ui.counter
 
-    import com.n380.scorecounter.ui.common.AutoResizedText
-    import androidx.activity.compose.BackHandler
-    import androidx.compose.foundation.BorderStroke
-    import androidx.compose.foundation.layout.*
-    import androidx.compose.foundation.layout.Arrangement
-    import androidx.compose.foundation.lazy.LazyColumn
-    import androidx.compose.foundation.lazy.items
-    import androidx.compose.foundation.shape.RoundedCornerShape
-    import androidx.compose.material.icons.Icons
-    import androidx.compose.material.icons.automirrored.filled.ExitToApp
-    import androidx.compose.material.icons.filled.*
-    import androidx.compose.material3.*
-    import androidx.compose.runtime.*
-    import androidx.compose.runtime.saveable.rememberSaveable
-    import androidx.compose.ui.Alignment
-    import androidx.compose.ui.Modifier
-    import androidx.compose.ui.graphics.Color
-    import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-    import android.content.res.Configuration
-    import androidx.compose.ui.platform.LocalConfiguration
-    import androidx.compose.ui.platform.LocalHapticFeedback
-    import androidx.lifecycle.compose.LocalLifecycleOwner
-    import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
-    import androidx.compose.ui.text.font.FontWeight
-    import androidx.compose.ui.unit.dp
-    //Importiamo la classe Lifecycle per gestire il ciclo di vita della schermata.
-    import androidx.lifecycle.Lifecycle
-    import androidx.lifecycle.LifecycleEventObserver
-    import androidx.compose.ui.text.style.TextAlign
-    import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
-    import com.n380.scorecounter.model.Player
-    import com.n380.scorecounter.ui.home.FeatureInfoDialog
-    import com.n380.scorecounter.ui.common.formatTime
-    import com.n380.scorecounter.viewmodel.MatchViewModel
-    import kotlinx.coroutines.delay
-    import kotlinx.coroutines.launch
-    import kotlin.random.Random
+import com.n380.scorecounter.ui.common.AutoResizedText
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+// Importiamo la classe Lifecycle per gestire il ciclo di vita della schermata.
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.text.style.TextAlign
+import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
+import com.n380.scorecounter.model.Player
+import com.n380.scorecounter.ui.home.FeatureInfoDialog
+import com.n380.scorecounter.ui.common.formatTime
+import com.n380.scorecounter.viewmodel.MatchViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 // ====================================================================
+// SCHERMATA DEL CONTATORE: Gestione dei punteggi in tempo reale durante la partita.
+// ====================================================================
+
+@Composable
+fun CounterScreen(
+    viewModel: MatchViewModel,
+    onNavigateToResults: () -> Unit,
+    // Aggiungiamo un parametro per gestire l'uscita d'emergenza verso la Home
+    onNavigateHome: () -> Unit
+) {
+    // Stato per decidere se mostrare il popup di conferma azzeramento
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    // ---> Stato per decidere se mostrare il popup di Fine Partita
+    var showEndMatchDialog by remember { mutableStateOf(false) }
+
+    // Variabile che indica se mostrare l'avviso di uscita "Salva-Vita" (se si preme Indietro per sbaglio)
+    var showExitWarning by remember { mutableStateOf(false) }
+
+    // Variabile per ricordare il tempo impostato manualemnte nel timer:
+    var savedTimerMemory by rememberSaveable { mutableStateOf("") }
+
+    // ---> STATI PER IL DADO VIRTUALE <---
+    var showDiceDialog by rememberSaveable { mutableStateOf(false) }
+
+    // ---> STATI PER IL PULSANTE TIMER VIRTUALE <---
+    var showTimerDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Stato per mostrare il popup delle impostazioni del dado
+    var showDiceSettingsDialog by rememberSaveable { mutableStateOf(false) }
+
+    var diceResult by rememberSaveable { mutableIntStateOf(1) }
+    // Contatore univoco per forzare l'aggiornamento dell'interfaccia ad ogni click
+    var diceRollCount by rememberSaveable { mutableIntStateOf(0) }
+
+    // --->Ricorda QUALE giocatore stiamo modificando manualmente con la tastiera <---
+    // Se è "null", il popup per l'inserimento manuale è nascosto.
+    var playerForManualEdit by remember { mutableStateOf<Player?>(null) }
+
+    // STATO TUTORIAL: Controlla l'apertura del popup centrale con le regole nascoste (Manuale)
+    var showInfoDialog by remember { mutableStateOf(false) }
+
+    // Stato per la gestione della visibilità del dialogo della cronologia punteggi
+    var showScoreHistoryDialog by rememberSaveable { mutableStateOf(false) }
+
     // ====================================================================
-    // SCHERMATA DEL CONTATORE: Gestione dei punteggi in tempo reale durante la partita.
+    // PROTEZIONE ANTI-SOVRAPPOSIZIONE DIALOGHI (Click & Multi-Touch Simultanei)
     // ====================================================================
+    // Controlla in tempo reale (leggendo direttamente i MutableState di Compose) se almeno
+    // un dialogo modale è già aperto. Quando l'utente preme due pulsanti nello stesso istante
+    // (es. Timer e Dado con due dita), Compose esegue i due onClick in sequenza nello stesso frame
+    // prima della ricomposizione: il primo click aggiorna subito il MutableState e questa funzione
+    // blocca immediatamente il secondo click, impedendo l'apertura sovrapposta di due schede.
+    val isAnyDialogOpen: () -> Boolean = {
+        showResetDialog ||
+                showEndMatchDialog ||
+                showExitWarning ||
+                showDiceDialog ||
+                showDiceSettingsDialog ||
+                showTimerDialog ||
+                showInfoDialog ||
+                showScoreHistoryDialog ||
+                playerForManualEdit != null
+    }
 
-    @Composable
-    fun CounterScreen(
-        viewModel: MatchViewModel,
-        onNavigateToResults: () -> Unit,
-        // Aggiungiamo un parametro per gestire l'uscita d'emergenza verso la Home
-        onNavigateHome: () -> Unit
-    ) {
-        // Stato per decidere se mostrare il popup di conferma azzeramento
-        var showResetDialog by remember { mutableStateOf(false) }
-
-        // ---> Stato per decidere se mostrare il popup di Fine Partita
-        var showEndMatchDialog by remember { mutableStateOf(false) }
-
-        // Variabile che indica se mostrare l'avviso di uscita "Salva-Vita" (se si preme Indietro per sbaglio)
-        var showExitWarning by remember { mutableStateOf(false) }
-
-        // Variabile per ricordare il tempo impostato manualemnte nel timer:
-        var savedTimerMemory by rememberSaveable { mutableStateOf("") }
-
-        // ---> STATI PER IL DADO VIRTUALE <---
-        var showDiceDialog by rememberSaveable { mutableStateOf(false) }
-
-        // ---> STATI PER IL PULSANTE TIMER VIRTUALE <---
-        var showTimerDialog by rememberSaveable { mutableStateOf(false) }
-
-        // Stato per mostrare il popup delle impostazioni del dado
-        var showDiceSettingsDialog by rememberSaveable { mutableStateOf(false) }
-
-        var diceResult by rememberSaveable { mutableIntStateOf(1) }
-        // Contatore univoco per forzare l'aggiornamento dell'interfaccia ad ogni click
-        var diceRollCount by rememberSaveable { mutableIntStateOf(0) }
-
-        // --->Ricorda QUALE giocatore stiamo modificando manualmente con la tastiera <---
-        // Se è "null", il popup per l'inserimento manuale è nascosto.
-        var playerForManualEdit by remember { mutableStateOf<Player?>(null) }
-
-
-
-
-        // STATO TUTORIAL: Controlla l'apertura del popup centrale con le regole nascoste (Manuale)
-        var showInfoDialog by remember { mutableStateOf(false) }
-
-        // Stato per la gestione della visibilità del dialogo della cronologia punteggi
-        var showScoreHistoryDialog by rememberSaveable { mutableStateOf(false) }
-
-        // SISTEMA SNACKBAR (Tasto Annulla Azzeramento)
-        val snackbarHostState = remember { SnackbarHostState() }
-
-        val haptic = LocalHapticFeedback.current
-        val coroutineScope = rememberCoroutineScope()
-
-        // 🎲 STATO E LOGICA TURNO PRIMO GIOCATORE ("Roulette" casuale)
-        // Memorizza l'indice del giocatore attualmente illuminato durante i salti della roulette
-        var highlightedPlayerIndex by remember { mutableStateOf<Int?>(null) }
-        // Memorizza l'indice del giocatore estratto vincitore per mostrare il badge "Inizia!"
-        var selectedFirstPlayerIndex by remember { mutableStateOf<Int?>(null) }
-        // Flag booleano di protezione che disabilita il pulsante "Turno" durante l'animazione per evitare click sovrapposti
-        var isRaffleAnimating by remember { mutableStateOf(false) }
-
-        // 🧠 FUNZIONE AZIONE TURNO (Estrazione casuale con animazione a rallentamento progressivo):
-        val startRaffle: () -> Unit = {
-            val playerCount = viewModel.players.size
-            if (playerCount >= 2 && !isRaffleAnimating) {
-                isRaffleAnimating = true
-                selectedFirstPlayerIndex = null
-                highlightedPlayerIndex = null
-
-                coroutineScope.launch {
-                    // 1. Estrazione del vincitore in modo puramente casuale tramite Random.nextInt
-                    val winnerIndex = Random.nextInt(playerCount)
-
-                    // 2. Calcolo dei passi della roulette per durare circa 1,8 secondi (14 passi da 50ms a 220ms)
-                    val minSteps = 14
-                    val extraSteps = (winnerIndex - (minSteps % playerCount) + playerCount) % playerCount
-                    val totalSteps = minSteps + extraSteps
-
-                    var currentDelay = 50L
-                    val delayIncrement = (220L - 50L) / totalSteps
-
-                    for (step in 0..totalSteps) {
-                        val currentIndex = step % playerCount
-                        highlightedPlayerIndex = currentIndex
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        delay(currentDelay)
-                        currentDelay += delayIncrement
-                    }
-
-                    // 3. Arresto sul vincitore estratto con vibrazione tattile di conferma
-                    highlightedPlayerIndex = winnerIndex
-                    selectedFirstPlayerIndex = winnerIndex
-                    isRaffleAnimating = false
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                }
-            }
+    // Cancello esclusivo: esegue l'azione di apertura solo se nessun altro popup è già attivo
+    val openExclusiveDialog: (onOpen: () -> Unit) -> Unit = { onOpen ->
+        if (!isAnyDialogOpen()) {
+            onOpen()
         }
+    }
 
-        // Funzione di utilità per azzerare l'evidenziazione del turno al tocco o alla modifica del punteggio
-        val clearRaffle: () -> Unit = {
-            highlightedPlayerIndex = null
+    // SISTEMA SNACKBAR (Tasto Annulla Azzeramento)
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val haptic = LocalHapticFeedback.current
+    val coroutineScope = rememberCoroutineScope()
+
+    // 🎲 STATO E LOGICA TURNO PRIMO GIOCATORE ("Roulette" casuale)
+    // Memorizza l'indice del giocatore attualmente illuminato durante i salti della roulette
+    var highlightedPlayerIndex by remember { mutableStateOf<Int?>(null) }
+    // Memorizza l'indice del giocatore estratto vincitore per mostrare il badge "Inizia!"
+    var selectedFirstPlayerIndex by remember { mutableStateOf<Int?>(null) }
+    // Flag booleano di protezione che disabilita il pulsante "Turno" durante l'animazione per evitare click sovrapposti
+    var isRaffleAnimating by remember { mutableStateOf(false) }
+
+    // 🧠 FUNZIONE AZIONE TURNO (Estrazione casuale con animazione a rallentamento progressivo):
+    val startRaffle: () -> Unit = {
+        val playerCount = viewModel.players.size
+        if (playerCount >= 2 && !isRaffleAnimating && !isAnyDialogOpen()) {
+            isRaffleAnimating = true
             selectedFirstPlayerIndex = null
-        }
+            highlightedPlayerIndex = null
 
+            coroutineScope.launch {
+                // 1. Estrazione del vincitore in modo puramente casuale tramite Random.nextInt
+                val winnerIndex = Random.nextInt(playerCount)
 
-        // ---> AVVIO CRONOMETRO AUTOMATICO <---
-        // LaunchedEffect fa partire un blocco di codice non appena questa pagina viene "disegnata" sullo schermo.
-        LaunchedEffect(Unit) {
-            viewModel.startTimer()
-        }
+                // 2. Calcolo dei passi della roulette per durare circa 1,8 secondi (14 passi da 50ms a 220ms)
+                val minSteps = 14
+                val extraSteps = (winnerIndex - (minSteps % playerCount) + playerCount) % playerCount
+                val totalSteps = minSteps + extraSteps
 
-        // ====================================================================
-        // LOGICA CRONOMETRO INTELLIGENTE (Pausa automatica in background)
-        // ====================================================================
+                var currentDelay = 50L
+                val delayIncrement = (220L - 50L) / totalSteps
 
-        // 1. LocalLifecycleOwner: Recupera il "proprietario" del ciclo di vita.
-        // In Android, ogni schermata ha un ciclo di vita (nasce, diventa visibile, va in pausa, muore).
-        // Con questo comando otteniamo l'oggetto che "governa" queste fasi per la pagina attuale.
-        val lifecycleOwner = LocalLifecycleOwner.current
-
-        // 2. LA VARIABILE: isTimerRunning
-        // Creiamo una variabile locale per ricordare se il cronometro sta attualmente girando.
-        // Siccome poco sopra abbiamo eseguito viewModel.startTimer(), la facciamo partire a 'true'.
-        var isTimerRunning by remember { mutableStateOf(true) }
-
-        // 3. LA MEMORIA STORICA: wasTimerRunningBeforeBackground
-        // Serve per ricordare se il cronometro stava girando nell'istante PRIMA che l'utente bloccasse lo schermo.
-        // (Se il cronometro era GIA' in pausa prima di bloccare lo schermo, non vogliamo che riparta da solo sbloccandolo!).
-        var wasTimerRunningBeforeBackground by remember { mutableStateOf(false) }
-
-        // 4. DisposableEffect: Un effetto speciale di Compose.
-        // "Disposable" significa "usa e getta". Serve per attivare una funzione quando la schermata
-        // appare, e DEVE avere una funzione 'onDispose' alla fine per "pulire" tutto quando la schermata si chiude.
-        DisposableEffect(lifecycleOwner) {
-
-            // Creiamo la nostra "spia" (Observer) che ascolta i cambiamenti del telefono.
-            val observer = LifecycleEventObserver { _, event ->
-                // Controlliamo quale evento è appena successo
-                when (event) {
-
-                    // EVENTO A: L'app va in background o lo schermo si spegne
-                    Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
-                        // Se il cronometro in questo momento stava scorrendo...
-                        if (isTimerRunning) {
-                            wasTimerRunningBeforeBackground = true // ...ce lo appuntiamo nella memoria
-                            isTimerRunning = false                 // ...aggiorniamo la variabile locale a falso
-                            viewModel.pauseTimer()                 // ...e Diciamo al ViewModel di STOPPARE il cronometro
-                        }
-                    }
-
-                    // EVENTO B: L'utente riapre l'app o sblocca lo schermo
-                    Lifecycle.Event.ON_RESUME -> {
-                        // Controlliamo la nostra memoria: il cronometro stava girando prima dell'interruzione?
-                        if (wasTimerRunningBeforeBackground) {
-                            isTimerRunning = true                  // ...aggiorniamo la variabile locale a vero
-                            viewModel.startTimer()                 // ...e Diciamo al ViewModel di FAR RIPARTIRE il cronometro
-                            wasTimerRunningBeforeBackground = false // Svuotiamo la memoria
-                        }
-                    }
-
-                    // Tutti gli altri eventi di Android non ci interessano, li ignoriamo.
-                    else -> {}
+                for (step in 0..totalSteps) {
+                    val currentIndex = step % playerCount
+                    highlightedPlayerIndex = currentIndex
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    delay(currentDelay)
+                    currentDelay += delayIncrement
                 }
-            }
 
-            // Dopo aver configurato la spia, la attacchiamo ufficialmente al telefono.
-            lifecycleOwner.lifecycle.addObserver(observer)
-
-            // COMANDO DI PULIZIA (obbligatorio nel DisposableEffect)
-            onDispose {
-                // Quando l'utente preme "Fine Match" ed esce definitivamente dalla schermata,
-                // stacchiamo la spia. Se non lo facessimo, rimarrebbe accesa in memoria rallentando il telefono!
-                lifecycleOwner.lifecycle.removeObserver(observer)
+                // 3. Arresto sul vincitore estratto con vibrazione tattile di conferma
+                highlightedPlayerIndex = winnerIndex
+                selectedFirstPlayerIndex = winnerIndex
+                isRaffleAnimating = false
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             }
         }
-        // ====================================================================
+    }
 
-        // ---> SCHERMO SEMPRE ACCESO (Centralizzato in MainActivity tramite preferenze utente) <---
-        // 🧠 NOTA ARCHITETTURALE: La gestione della flag 'FLAG_KEEP_SCREEN_ON' è ora gestita
-        // reattivamente a livello di 'MainActivity' in base all'impostazione scelta dall'utente:
-        // - "Solo in partita" (attiva durante 'counter')
-        // - "Sempre attivo" (attiva in tutta l'app)
-        // - "Disattivato" (disattivata ovunque)
+    // Funzione di utilità per azzerare l'evidenziazione del turno al tocco o alla modifica del punteggio
+    val clearRaffle: () -> Unit = {
+        highlightedPlayerIndex = null
+        selectedFirstPlayerIndex = null
+    }
 
-        // ---> IL SALVA-VITA (BackHandler) <---
-        // Intercetta il tasto "Indietro" fisico o lo swipe back del telefono.
-        // Invece di uscire direttamente, cambia lo stato per far apparire il dialogo di conferma.
-        BackHandler {
-            // 🧠 BUG FIX: DOPPIA VIBRAZIONE
-            // Abbiamo rimosso 'haptic.performHapticFeedback(HapticFeedbackType.LongPress)' da qui.
-            // Motivo tecnico: I sistemi Android moderni forniscono già un feedback tattile nativo
-            // quando viene eseguita la gesture "Back". Aggiungendone uno manuale, l'utente
-            // percepiva un fastidioso "doppio colpo". Lasciando fare al sistema, il feedback
-            // rimane singolo, pulito e coerente con il resto del sistema operativo.
+
+    // ---> AVVIO CRONOMETRO AUTOMATICO <---
+    // LaunchedEffect fa partire un blocco di codice non appena questa pagina viene "disegnata" sullo schermo.
+    LaunchedEffect(Unit) {
+        viewModel.startTimer()
+    }
+
+    // ====================================================================
+    // LOGICA CRONOMETRO INTELLIGENTE (Pausa automatica in background)
+    // ====================================================================
+
+    // 1. LocalLifecycleOwner: Recupera il "proprietario" del ciclo di vita.
+    // In Android, ogni schermata ha un ciclo di vita (nasce, diventa visibile, va in pausa, muore).
+    // Con questo comando otteniamo l'oggetto che "governa" queste fasi per la pagina attuale.
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // 2. LA VARIABILE: isTimerRunning
+    // Creiamo una variabile locale per ricordare se il cronometro sta attualmente girando.
+    // Siccome poco sopra abbiamo eseguito viewModel.startTimer(), la facciamo partire a 'true'.
+    var isTimerRunning by remember { mutableStateOf(true) }
+
+    // 3. LA MEMORIA STORICA: wasTimerRunningBeforeBackground
+    // Serve per ricordare se il cronometro stava girando nell'istante PRIMA che l'utente bloccasse lo schermo.
+    // (Se il cronometro era GIA' in pausa prima di bloccare lo schermo, non vogliamo che riparta da solo sbloccandolo!).
+    var wasTimerRunningBeforeBackground by remember { mutableStateOf(false) }
+
+    // 4. DisposableEffect: Un effetto speciale di Compose.
+    // "Disposable" significa "usa e getta". Serve per attivare una funzione quando la schermata
+    // appare, e DEVE avere una funzione 'onDispose' alla fine per "pulire" tutto quando la schermata si chiude.
+    DisposableEffect(lifecycleOwner) {
+
+        // Creiamo la nostra "spia" (Observer) che ascolta i cambiamenti del telefono.
+        val observer = LifecycleEventObserver { _, event ->
+            // Controlliamo quale evento è appena successo
+            when (event) {
+
+                // EVENTO A: L'app va in background o lo schermo si spegne
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    // Se il cronometro in questo momento stava scorrendo...
+                    if (isTimerRunning) {
+                        wasTimerRunningBeforeBackground = true // ...ce lo appuntiamo nella memoria
+                        isTimerRunning = false                 // ...aggiorniamo la variabile locale a falso
+                        viewModel.pauseTimer()                 // ...e Diciamo al ViewModel di STOPPARE il cronometro
+                    }
+                }
+
+                // EVENTO B: L'utente riapre l'app o sblocca lo schermo
+                Lifecycle.Event.ON_RESUME -> {
+                    // Controlliamo la nostra memoria: il cronometro stava girando prima dell'interruzione?
+                    if (wasTimerRunningBeforeBackground) {
+                        isTimerRunning = true                  // ...aggiorniamo la variabile locale a vero
+                        viewModel.startTimer()                 // ...e Diciamo al ViewModel di FAR RIPARTIRE il cronometro
+                        wasTimerRunningBeforeBackground = false // Svuotiamo la memoria
+                    }
+                }
+
+                // Tutti gli altri eventi di Android non ci interessano, li ignoriamo.
+                else -> {}
+            }
+        }
+
+        // Dopo aver configurato la spia, la attacchiamo ufficialmente al telefono.
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        // COMANDO DI PULIZIA (obbligatorio nel DisposableEffect)
+        onDispose {
+            // Quando l'utente preme "Fine Match" ed esce definitivamente dalla schermata,
+            // stacchiamo la spia. Se non lo facessimo, rimarrebbe accesa in memoria rallentando il telefono!
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+    // ====================================================================
+
+    // ---> SCHERMO SEMPRE ACCESO (Centralizzato in MainActivity tramite preferenze utente) <---
+    // 🧠 NOTA ARCHITETTURALE: La gestione della flag 'FLAG_KEEP_SCREEN_ON' è ora gestita
+    // reattivamente a livello di 'MainActivity' in base all'impostazione scelta dall'utente:
+    // - "Solo in partita" (attiva durante 'counter')
+    // - "Sempre attivo" (attiva in tutta l'app)
+    // - "Disattivato" (disattivata ovunque)
+
+    // ---> IL SALVA-VITA (BackHandler) <---
+    // Intercetta il tasto "Indietro" fisico o lo swipe back del telefono.
+    // Invece di uscire direttamente, cambia lo stato per far apparire il dialogo di conferma.
+    BackHandler {
+        // 🧠 BUG FIX: DOPPIA VIBRAZIONE
+        // Abbiamo rimosso 'haptic.performHapticFeedback(HapticFeedbackType.LongPress)' da qui.
+        // Motivo tecnico: I sistemi Android moderni forniscono già un feedback tattile nativo
+        // quando viene eseguita la gesture "Back". Aggiungendone uno manuale, l'utente
+        // percepiva un fastidioso "doppio colpo". Lasciando fare al sistema, il feedback
+        // rimane singolo, pulito e coerente con il resto del sistema operativo.
+        openExclusiveDialog {
             showExitWarning = true
         }
+    }
 
-        // --------------------------------------------------------------------
-        // RILEVAMENTO ORIENTAMENTO SCHERMO (RESPONSIVE ROUTING)
-        // --------------------------------------------------------------------
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // --------------------------------------------------------------------
+    // RILEVAMENTO ORIENTAMENTO SCHERMO (RESPONSIVE ROUTING)
+    // --------------------------------------------------------------------
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        if (isLandscape) {
-            // ====================================================================
-            // ORIENTAMENTO ORIZZONTALE (LANDSCAPE) -> DELEGATO A CounterScreenLandscape.kt
-            // ====================================================================
-            CounterScreenLandscape(
-                viewModel = viewModel,
-                onNavigateToResults = onNavigateToResults,
-                onNavigateHome = onNavigateHome,
-                showResetDialog = showResetDialog,
-                onShowResetDialogChange = { showResetDialog = it },
-                showEndMatchDialog = showEndMatchDialog,
-                onShowEndMatchDialogChange = { showEndMatchDialog = it },
-                showInfoDialog = showInfoDialog,
-                onShowInfoDialogChange = { showInfoDialog = it },
-                showScoreHistoryDialog = showScoreHistoryDialog,
-                onShowScoreHistoryDialogChange = { showScoreHistoryDialog = it },
-                showTimerDialog = showTimerDialog,
-                onShowTimerDialogChange = { showTimerDialog = it },
-                showDiceDialog = showDiceDialog,
-                onShowDiceDialogChange = { showDiceDialog = it },
-                diceResult = diceResult,
-                onDiceResultChange = { diceResult = it },
-                diceRollCount = diceRollCount,
-                onDiceRollCountChange = { diceRollCount = it },
-                playerForManualEdit = playerForManualEdit,
-                onPlayerForManualEditChange = { playerForManualEdit = it },
-                haptic = haptic,
-                snackbarHostState = snackbarHostState,
-                highlightedPlayerIndex = highlightedPlayerIndex,
-                selectedFirstPlayerIndex = selectedFirstPlayerIndex,
-                isRaffleAnimating = isRaffleAnimating,
-                onStartRaffle = startRaffle,
-                onClearRaffle = clearRaffle
-            )
-        } else {
-            // ====================================================================
-            // ORIENTAMENTO VERTICALE (PORTRAIT) -> SCAFFOLD STANDARD
-            // ====================================================================
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
+    if (isLandscape) {
+        // ====================================================================
+        // ORIENTAMENTO ORIZZONTALE (LANDSCAPE) -> DELEGATO A CounterScreenLandscape.kt
+        // ====================================================================
+        CounterScreenLandscape(
+            viewModel = viewModel,
+            onNavigateToResults = onNavigateToResults,
+            onNavigateHome = onNavigateHome,
+            showResetDialog = showResetDialog,
+            onShowResetDialogChange = { open ->
+                if (open) openExclusiveDialog { showResetDialog = true } else showResetDialog = false
+            },
+            showEndMatchDialog = showEndMatchDialog,
+            onShowEndMatchDialogChange = { open ->
+                if (open) openExclusiveDialog { showEndMatchDialog = true } else showEndMatchDialog = false
+            },
+            showInfoDialog = showInfoDialog,
+            onShowInfoDialogChange = { open ->
+                if (open) openExclusiveDialog { showInfoDialog = true } else showInfoDialog = false
+            },
+            showScoreHistoryDialog = showScoreHistoryDialog,
+            onShowScoreHistoryDialogChange = { open ->
+                if (open) openExclusiveDialog { showScoreHistoryDialog = true } else showScoreHistoryDialog = false
+            },
+            showTimerDialog = showTimerDialog,
+            onShowTimerDialogChange = { open ->
+                if (open) openExclusiveDialog { showTimerDialog = true } else showTimerDialog = false
+            },
+            showDiceDialog = showDiceDialog,
+            onShowDiceDialogChange = { open ->
+                if (open) openExclusiveDialog { showDiceDialog = true } else showDiceDialog = false
+            },
+            diceResult = diceResult,
+            onDiceResultChange = { diceResult = it },
+            diceRollCount = diceRollCount,
+            onDiceRollCountChange = { diceRollCount = it },
+            playerForManualEdit = playerForManualEdit,
+            onPlayerForManualEditChange = { player ->
+                if (player != null) {
+                    openExclusiveDialog { playerForManualEdit = player }
+                } else {
+                    playerForManualEdit = null
+                }
+            },
+            isAnyDialogOpen = isAnyDialogOpen,
+            haptic = haptic,
+            snackbarHostState = snackbarHostState,
+            highlightedPlayerIndex = highlightedPlayerIndex,
+            selectedFirstPlayerIndex = selectedFirstPlayerIndex,
+            isRaffleAnimating = isRaffleAnimating,
+            onStartRaffle = startRaffle,
+            onClearRaffle = clearRaffle
+        )
+    } else {
+        // ====================================================================
+        // ORIENTAMENTO VERTICALE (PORTRAIT) -> SCAFFOLD STANDARD
+        // ====================================================================
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
 
             // Montiamo la Snackbar in questa schermata per gli avvisi
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -324,7 +368,7 @@ package com.n380.scorecounter.ui.counter
                         // ========================================================
                         OutlinedButton(
                             onClick = {
-                                if (viewModel.isNavigationLocked || showEndMatchDialog) return@OutlinedButton
+                                if (viewModel.isNavigationLocked || isAnyDialogOpen()) return@OutlinedButton
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 diceRollCount++
 
@@ -368,8 +412,8 @@ package com.n380.scorecounter.ui.counter
                         Button(
                             enabled = viewModel.canEndMatch,
                             onClick = {
-                                // PROTEZIONE LUCCHETTO: Ignora se stiamo azzerando
-                                if (viewModel.isNavigationLocked || showResetDialog) return@Button
+                                // PROTEZIONE LUCCHETTO: Ignora se stiamo azzerando o c'è già un dialogo aperto
+                                if (viewModel.isNavigationLocked || isAnyDialogOpen()) return@Button
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
                                 // 🧠 LOGICA DIDATTICA (Conferma Azioni Rapide):
@@ -424,16 +468,12 @@ package com.n380.scorecounter.ui.counter
             }
         ) { innerPadding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(innerPadding)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
                     .padding(horizontal = 16.dp)
             ) {
 
-                // ====================================================================
-                // 1. RIGA IN ALTO: SOLO IL TITOLO (Auto-Adattivo)
-                // ====================================================================
-                // Sostituito "Text" normale con il nostro nuovo "AutoResizedText".
-                // Ora, se inserisci un titolo chilometrico, si restringerà automaticamente
-                // pur di rimanere su una singola riga pulita!
                 // ====================================================================
                 // 1. RIGA IN ALTO: TITOLO A SINISTRA E AZIONI SECONDARIE A DESTRA
                 // ====================================================================
@@ -471,8 +511,10 @@ package com.n380.scorecounter.ui.counter
                         FilledIconButton(
                             onClick = {
                                 if (isHistoryEnabled) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showScoreHistoryDialog = true
+                                    openExclusiveDialog {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showScoreHistoryDialog = true
+                                    }
                                 }
                             },
                             enabled = isHistoryEnabled,
@@ -494,8 +536,10 @@ package com.n380.scorecounter.ui.counter
                         // Pulsante circolare Info
                         FilledIconButton(
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showInfoDialog = true
+                                openExclusiveDialog {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showInfoDialog = true
+                                }
                             },
                             modifier = Modifier.size(36.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -511,6 +555,7 @@ package com.n380.scorecounter.ui.counter
                         }
                     }
                 }
+
                 // ====================================================================
                 // 2. BARRA DEGLI STRUMENTI (Toolbar Card)
                 // ====================================================================
@@ -592,10 +637,13 @@ package com.n380.scorecounter.ui.counter
                             modifier = Modifier.weight(1f)
                         ) {
                             // PULSANTE TIMER: Per impostare conti alla rovescia
+                            // Protetto da openExclusiveDialog: se premuto insieme a Dado, vince solo il primo
                             FilledTonalButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showTimerDialog = true
+                                    openExclusiveDialog {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showTimerDialog = true
+                                    }
                                 },
                                 modifier = Modifier
                                     .height(48.dp)
@@ -617,11 +665,14 @@ package com.n380.scorecounter.ui.counter
                             }
 
                             // PULSANTE DADO: Per estrazioni casuali
+                            // Protetto da openExclusiveDialog: se premuto insieme a Timer, vince solo il primo
                             FilledTonalButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    diceResult = (1..viewModel.diceSides).random()
-                                    showDiceDialog = true
+                                    openExclusiveDialog {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        diceResult = (1..viewModel.diceSides).random()
+                                        showDiceDialog = true
+                                    }
                                 },
                                 modifier = Modifier
                                     .height(48.dp)
@@ -633,7 +684,6 @@ package com.n380.scorecounter.ui.counter
                                     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
-
                             ) {
                                 Icon(Icons.Filled.Casino, null, modifier = Modifier.size(18.dp).padding(end = 4.dp))
                                 AutoResizedText(stringResource(R.string.btn_dado), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -642,8 +692,10 @@ package com.n380.scorecounter.ui.counter
                             // PULSANTE TURNO: Per la scelta casuale del primo giocatore che inizia la partita
                             FilledTonalButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    startRaffle()
+                                    if (!isAnyDialogOpen()) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        startRaffle()
+                                    }
                                 },
                                 enabled = viewModel.players.size >= 2 && !isRaffleAnimating,
                                 modifier = Modifier
@@ -816,7 +868,9 @@ package com.n380.scorecounter.ui.counter
                                                         clearRaffle()
                                                         viewModel.updatePlayerScore(p, amount)
                                                     },
-                                                    onScoreClick = { playerForManualEdit = p },
+                                                    onScoreClick = {
+                                                        openExclusiveDialog { playerForManualEdit = p }
+                                                    },
                                                     onCardClick = { clearRaffle() }
                                                 )
                                             }
@@ -853,7 +907,9 @@ package com.n380.scorecounter.ui.counter
                                                         clearRaffle()
                                                         viewModel.updatePlayerScore(p, amount)
                                                     },
-                                                    onScoreClick = { playerForManualEdit = p },
+                                                    onScoreClick = {
+                                                        openExclusiveDialog { playerForManualEdit = p }
+                                                    },
                                                     onCardClick = { clearRaffle() }
                                                 )
                                             }
@@ -905,7 +961,9 @@ package com.n380.scorecounter.ui.counter
                                                     clearRaffle()
                                                     viewModel.updatePlayerScore(p, amount)
                                                 },
-                                                onScoreClick = { playerForManualEdit = p },
+                                                onScoreClick = {
+                                                    openExclusiveDialog { playerForManualEdit = p }
+                                                },
                                                 onCardClick = { clearRaffle() }
                                             )
                                         }
@@ -942,7 +1000,9 @@ package com.n380.scorecounter.ui.counter
                                             clearRaffle()
                                             viewModel.updatePlayerScore(p, amount)
                                         },
-                                        onScoreClick = { playerForManualEdit = p },
+                                        onScoreClick = {
+                                            openExclusiveDialog { playerForManualEdit = p }
+                                        },
                                         onCardClick = { clearRaffle() }
                                     )
                                 }
@@ -954,395 +1014,360 @@ package com.n380.scorecounter.ui.counter
         }
     }
 
-        /*
-         * =========================================================================================
-         * TEORIA POPUP INSERIMENTO MANUALE (SMART DIALOG)
-         * =========================================================================================
-         * Questo blocco condizionale genera un AlertDialog e applica 3 concetti avanzati di UX/UI
-         * per garantire un'esperienza utente fluida e professionale:
-         *
-         * 1. CONTROLLO DEL CURSORE (State Management avanzato):
-         * Al posto di una semplice String, usiamo un oggetto 'TextFieldValue'. Questo ci permette
-         * non solo di memorizzare il testo inserito, ma di forzare la posizione iniziale del
-         * cursore (Caret) alla fine della cifra tramite 'TextRange', evitando il fastidioso
-         * posizionamento predefinito a sinistra.
-         *
-         * 2. TASTIERA AUTOMATICA (Focus Management & Side Effects):
-         * Usiamo un 'FocusRequester' per creare un "bersaglio" sul campo di testo.
-         * Tramite un 'LaunchedEffect' (che scatta solo all'apertura) e un piccolo delay per
-         * attendere l'animazione del Dialog, inviamo il comando di focus.
-         * Risultato: la tastiera sale da sola senza costringere l'utente a cliccare di nuovo.
-         *
-         * 3. SMART CLOSE (Hardware-Software Integration):
-         * Istruiamo la tastiera Android a mostrare il tasto Spunta (ImeAction.Done).
-         * Tramite 'keyboardActions', intercettiamo quel tasto: togliamo il focus (facendo
-         * scendere la tastiera con un'animazione fluida) ed eseguiamo istantaneamente il
-         * salvataggio e la chiusura del popup.
-         * =========================================================================================
-         */
-
-
-        // =========================================================================================
-        // MODALE INSERIMENTO MANUALE: GESTIONE AVANZATA DEL FOCUS, TESTO ED ESPRESSIONI A CATENA
-        // =========================================================================================
-        if (playerForManualEdit != null) {
-            ScoreEditDialog(
-                player = playerForManualEdit!!,
-                viewModel = viewModel,
-                onDismiss = { playerForManualEdit = null }
-            )
-        }
-
-        // --------------------------------------------------------------------
-        // DIALOGO DI CONFERMA: AZZERAMENTO PUNTEGGI
-        // --------------------------------------------------------------------
-        // L'espressione 'if (showResetDialog)' agisce come un interruttore di rendering.
-        // In Compose, se questa condizione è falsa, il codice al suo interno non viene
-        // ignorato, ma non viene proprio disegnato sullo schermo.
-        if (showResetDialog) {
-
-            // AlertDialog è il componente standard Material 3 per creare popup modali.
-            // Un popup modale blocca tutte le interazioni con la schermata sottostante.
-            AlertDialog(
-                // onDismissRequest è un evento che viene scatenato da Android quando l'utente
-                // clicca lo sfondo scuro fuori dal popup, oppure preme il tasto indietro fisico.
-                onDismissRequest = {
-                    showResetDialog = false
-                },
-
-                // icon posiziona un'immagine in alto al centro del popup.
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.Warning, // L'icona vettoriale predefinita di sistema
-                        contentDescription = stringResource(R.string.desc_attenzione_icon), // 🌍 I18N: Testo invisibile letto dagli screen reader per ciechi
-                        // tint colora l'icona. Usiamo MaterialTheme.colorScheme.error per
-                        // estrarre il colore rosso dinamico previsto dal tema del telefono.
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(36.dp),
-                    )
-                },
-
-                // title è l'intestazione in grassetto.
-                title = {
-                    Text(
-                        text = stringResource(R.string.titolo_conferma_azzeramento), // 🌍 I18N
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-
-                // text è il corpo del messaggio.
-                text = {
-                    Text(
-                        text = stringResource(R.string.msg_conferma_azzeramento), // 🌍 I18N
-                        textAlign = TextAlign.Justify,//l'oggetto TextAlign con Justify ci permette di giustificare il testo
-                    )
-                },
-
-                // confirmButton è l'area in basso a destra destinata ai pulsanti.
-                // Per aggirare il suo allineamento nativo a destra, passiamo come parametro
-                // una Row (Riga) che prenderà il controllo totale dello spazio.
-                confirmButton = {
-                    Row(
-                        // Modifier.fillMaxWidth() impone alla riga di allargarsi orizzontalmente al 100%.
-                        modifier = Modifier.fillMaxWidth(),
-                        // horizontalArrangement definisce la gestione dello spazio vuoto.
-                        // spacedBy(12.dp) inietta esattamente 12 pixel di spazio rigido e non
-                        // comprimibile tra i pulsanti che inseriremo all'interno della riga.
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        // OutlinedButton è un pulsante trasparente delineato solo da un bordo.
-                        // Visivamente indica un'azione secondaria (di fuga o annullamento).
-                        OutlinedButton(
-                            // onClick è una lambda (una funzione): definisce il codice che
-                            // verrà eseguito nel millisecondo esatto in cui il pulsante viene premuto.
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showResetDialog = false
-                            },
-                            // I Modifiers in Compose sono a cascata e definiscono forma e spazio.
-                            modifier = Modifier
-                                // weight(1f) è una proporzione. Essendoci due bottoni con weight(1f),
-                                // Compose calcola lo spazio totale, toglie i 12dp centrali,
-                                // e divide il resto esattamente in due metà uguali (50% e 50%).
-                                .weight(1f)
-                                // height(48.dp) forza l'altezza verticale a 48 pixel (standard accessibilità touch).
-                                .height(48.dp),
-                            // shape definisce i contorni. RoundedCornerShape smussa gli angoli.
-                            // 20.dp è un raggio molto alto, creando il tipico effetto a "pillola".
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            AutoResizedText(text = stringResource(R.string.btn_annulla),style = MaterialTheme.typography.labelLarge,fontWeight = FontWeight.Bold,) // 🌍 I18N: Riutilizzo chiave Annulla
-                        }
-
-                        // Button è il pulsante pieno (Filled) standard. Indica l'azione primaria.
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                // viewModel è l'oggetto che contiene le logiche di calcolo.
-                                // Invochiamo la sua funzione per manipolare la lista punti in background.
-                                viewModel.resetScoresWithUndo()
-                                showResetDialog = false
-                            },
-                            // Riapplichiamo l'esatto stesso Modifier del pulsante precedente
-                            // per garantire la perfetta simmetria geometrica.
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            // colors permette di sovrascrivere lo schema colori predefinito del pulsante.
-                            colors = ButtonDefaults.buttonColors(
-                                // containerColor stabilisce il colore di riempimento.
-                                // Applichiamo la semantica 'error' (rosso) per indicare azioni irreversibili.
-                                containerColor = MaterialTheme.colorScheme.error,
-                                // contentColor stabilisce il colore di ciò che sta dentro il bottone (es: il testo).
-                                // 'onError' è un colore generato da sistema per essere sempre leggibile sul rosso.
-                                contentColor = MaterialTheme.colorScheme.onError
-                            )
-                        ) {
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_conferma_azzera), // 🌍 I18N
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            )
-        }
-
-        // --------------------------------------------------------------------
-        // DIALOGO DI CONFERMA: FINE PARTITA E SALVATAGGIO AUTOMATICO
-        // --------------------------------------------------------------------
-        if (showEndMatchDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    // Se l'utente tocca fuori dal popup, consideriamolo come un "Annulla"
-                    showEndMatchDialog = false
-                    viewModel.startTimer() // 🕒 FIX: Facciamo ripartire il tempo!
-                },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.EmojiEvents,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp),
-                    )
-                },
-                title = {
-                    Text(
-                        text = stringResource(R.string.titolo_conferma_fine), // 🌍 I18N
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(R.string.msg_conferma_fine), // 🌍 I18N
-                        textAlign = TextAlign.Justify,
-                    )
-                },
-                confirmButton = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // TASTO DI SINISTRA: ANNULLA E RIPRENDI
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showEndMatchDialog = false
-                                // 🕒 FIX: L'utente ha cambiato idea. La partita continua, il tempo riparte!
-                                viewModel.startTimer()
-                            },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            AutoResizedText(text = stringResource(R.string.btn_annulla), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        }
-
-                        // TASTO DI DESTRA: CONCLUDI E SALVA
-                        Button(
-                            onClick = {
-                                // IL MOMENTO DELLA VERITÀ: Tentiamo di chiudere il lucchetto!
-                                if (viewModel.lockNavigation()) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showEndMatchDialog = false
-                                    viewModel.pauseTimer()
-
-                                    // 💾 LA LEZIONE: SALVATAGGIO AUTOMATICO (AUTO-SAVE)
-                                    // Salviamo silenziosamente e istantaneamente i dati.
-                                    viewModel.saveCurrentMatch()
-
-                                    onNavigateToResults()
-                                }
-                            },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_concludi), // 🌍 I18N
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            )
-        }
-
-        // --------------------------------------------------------------------
-        // DIALOGO SALVA-VITA: USCITA ACCIDENTALE
-        // --------------------------------------------------------------------
-        if (showExitWarning) {
-            AlertDialog(
-                // 🧠 FIX UI: Sistemata la lambda onDismissRequest. 
-                // Se l'utente clicca fuori dal popup, resettiamo correttamente lo stato.
-                onDismissRequest = { showExitWarning = false },
-
-                // L'icona in alto al centro cattura l'attenzione e contestualizza l'azione.
-                icon = {
-                    Icon(
-                        // ExitToApp è l'icona standard Material per l'abbandono di una schermata o app.
-                        // Usiamo AutoMirrored per garantire il corretto orientamento in lingue RTL (Right-to-Left).
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.desc_uscita_icon), // 🌍 I18N: Descrizione per non vedenti
-                        // Essendo un'azione potenzialmente distruttiva, applichiamo il colore di errore.
-                        tint = MaterialTheme.colorScheme.error,
-                        // Ingrandiamo l'icona per darle maggiore peso visivo, come fatto nei dialoghi precedenti.
-                        modifier = Modifier.size(36.dp),
-                    )
-                },
-                title = {
-                    AutoResizedText(
-                        text = stringResource(R.string.titolo_conferma_uscita), // 🌍 I18N
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(R.string.msg_conferma_uscita), // 🌍 I18N
-                        textAlign = TextAlign.Justify,//l'oggetto TextAlign con Justify ci permette di giustificare il testo
-                    )
-                },
-                // Replicando l'architettura del popup precedente, creiamo coerenza per l'utente.
-                // Imparerà che due bottoni larghi colorati in un certo modo significano sempre la stessa cosa.
-                confirmButton = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showExitWarning = false
-                            },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            AutoResizedText(stringResource(R.string.btn_annulla),style = MaterialTheme.typography.labelLarge,fontWeight = FontWeight.Bold,) // 🌍 I18N: Riutilizzo chiave
-                        }
-
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showExitWarning = false
-                                // onNavigateHome è una lambda passata dal livello superiore dell'app.
-                                // Serve per istruire il "NavHost" a distruggere questa schermata e mostrare la Home.
-                                onNavigateHome()
-                            },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
-                            )
-                        ) {
-                            AutoResizedText(
-                                text = stringResource(R.string.btn_conferma_uscita), // 🌍 I18N
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            )
-        }
-
-        // ====================================================================
-        // POPUP UNIFICATO DEL DADO E DADO SPAREGGIO (CON DialogAnimatedContent)
-        // ====================================================================
-        // 🧠 TRANSIZIONE FLUIDA TRA VISTE:
-        // Sfruttando `DiceDialog` e `DialogAnimatedContent`, il passaggio dalla vista
-        // "Lancio del dado" alla vista "Dado spareggio" (impostazioni) avviene in un'unica
-        // finestra modale con transizione GPU accelerata e zero sfarfallii.
-        if (showDiceDialog || showDiceSettingsDialog) {
-            DiceDialog(
-                result = diceResult,
-                diceSides = viewModel.diceSides,
-                rollCount = diceRollCount,
-                initialScreen = if (showDiceSettingsDialog) DiceScreen.SETTINGS else DiceScreen.ROLL,
-                onRollAgain = {
-                    diceResult = (1..viewModel.diceSides).random()
-                    diceRollCount++
-                },
-                onSidesChanged = { newSides ->
-                    viewModel.diceSides = newSides
-                },
-                onDismiss = {
-                    showDiceDialog = false
-                    showDiceSettingsDialog = false
-                }
-            )
-        }
-
-        // POPUP TUTORIAL: SPIEGAZIONE DELLE MECCANICHE NASCOSTE DELL'APP
-        if (showInfoDialog) {
-            FeatureInfoDialog(
-                onDismissRequest = {
-                    showInfoDialog = false
-                }
-            )
-        }
-        // ---> POPUP DEL TIMER <---
-        // Viene invocato dal file TimerDialog.kt che abbiamo creato a parte
-        if (showTimerDialog) {
-            TimerSettingsDialog(
-                // 1. Passagli la memoria salvata
-                initialRawInput = savedTimerMemory,
-
-                // 2. Quando l'utente digita, salva il nuovo numero nella cassaforte
-                onInputChanged = { nuovoValore ->
-                    savedTimerMemory = nuovoValore
-                },
-
-                onDismiss = {
-                    showTimerDialog = false
-                },
-
-                // 🧠 CONDIVISIONE DELLO STATO (Single Source of Truth):
-                // Passiamo esplicitamente l'istanza condivisa di MatchViewModel. In questo modo
-                // i preset del timer modificati nel dialogo aggiornano la memoria dell'app
-                // e vengono inclusi immediatamente nell'esportazione del file di backup JSON.
-                viewModel = viewModel
-            )
-        }
-
-        // Dialogo modale per la visualizzazione della cronologia punteggi e annulla ultima mossa
-        if (showScoreHistoryDialog) {
-            ScoreHistoryDialog(
-                viewModel = viewModel,
-                onDismissRequest = {
-                    showScoreHistoryDialog = false
-                }
-            )
-        }
+    // =========================================================================================
+    // MODALE INSERIMENTO MANUALE: GESTIONE AVANZATA DEL FOCUS, TESTO ED ESPRESSIONI A CATENA
+    // =========================================================================================
+    if (playerForManualEdit != null) {
+        ScoreEditDialog(
+            player = playerForManualEdit!!,
+            viewModel = viewModel,
+            onDismiss = { playerForManualEdit = null }
+        )
     }
 
+    // --------------------------------------------------------------------
+    // DIALOGO DI CONFERMA: AZZERAMENTO PUNTEGGI
+    // --------------------------------------------------------------------
+    // L'espressione 'if (showResetDialog)' agisce come un interruttore di rendering.
+    // In Compose, se questa condizione è falsa, il codice al suo interno non viene
+    // ignorato, ma non viene proprio disegnato sullo schermo.
+    if (showResetDialog) {
 
+        // AlertDialog è il componente standard Material 3 per creare popup modali.
+        // Un popup modale blocca tutte le interazioni con la schermata sottostante.
+        AlertDialog(
+            // onDismissRequest è un evento che viene scatenato da Android quando l'utente
+            // clicca lo sfondo scuro fuori dal popup, oppure preme il tasto indietro fisico.
+            onDismissRequest = {
+                showResetDialog = false
+            },
 
+            // icon posiziona un'immagine in alto al centro del popup.
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Warning, // L'icona vettoriale predefinita di sistema
+                    contentDescription = stringResource(R.string.desc_attenzione_icon), // 🌍 I18N: Testo invisibile letto dagli screen reader per ciechi
+                    // tint colora l'icona. Usiamo MaterialTheme.colorScheme.error per
+                    // estrarre il colore rosso dinamico previsto dal tema del telefono.
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(36.dp),
+                )
+            },
 
+            // title è l'intestazione in grassetto.
+            title = {
+                Text(
+                    text = stringResource(R.string.titolo_conferma_azzeramento), // 🌍 I18N
+                    fontWeight = FontWeight.Bold
+                )
+            },
+
+            // text è il corpo del messaggio.
+            text = {
+                Text(
+                    text = stringResource(R.string.msg_conferma_azzeramento), // 🌍 I18N
+                    textAlign = TextAlign.Justify,// l'oggetto TextAlign con Justify ci permette di giustificare il testo
+                )
+            },
+
+            // confirmButton è l'area in basso a destra destinata ai pulsanti.
+            // Per aggirare il suo allineamento nativo a destra, passiamo come parametro
+            // una Row (Riga) che prenderà il controllo totale dello spazio.
+            confirmButton = {
+                Row(
+                    // Modifier.fillMaxWidth() impone alla riga di allargarsi orizzontalmente al 100%.
+                    modifier = Modifier.fillMaxWidth(),
+                    // horizontalArrangement definisce la gestione dello spazio vuoto.
+                    // spacedBy(12.dp) inietta esattamente 12 pixel di spazio rigido e non
+                    // comprimibile tra i pulsanti che inseriremo all'interno della riga.
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+
+                    // OutlinedButton è un pulsante trasparente delineato solo da un bordo.
+                    // Visivamente indica un'azione secondaria (di fuga o annullamento).
+                    OutlinedButton(
+                        // onClick è una lambda (una funzione): definisce il codice che
+                        // verrà eseguito nel millisecondo esatto in cui il pulsante viene premuto.
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showResetDialog = false
+                        },
+                        // I Modifiers in Compose sono a cascata e definiscono forma e spazio.
+                        modifier = Modifier
+                            // weight(1f) è una proporzione. Essendoci due bottoni con weight(1f),
+                            // Compose calcola lo spazio totale, toglie i 12dp centrali,
+                            // e divide il resto esattamente in due metà uguali (50% e 50%).
+                            .weight(1f)
+                            // height(48.dp) forza l'altezza verticale a 48 pixel (standard accessibilità touch).
+                            .height(48.dp),
+                        // shape definisce i contorni. RoundedCornerShape smussa gli angoli.
+                        // 20.dp è un raggio molto alto, creando il tipico effetto a "pillola".
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        AutoResizedText(text = stringResource(R.string.btn_annulla), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) // 🌍 I18N: Riutilizzo chiave Annulla
+                    }
+
+                    // Button è il pulsante pieno (Filled) standard. Indica l'azione primaria.
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // viewModel è l'oggetto che contiene le logiche di calcolo.
+                            // Invochiamo la sua funzione per manipolare la lista punti in background.
+                            viewModel.resetScoresWithUndo()
+                            showResetDialog = false
+                        },
+                        // Riapplichiamo l'esatto stesso Modifier del pulsante precedente
+                        // per garantire la perfetta simmetria geometrica.
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        // colors permette di sovrascrivere lo schema colori predefinito del pulsante.
+                        colors = ButtonDefaults.buttonColors(
+                            // containerColor stabilisce il colore di riempimento.
+                            // Applichiamo la semantica 'error' (rosso) per indicare azioni irreversibili.
+                            containerColor = MaterialTheme.colorScheme.error,
+                            // contentColor stabilisce il colore di ciò che sta dentro il bottone (es: il testo).
+                            // 'onError' è un colore generato da sistema per essere sempre leggibile sul rosso.
+                            contentColor = MaterialTheme.colorScheme.onError
+                        )
+                    ) {
+                        AutoResizedText(
+                            text = stringResource(R.string.btn_conferma_azzera), // 🌍 I18N
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    // --------------------------------------------------------------------
+    // DIALOGO DI CONFERMA: FINE PARTITA E SALVATAGGIO AUTOMATICO
+    // --------------------------------------------------------------------
+    if (showEndMatchDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                // Se l'utente tocca fuori dal popup, consideriamolo come un "Annulla"
+                showEndMatchDialog = false
+                viewModel.startTimer() // 🕒 FIX: Facciamo ripartire il tempo!
+            },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.EmojiEvents,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp),
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.titolo_conferma_fine), // 🌍 I18N
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.msg_conferma_fine), // 🌍 I18N
+                    textAlign = TextAlign.Justify,
+                )
+            },
+            confirmButton = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // TASTO DI SINISTRA: ANNULLA E RIPRENDI
+                    OutlinedButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showEndMatchDialog = false
+                            // 🕒 FIX: L'utente ha cambiato idea. La partita continua, il tempo riparte!
+                            viewModel.startTimer()
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        AutoResizedText(text = stringResource(R.string.btn_annulla), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+
+                    // TASTO DI DESTRA: CONCLUDI E SALVA
+                    Button(
+                        onClick = {
+                            // IL MOMENTO DELLA VERITÀ: Tentiamo di chiudere il lucchetto!
+                            if (viewModel.lockNavigation()) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showEndMatchDialog = false
+                                viewModel.pauseTimer()
+
+                                // 💾 LA LEZIONE: SALVATAGGIO AUTOMATICO (AUTO-SAVE)
+                                // Salviamo silenziosamente e istantaneamente i dati.
+                                viewModel.saveCurrentMatch()
+
+                                onNavigateToResults()
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        AutoResizedText(
+                            text = stringResource(R.string.btn_concludi), // 🌍 I18N
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    // --------------------------------------------------------------------
+    // DIALOGO SALVA-VITA: USCITA ACCIDENTALE
+    // --------------------------------------------------------------------
+    if (showExitWarning) {
+        AlertDialog(
+            // 🧠 FIX UI: Sistemata la lambda onDismissRequest.
+            // Se l'utente clicca fuori dal popup, resettiamo correttamente lo stato.
+            onDismissRequest = { showExitWarning = false },
+
+            // L'icona in alto al centro cattura l'attenzione e contestualizza l'azione.
+            icon = {
+                Icon(
+                    // ExitToApp è l'icona standard Material per l'abbandono di una schermata o app.
+                    // Usiamo AutoMirrored per garantire il corretto orientamento in lingue RTL (Right-to-Left).
+                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = stringResource(R.string.desc_uscita_icon), // 🌍 I18N: Descrizione per non vedenti
+                    // Essendo un'azione potenzialmente distruttiva, applichiamo il colore di errore.
+                    tint = MaterialTheme.colorScheme.error,
+                    // Ingrandiamo l'icona per darle maggiore peso visivo, come fatto nei dialoghi precedenti.
+                    modifier = Modifier.size(36.dp),
+                )
+            },
+            title = {
+                AutoResizedText(
+                    text = stringResource(R.string.titolo_conferma_uscita), // 🌍 I18N
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.msg_conferma_uscita), // 🌍 I18N
+                    textAlign = TextAlign.Justify,// l'oggetto TextAlign con Justify ci permette di giustificare il testo
+                )
+            },
+            // Replicando l'architettura del popup precedente, creiamo coerenza per l'utente.
+            // Imparerà che due bottoni larghi colorati in un certo modo significano sempre la stessa cosa.
+            confirmButton = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+
+                    OutlinedButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showExitWarning = false
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        AutoResizedText(stringResource(R.string.btn_annulla), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) // 🌍 I18N: Riutilizzo chiave
+                    }
+
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showExitWarning = false
+                            // onNavigateHome è una lambda passata dal livello superiore dell'app.
+                            // Serve per istruire il "NavHost" a distruggere questa schermata e mostrare la Home.
+                            onNavigateHome()
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        )
+                    ) {
+                        AutoResizedText(
+                            text = stringResource(R.string.btn_conferma_uscita), // 🌍 I18N
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    // ====================================================================
+    // POPUP UNIFICATO DEL DADO E TIMER IN MUTUA ESCLUSIONE (if / else if)
+    // ====================================================================
+    // Oltre al blocco sui click simultanei, l'uso di `else if` impedisce fisicamente
+    // al motore di composizione di montare insieme la finestra del Dado e quella del Timer.
+    if (showDiceDialog || showDiceSettingsDialog) {
+        DiceDialog(
+            result = diceResult,
+            diceSides = viewModel.diceSides,
+            rollCount = diceRollCount,
+            initialScreen = if (showDiceSettingsDialog) DiceScreen.SETTINGS else DiceScreen.ROLL,
+            onRollAgain = {
+                diceResult = (1..viewModel.diceSides).random()
+                diceRollCount++
+            },
+            onSidesChanged = { newSides ->
+                viewModel.diceSides = newSides
+            },
+            onDismiss = {
+                showDiceDialog = false
+                showDiceSettingsDialog = false
+            }
+        )
+    } else if (showTimerDialog) {
+        // ---> POPUP DEL TIMER <---
+        // Viene invocato dal file TimerDialog.kt che abbiamo creato a parte
+        TimerSettingsDialog(
+            // 1. Passagli la memoria salvata
+            initialRawInput = savedTimerMemory,
+
+            // 2. Quando l'utente digita, salva il nuovo numero nella cassaforte
+            onInputChanged = { nuovoValore ->
+                savedTimerMemory = nuovoValore
+            },
+
+            onDismiss = {
+                showTimerDialog = false
+            },
+
+            // 🧠 CONDIVISIONE DELLO STATO (Single Source of Truth):
+            // Passiamo esplicitamente l'istanza condivisa di MatchViewModel. In questo modo
+            // i preset del timer modificati nel dialogo aggiornano la memoria dell'app
+            // e vengono inclusi immediatamente nell'esportazione del file di backup JSON.
+            viewModel = viewModel
+        )
+    }
+
+    // POPUP TUTORIAL: SPIEGAZIONE DELLE MECCANICHE NASCOSTE DELL'APP
+    if (showInfoDialog) {
+        FeatureInfoDialog(
+            onDismissRequest = {
+                showInfoDialog = false
+            }
+        )
+    }
+
+    // Dialogo modale per la visualizzazione della cronologia punteggi e annulla ultima mossa
+    if (showScoreHistoryDialog) {
+        ScoreHistoryDialog(
+            viewModel = viewModel,
+            onDismissRequest = {
+                showScoreHistoryDialog = false
+            }
+        )
+    }
+}
