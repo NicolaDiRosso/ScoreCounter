@@ -53,7 +53,8 @@ private val ARITHMETIC_OPERATORS = setOf('+', '-', '×', '÷')
  * 🧠 RESPONSIVE ROUTING:
  * - Smartphone in orizzontale (isCompactLandscape): adotta un layout orizzontale
  *   a 3 fasce (intestazione compatta, area input+anteprima con barra unificata
- *   dei 4 operatori sottostante, pulsanti Annulla/Salva a tutta larghezza) con scroll attivo.
+ *   dei 4 operatori sottostante, pulsanti Annulla/Salva a tutta larghezza) con
+ *   scorrimento verticale automatico sopra la tastiera.
  * - Smartphone verticale e Tablet (Portrait & Landscape): adotta l'AlertDialog
  *   standard Material 3, dove lo spazio verticale è ampiamente sufficiente.
  */
@@ -391,11 +392,14 @@ private fun ScorePreviewCard(
  * 4A. LAYOUT ORIZZONTALE A 3 FASCE (Smartphone Landscape Dialog)
  * ====================================================================
  * 🧠 UX & UI DESIGN:
- * Evita la divisione a 2 colonne che comprime i pulsanti Annulla/Salva a sinistra.
- * Sfrutta invece la larghezza orizzontale organizzando la fascia centrale su due livelli:
- * - Sopra: [ Campo di testo + X ] affiancato a [ Punteggio attuale → Risultato ±Delta ]
- * - Sotto: Barra unificata con [ − | + | × | ÷ ] equispaziati a tutta larghezza
- * lasciando l'intestazione compatta in alto e i tasti Annulla/Salva simmetrici in basso.
+ * Mantiene proporzioni ariose e ben bilanciate (larghezza massima 520.dp):
+ * - Fascia 1: Intestazione compatta con icona calcolatrice, titolo e descrizione
+ * - Fascia 2: [ Campo di testo + X ] affiancato a [ Punteggio attuale → Risultato ±Delta ]
+ *             con la barra unificata [ − | + | × | ÷ ] subito sotto
+ * - Fascia 3: Pulsanti Annulla / Salva simmetrici in basso
+ * L'abbinamento di `decorFitsSystemWindows = false` e `.imePadding()` sulla Surface
+ * adatta automaticamente l'altezza della scheda allo spazio visibile sopra la tastiera,
+ * rendendo scorrevole la Column interna senza comprimere i controlli.
  */
 @Composable
 private fun ScoreEditDialogLandscape(
@@ -415,11 +419,16 @@ private fun ScoreEditDialogLandscape(
     Dialog(
         // Callback invocata dal sistema se l'utente tocca lo 'Scrim' (sfondo oscurato) o preme il tasto Back.
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             modifier = Modifier
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .statusBarsPadding()
+                .imePadding()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .wrapContentHeight(),
@@ -430,7 +439,7 @@ private fun ScoreEditDialogLandscape(
             shadowElevation = 12.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
         ) {
-            // verticalScroll permette di scorrere se la tastiera copre parzialmente lo schermo
+            // verticalScroll consente di scorrere il dialog dentro lo spazio disponibile sopra la tastiera
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -536,7 +545,7 @@ private fun ScoreEditDialogLandscape(
 
                     // Barra unificata con i 4 operatori aritmetici (−, +, ×, ÷) a tutta larghezza
                     ArithmeticOperatorsRow(
-                        buttonHeight = 40.dp,
+                        buttonHeight = 42.dp,
                         onInsertOperator = onInsertOperator
                     )
                 }
