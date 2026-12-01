@@ -7,6 +7,7 @@ import android.content.Context // Contesto Android per Intent di condivisione e 
 import android.view.View // Riferimento alla View nativa per cattura Bitmap del grafico
 import androidx.compose.animation.AnimatedVisibility // Animazione fluida di apertura/chiusura dettagli card
 import androidx.compose.animation.animateColorAsState // Transizione cromatica del bordo card espansa
+import androidx.compose.animation.core.MutableTransitionState // Stato per rilevare il completamento dell'animazione
 import androidx.compose.animation.core.animateFloatAsState // Rotazione fluida della freccia di espansione
 import androidx.compose.animation.core.tween // Curva temporale per le micro-animazioni
 import androidx.compose.foundation.BorderStroke // Bordi sottili Material 3 Expressive
@@ -242,8 +243,12 @@ fun MatchHistoryCard(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    // Variabile di stato locale per gestire l'apertura/chiusura della singola card
-    var expanded by remember { mutableStateOf(false) }
+    // 🧠 GESTIONE STATO ESPANSIONE E TRANSIZIONE ANIMATA (MutableTransitionState):
+    // Utilizziamo MutableTransitionState per tracciare con precisione lo stato dell'animazione.
+    // 'expandedState.isIdle' indica se la transizione è ferma, permettendo di disabilitare
+    // i pulsanti d'azione durante l'apertura/chiusura della card ed evitare tocchi accidentali.
+    val expandedState = remember { MutableTransitionState(false) }
+    val expanded = expandedState.targetState
 
     // 📸 RIFERIMENTO ALLA VISTA: Salviamo un riferimento alla View di sistema
     // per poter "fotografare" il grafico di questa specifica card.
@@ -280,7 +285,7 @@ fun MatchHistoryCard(
             .combinedClickable(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    expanded = !expanded
+                    expandedState.targetState = !expandedState.targetState
                 },
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -449,7 +454,7 @@ fun MatchHistoryCard(
             // ================================================================
             // PARTE ESPANDIBILE (DETTAGLI E GRAFICO - MATERIAL 3 EXPRESSIVE)
             // ================================================================
-            AnimatedVisibility(visible = expanded) {
+            AnimatedVisibility(visibleState = expandedState) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -782,6 +787,12 @@ fun MatchHistoryCard(
                         val actionBtnRadius = if (compact) 10.dp else 12.dp
                         val actionIconSize = if (compact) 17.dp else 20.dp
 
+                        // 🧠 INIBIZIONE TEMPORANEA PULSANTI DURANTE TRANSIZIONE ANIMATA:
+                        // 'isActionsEnabled' è true SOLO quando la card ha completato la transizione ed è ferma e aperta
+                        // (expandedState.isIdle && expandedState.currentState). Durante l'apertura o la chiusura della card,
+                        // i tocchi accidentali sui pulsanti Condividi ed Elimina vengono ignorati per prevenire cancellazioni o condivisioni non intenzionali.
+                        val isActionsEnabled = expandedState.isIdle && expandedState.currentState
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
@@ -789,6 +800,7 @@ fun MatchHistoryCard(
                             // Pulsante tonale Condividi (cattura Bitmap del grafico + testo report)
                             Surface(
                                 onClick = {
+                                    if (!isActionsEnabled) return@Surface
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
                                     val playersData = record.allPlayers.map { Pair(it.name, it.score) }
@@ -847,6 +859,7 @@ fun MatchHistoryCard(
                             // Pulsante tonale Elimina (eliminazione ottimistica con Undo Snackbar)
                             Surface(
                                 onClick = {
+                                    if (!isActionsEnabled) return@Surface
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     val removedIndex = onDeleteMatch()
 
