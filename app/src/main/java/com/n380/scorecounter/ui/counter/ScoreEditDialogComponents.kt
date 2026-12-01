@@ -2,6 +2,7 @@ package com.n380.scorecounter.ui.counter
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,9 +10,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -37,20 +38,22 @@ import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.ClearInputButton
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
-import kotlin.text.iterator
+
+// Set centralizzato degli operatori aritmetici supportati nelle espressioni a catena
+private val ARITHMETIC_OPERATORS = setOf('+', '-', '×', '÷')
 
 /**
  * ====================================================================
  * COMPONENTE: ScoreEditDialog (Modale Modifica Punteggio Manuale)
  * ====================================================================
  * Dialog adattivo per la modifica manuale del punteggio con supporto alle
- * espressioni aritmetiche a catena (es. 45+15-5), anteprima live e tastierino
- * numerico ottimizzato.
+ * espressioni aritmetiche a catena (es. 45+15×2-5÷5), anteprima live comparativa
+ * e tastierino numerico ottimizzato.
  *
  * 🧠 RESPONSIVE ROUTING:
  * - Smartphone in orizzontale (isCompactLandscape): adotta un layout orizzontale
- *   a 3 fasce (intestazione compatta, area input+operatori+anteprima affiancati
- *   su una riga, pulsanti Annulla/Salva a tutta larghezza) con scroll attivo.
+ *   a 3 fasce (intestazione compatta, area input+anteprima con barra unificata
+ *   dei 4 operatori sottostante, pulsanti Annulla/Salva a tutta larghezza) con scroll attivo.
  * - Smartphone verticale e Tablet (Portrait & Landscape): adotta l'AlertDialog
  *   standard Material 3, dove lo spazio verticale è ampiamente sufficiente.
  */
@@ -68,7 +71,7 @@ fun ScoreEditDialog(
     // 1. STATE MANAGEMENT (Gestione dello Stato e del Cursore)
     // Usiamo TextFieldValue invece di String. Una String contiene solo i caratteri.
     // TextFieldValue è una data class complessa che memorizza:
-    // - text: La stringa attuale (es. "45" oppure "45+15-5").
+    // - text: La stringa attuale (es. "45" oppure "45+15×2-5").
     // - selection: L'oggetto TextRange che definisce dove si trova il cursore o la selezione evidenziata.
     // - composition: Usato per le tastiere predittive.
     var scoreInput by remember {
@@ -85,8 +88,8 @@ fun ScoreEditDialog(
     }
 
     // 🧠 CALCOLO IN TEMPO REALE DELL'ESPRESSIONE A CATENA:
-    // Valutiamo live la stringa digitata (es. "45+15+20-5" -> 75).
-    // Se il campo è vuoto o contiene solo un segno isolato ("+" o "-"), restituisce null.
+    // Valutiamo live la stringa digitata rispettando la precedenza di × e ÷ rispetto a + e -.
+    // Se il campo è vuoto, contiene solo un segno isolato o divide per zero, restituisce null.
     val evaluatedScore = remember(scoreInput.text) {
         evaluateChainedExpression(scoreInput.text)
     }
@@ -94,18 +97,6 @@ fun ScoreEditDialog(
     // Calcoliamo anche la differenza rispetto al punteggio iniziale del giocatore per mostrarla nell'anteprima
     val currentPlayerScore = player.score
     val previewDelta = evaluatedScore?.let { it - currentPlayerScore }
-
-    // Stringa formattata per la pillola con anteprima live del punteggio totale e dello scarto (delta)
-    val previewText = if (evaluatedScore != null) {
-        val deltaSuffix = when {
-            previewDelta == null || previewDelta == 0 -> ""
-            previewDelta > 0 -> " (+$previewDelta)"
-            else -> " ($previewDelta)"
-        }
-        "= $evaluatedScore$deltaSuffix"
-    } else {
-        "= —"
-    }
 
     // 2. FOCUS TREE (Albero del Focus)
     // FocusRequester è un proxy che ci permette di inviare comandi all'albero del focus di Compose.
@@ -124,9 +115,10 @@ fun ScoreEditDialog(
         focusRequester.requestFocus() // Spinge programmaticamente l'evento di focus sul nodo collegato.
     }
 
-    // 🧠 FUNZIONE DI SUPPORTO PER I TASTI RAPIDI (+ e -):
+    // 🧠 FUNZIONE DI SUPPORTO PER I 4 TASTI RAPIDI (−, +, ×, ÷):
     // Inserisce l'operatore nella posizione corrente del cursore, evitando doppi operatori consecutivi
-    // (es. se prima del cursore c'è già un '+' e premi '-', lo sostituisce con '-').
+    // (es. se prima del cursore c'è già un '+' e premi '×', lo sostituisce con '×') ed impedendo
+    // l'inserimento di '×' o '÷' all'inizio assoluto dell'espressione.
     val insertOperator: (Char) -> Unit = { op ->
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         val currentText = scoreInput.text
@@ -136,25 +128,31 @@ fun ScoreEditDialog(
         val beforeCursor = currentText.substring(0, start)
         val afterCursor = currentText.substring(end)
 
-        // Se subito prima del cursore c'è già un operatore (+ o -), lo rimpiazziamo invece di affiancarlo
-        val cleanedBefore = if (beforeCursor.lastOrNull() == '+' || beforeCursor.lastOrNull() == '-') {
+        // Rimuoviamo un eventuale operatore immediatamente precedente al cursore per sostituirlo
+        val hasTrailingOperator = beforeCursor.lastOrNull() in ARITHMETIC_OPERATORS
+        val cleanedBefore = if (hasTrailingOperator) {
             beforeCursor.dropLast(1)
         } else {
             beforeCursor
         }
 
-        val updatedText = normalizeExpressionInput(cleanedBefore + op + afterCursor)
-        val newCursorPos = (cleanedBefore.length + 1).coerceAtMost(updatedText.length)
+        // Un'espressione può iniziare solo con una cifra oppure con i segni unari '+' o '-'
+        if (cleanedBefore.isEmpty() && (op == '×' || op == '÷')) {
+            focusRequester.requestFocus()
+        } else {
+            val updatedText = normalizeExpressionInput(cleanedBefore + op + afterCursor)
+            val newCursorPos = (cleanedBefore.length + 1).coerceAtMost(updatedText.length)
 
-        scoreInput = TextFieldValue(
-            text = updatedText,
-            selection = TextRange(newCursorPos)
-        )
-        focusRequester.requestFocus()
+            scoreInput = TextFieldValue(
+                text = updatedText,
+                selection = TextRange(newCursorPos)
+            )
+            focusRequester.requestFocus()
+        }
     }
 
     val onScoreInputChange: (TextFieldValue) -> Unit = { newValue ->
-        // Sanitizziamo e normalizziamo l'espressione (accetta cifre, '+' e '-')
+        // Sanitizziamo e normalizziamo l'espressione (accetta cifre, '+', '-', '×' e '÷')
         val sanitizedText = normalizeExpressionInput(newValue.text)
         val adjustedCursor = newValue.selection.end.coerceIn(0, sanitizedText.length)
         scoreInput = TextFieldValue(
@@ -191,9 +189,10 @@ fun ScoreEditDialog(
     if (isCompactLandscape) {
         ScoreEditDialogLandscape(
             playerName = player.name,
+            currentScore = currentPlayerScore,
             scoreInput = scoreInput,
             evaluatedScore = evaluatedScore,
-            previewText = previewText,
+            previewDelta = previewDelta,
             focusRequester = focusRequester,
             haptic = haptic,
             onScoreInputChange = onScoreInputChange,
@@ -205,9 +204,10 @@ fun ScoreEditDialog(
     } else {
         ScoreEditDialogPortrait(
             playerName = player.name,
+            currentScore = currentPlayerScore,
             scoreInput = scoreInput,
             evaluatedScore = evaluatedScore,
-            previewText = previewText,
+            previewDelta = previewDelta,
             focusRequester = focusRequester,
             haptic = haptic,
             onScoreInputChange = onScoreInputChange,
@@ -221,20 +221,189 @@ fun ScoreEditDialog(
 
 /**
  * ====================================================================
+ * SUB-COMPONENTE UI: ArithmeticOperatorsRow (Barra Unificata 4 Operatori)
+ * ====================================================================
+ * Racchiude i quattro operatori aritmetici (−, +, ×, ÷) in un'unica barra
+ * segmentata dal colore tonale uniforme con divisori verticali sottili.
+ * Questo approccio mantiene coerenza cromatica con Material 3 ed evita
+ * sia il contrasto multicolore sia l'ambiguità di uno switch di stato.
+ */
+@Composable
+private fun ArithmeticOperatorsRow(
+    buttonHeight: Dp,
+    onInsertOperator: (Char) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val operators = listOf(
+        "−" to '-',
+        "+" to '+',
+        "×" to '×',
+        "÷" to '÷'
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(buttonHeight),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            operators.forEachIndexed { index, (symbol, operatorChar) ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onInsertOperator(operatorChar) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = symbol,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Divisore verticale sottile tra i segmenti per separare chiaramente le aree tattili
+                if (index < operators.lastIndex) {
+                    VerticalDivider(
+                        modifier = Modifier
+                            .fillMaxHeight(0.55f)
+                            .width(1.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * ====================================================================
+ * SUB-COMPONENTE UI: ScorePreviewCard (Anteprima Live Comparativa)
+ * ====================================================================
+ * Mostra la transizione chiara tra il punteggio attuale del giocatore e il
+ * risultato calcolato dall'espressione (es. "3  →  8  [+5]"), evidenziando
+ * lo scarto tramite un badge tonale compatto.
+ */
+@Composable
+private fun ScorePreviewCard(
+    currentScore: Int,
+    evaluatedScore: Int?,
+    previewDelta: Int?,
+    height: Dp,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.height(height),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            // 1. Punteggio attuale di partenza (attenuato per dare gerarchia al risultato)
+            Text(
+                text = currentScore.toString(),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFeatureSettings = "tnum"
+                ),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                maxLines = 1,
+                softWrap = false
+            )
+
+            // 2. Freccia direzionale di transizione
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .size(18.dp)
+            )
+
+            // 3. Punteggio finale calcolato in tempo reale (protagonista visivo)
+            AutoResizedText(
+                text = evaluatedScore?.toString() ?: "—",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFeatureSettings = "tnum"
+                ),
+                fontWeight = FontWeight.Black,
+                color = if (evaluatedScore != null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                }
+            )
+
+            // 4. Badge compatto con lo scarto (delta) rispetto al punteggio iniziale
+            if (previewDelta != null && previewDelta != 0) {
+                val isPositive = previewDelta > 0
+                val deltaLabel = if (isPositive) "+$previewDelta" else previewDelta.toString()
+                val badgeContainer = if (isPositive) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.errorContainer
+                }
+                val badgeContent = if (isPositive) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onErrorContainer
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = badgeContainer,
+                    contentColor = badgeContent
+                ) {
+                    Text(
+                        text = deltaLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * ====================================================================
  * 4A. LAYOUT ORIZZONTALE A 3 FASCE (Smartphone Landscape Dialog)
  * ====================================================================
  * 🧠 UX & UI DESIGN:
  * Evita la divisione a 2 colonne che comprime i pulsanti Annulla/Salva a sinistra.
- * Sfrutta invece la larghezza orizzontale affiancando su una singola riga:
- * [ Campo di testo + X ]  [ - ]  [ + ]  [ = Anteprima Live ]
+ * Sfrutta invece la larghezza orizzontale organizzando la fascia centrale su due livelli:
+ * - Sopra: [ Campo di testo + X ] affiancato a [ Punteggio attuale → Risultato ±Delta ]
+ * - Sotto: Barra unificata con [ − | + | × | ÷ ] equispaziati a tutta larghezza
  * lasciando l'intestazione compatta in alto e i tasti Annulla/Salva simmetrici in basso.
  */
 @Composable
 private fun ScoreEditDialogLandscape(
     playerName: String,
+    currentScore: Int,
     scoreInput: TextFieldValue,
     evaluatedScore: Int?,
-    previewText: String,
+    previewDelta: Int?,
     focusRequester: FocusRequester,
     haptic: HapticFeedback,
     onScoreInputChange: (TextFieldValue) -> Unit,
@@ -311,111 +480,65 @@ private fun ScoreEditDialogLandscape(
                     }
                 }
 
-                // FASCIA 2: AREA DI CALCOLO UNIFICATA (Campo di testo + Tasti - / + + Anteprima Live)
-                Row(
+                // FASCIA 2: AREA DI CALCOLO UNIFICATA (Input + Anteprima sopra, 4 Operatori sotto)
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 5. COMPONENTE UI: CAMPO TESTUALE PER ESPRESSIONI A CATENA
-                    OutlinedTextField(
-                        value = scoreInput, // Associa lo stato (TextFieldValue) alla UI
-                        onValueChange = onScoreInputChange,
-                        // Binding del FocusRequester al modificatore di questo specifico componente.
-                        modifier = Modifier
-                            .weight(1.35f)
-                            .focusRequester(focusRequester),
-                        // Stondatura coerente con i campi di testo (Module style)
-                        shape = RoundedCornerShape(12.dp),
-                        // singleLine disabilita il comportamento "multiline" (non crea a capo "\n")
-                        // ed è propedeutico affinché imeAction venga rispettata dalla tastiera (IME).
-                        singleLine = true,
-                        // Pulsante rapido di pulizia coerente con la barra di ricerca della Home
-                        trailingIcon = {
-                            if (scoreInput.text.isNotEmpty()) {
-                                ClearInputButton(
-                                    onClick = onClearInput,
-                                    contentDescription = stringResource(R.string.btn_cancella),
-                                    modifier = Modifier.padding(end = 6.dp)
-                                )
-                            }
-                        },
-                        // Configurazione dell'Input Method Editor (IME) del sistema Android.
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number, // Forza il layout numerico dell'hardware/software.
-                            imeAction = ImeAction.Done          // Setta l'action button della tastiera su "Fatto/Spunta".
-                        ),
-                        // Intercettazione dell'evento emesso dalla tastiera (quando l'utente preme la Spunta).
-                        keyboardActions = KeyboardActions(
-                            onDone = { onApplyChanges() }
-                        )
-                    )
-
-                    // Pulsante rapido '-' a sinistra (asse numerico coerente con le card giocatori)
-                    FilledTonalButton(
-                        onClick = { onInsertOperator('-') },
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Remove,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Pulsante rapido '+' a destra, accanto all'anteprima del risultato
-                    FilledTonalButton(
-                        onClick = { onInsertOperator('+') },
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    // Pillola con anteprima live del punteggio totale e dello scarto (delta)
-                    Surface(
-                        modifier = Modifier
-                            .weight(0.85f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    ) {
-                        Box(
+                        // 5. COMPONENTE UI: CAMPO TESTUALE PER ESPRESSIONI A CATENA
+                        OutlinedTextField(
+                            value = scoreInput, // Associa lo stato (TextFieldValue) alla UI
+                            onValueChange = onScoreInputChange,
+                            // Binding del FocusRequester al modificatore di questo specifico componente.
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            AutoResizedText(
-                                text = previewText,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (evaluatedScore != null) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                .weight(1.25f)
+                                .focusRequester(focusRequester),
+                            // Stondatura coerente con i campi di testo (Module style)
+                            shape = RoundedCornerShape(12.dp),
+                            // singleLine disabilita il comportamento "multiline" (non crea a capo "\n")
+                            // ed è propedeutico affinché imeAction venga rispettata dalla tastiera (IME).
+                            singleLine = true,
+                            // Pulsante rapido di pulizia coerente con la barra di ricerca della Home
+                            trailingIcon = {
+                                if (scoreInput.text.isNotEmpty()) {
+                                    ClearInputButton(
+                                        onClick = onClearInput,
+                                        contentDescription = stringResource(R.string.btn_cancella),
+                                        modifier = Modifier.padding(end = 6.dp)
+                                    )
                                 }
+                            },
+                            // Configurazione dell'Input Method Editor (IME) del sistema Android.
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number, // Forza il layout numerico dell'hardware/software.
+                                imeAction = ImeAction.Done          // Setta l'action button della tastiera su "Fatto/Spunta".
+                            ),
+                            // Intercettazione dell'evento emesso dalla tastiera (quando l'utente preme la Spunta).
+                            keyboardActions = KeyboardActions(
+                                onDone = { onApplyChanges() }
                             )
-                        }
+                        )
+
+                        // Riquadro con anteprima comparativa live (punteggio attuale -> risultato ±delta)
+                        ScorePreviewCard(
+                            currentScore = currentScore,
+                            evaluatedScore = evaluatedScore,
+                            previewDelta = previewDelta,
+                            height = 56.dp,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
+
+                    // Barra unificata con i 4 operatori aritmetici (−, +, ×, ÷) a tutta larghezza
+                    ArithmeticOperatorsRow(
+                        buttonHeight = 40.dp,
+                        onInsertOperator = onInsertOperator
+                    )
                 }
 
                 // FASCIA 3: PULSANTI ANNULLA / SALVA A TUTTA LARGHEZZA (Pattern Material 3)
@@ -471,9 +594,10 @@ private fun ScoreEditDialogLandscape(
 @Composable
 private fun ScoreEditDialogPortrait(
     playerName: String,
+    currentScore: Int,
     scoreInput: TextFieldValue,
     evaluatedScore: Int?,
-    previewText: String,
+    previewDelta: Int?,
     focusRequester: FocusRequester,
     haptic: HapticFeedback,
     onScoreInputChange: (TextFieldValue) -> Unit,
@@ -556,85 +680,24 @@ private fun ScoreEditDialogPortrait(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // 6. BARRA OPERATORI RAPIDI (- / +) E ANTEPRIMA RISULTATO IN TEMPO REALE
-                // 🧠 UX DESIGN: Poiché molte tastiere numeriche su Android nascondono il tasto '+',
-                // affianchiamo due pulsanti tattili '-' e '+' (ordinati lungo l'asse numerico)
-                // alla pillola con il risultato calcolato in tempo reale.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Pulsante rapido '-' a sinistra (asse numerico coerente con le card giocatori)
-                    FilledTonalButton(
-                        onClick = { onInsertOperator('-') },
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(42.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Remove,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                // 6. BARRA UNIFICATA DEI 4 OPERATORI (−, +, ×, ÷) E ANTEPRIMA COMPARATIVA LIVE
+                // 🧠 UX DESIGN: Poiché le tastiere numeriche su Android nascondono '+', '×' e '÷',
+                // raccogliamo i 4 operatori in un'unica barra segmentata dal tono uniforme e
+                // mostriamo subito sotto la transizione "punteggio attuale → punteggio finale ±delta".
+                ArithmeticOperatorsRow(
+                    buttonHeight = 42.dp,
+                    onInsertOperator = onInsertOperator
+                )
 
-                    // Pulsante rapido '+' a destra, accanto all'anteprima del risultato
-                    FilledTonalButton(
-                        onClick = { onInsertOperator('+') },
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(42.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    // Pillola con anteprima live del punteggio totale e dello scarto (delta)
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            AutoResizedText(
-                                text = previewText,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (evaluatedScore != null) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                }
-                            )
-                        }
-                    }
-                }
+                ScorePreviewCard(
+                    currentScore = currentScore,
+                    evaluatedScore = evaluatedScore,
+                    previewDelta = previewDelta,
+                    height = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -687,18 +750,35 @@ private fun ScoreEditDialogPortrait(
 
 /**
  * ====================================================================
- * HELPER PARSER ESPRESSIONI A CATENA (Addizioni e Sottrazioni)
+ * HELPER PARSER ESPRESSIONI A CATENA (Addizioni, Sottrazioni, Moltiplicazioni e Divisioni)
  * ====================================================================
- * Filtra e normalizza l'input dell'utente ammettendo solo cifre e segni (+ / -),
- * evitando due operatori consecutivi (es. "45+-" viene normalizzato in "45-").
+ * Filtra e normalizza l'input dell'utente ammettendo solo cifre e segni (+, -, ×, ÷),
+ * convertendo eventuali caratteri ASCII (*, /, −) nei simboli tipografici standard
+ * ed evitando due operatori consecutivi (es. "45+×" viene normalizzato in "45×").
  */
 private fun normalizeExpressionInput(raw: String): String {
     val result = StringBuilder()
-    for (ch in raw) {
+    for (rawChar in raw) {
+        val ch = when (rawChar) {
+            '*' -> '×'
+            '/' -> '÷'
+            '−' -> '-'
+            else -> rawChar
+        }
+
         if (ch.isDigit()) {
             result.append(ch)
-        } else if (ch == '+' || ch == '-') {
-            if (result.isNotEmpty() && (result.last() == '+' || result.last() == '-')) {
+        } else if (ch in ARITHMETIC_OPERATORS) {
+            if (result.isEmpty()) {
+                // All'inizio dell'espressione sono ammessi solo i segni unari '+' e '-'
+                if (ch == '+' || ch == '-') {
+                    result.append(ch)
+                }
+            } else if (result.last() in ARITHMETIC_OPERATORS) {
+                // Se l'unico carattere presente è un segno iniziale, non lo sostituiamo con '×' o '÷'
+                if (result.length == 1 && (ch == '×' || ch == '÷')) {
+                    continue
+                }
                 // Sostituisce l'operatore precedente anziché accodarlo
                 result.setCharAt(result.length - 1, ch)
             } else {
@@ -710,42 +790,84 @@ private fun normalizeExpressionInput(raw: String): String {
 }
 
 /**
- * Valuta da sinistra a destra un'espressione composta da somme e sottrazioni (es. "45+15+20-5" -> 75).
- * Se l'utente ha appena digitato un operatore finale in sospeso (es. "45+"), calcola comunque
+ * Valuta un'espressione composta da +, -, × e ÷ rispettando la precedenza standard
+ * degli operatori (prima moltiplicazioni e divisioni da sinistra a destra, poi somme e sottrazioni).
+ * Se l'utente ha appena digitato un operatore finale in sospeso (es. "45×"), calcola comunque
  * il risultato parziale valido ("45") per mantenere fluida l'anteprima live.
- * Restituisce null se non è presente alcuna cifra valida.
+ * Restituisce null se non è presente alcuna cifra valida oppure in caso di divisione per zero.
  */
 private fun evaluateChainedExpression(input: String): Int? {
-    val cleaned = input.trim().trimEnd('+', '-')
+    val cleaned = input.trim().trimEnd('+', '-', '×', '÷')
     if (cleaned.isEmpty()) return null
 
-    var total = 0L
-    var currentSign = 1
+    // Fase 1: Tokenizzazione in lista di numeri (Long) e operatori (+, -, ×, ÷)
+    val numbers = mutableListOf<Long>()
+    val operators = mutableListOf<Char>()
+    var currentSign = 1L
     var currentNumber = StringBuilder()
-    var hasAnyDigit = false
+    var expectingNumber = true
 
-    for (i in cleaned.indices) {
-        val ch = cleaned[i]
+    for (ch in cleaned) {
         when {
             ch.isDigit() -> {
                 currentNumber.append(ch)
-                hasAnyDigit = true
+                expectingNumber = false
             }
-            ch == '+' || ch == '-' -> {
-                if (currentNumber.isNotEmpty()) {
+            ch in ARITHMETIC_OPERATORS -> {
+                if (expectingNumber) {
+                    // Gestisce eventuale segno unario iniziale (+ o -)
+                    if (ch == '-') currentSign = -1L
+                } else {
                     val value = currentNumber.toString().toLongOrNull() ?: return null
-                    total += currentSign * value
+                    numbers.add(currentSign * value)
+                    operators.add(ch)
                     currentNumber = StringBuilder()
+                    currentSign = 1L
+                    expectingNumber = true
                 }
-                currentSign = if (ch == '-') -1 else 1
             }
         }
     }
 
     if (currentNumber.isNotEmpty()) {
         val value = currentNumber.toString().toLongOrNull() ?: return null
-        total += currentSign * value
+        numbers.add(currentSign * value)
     }
 
-    return if (hasAnyDigit) total.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() else null
+    if (numbers.isEmpty()) return null
+
+    // Fase 2: Risoluzione prioritaria di moltiplicazioni (×) e divisioni (÷) da sinistra a destra
+    val additiveNumbers = mutableListOf(numbers[0])
+    val additiveOperators = mutableListOf<Char>()
+
+    for (i in operators.indices) {
+        val op = operators[i]
+        val nextNum = numbers.getOrNull(i + 1) ?: break
+        when (op) {
+            '×' -> {
+                val prev = additiveNumbers.removeAt(additiveNumbers.lastIndex)
+                additiveNumbers.add(prev * nextNum)
+            }
+            '÷' -> {
+                // Protezione contro la divisione per zero
+                if (nextNum == 0L) return null
+                val prev = additiveNumbers.removeAt(additiveNumbers.lastIndex)
+                additiveNumbers.add(prev / nextNum)
+            }
+            else -> {
+                additiveOperators.add(op)
+                additiveNumbers.add(nextNum)
+            }
+        }
+    }
+
+    // Fase 3: Risoluzione lineare di addizioni (+) e sottrazioni (-)
+    var total = additiveNumbers[0]
+    for (i in additiveOperators.indices) {
+        val op = additiveOperators[i]
+        val nextNum = additiveNumbers.getOrNull(i + 1) ?: break
+        total = if (op == '-') total - nextNum else total + nextNum
+    }
+
+    return total.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
 }
