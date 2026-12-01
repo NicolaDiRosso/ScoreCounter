@@ -1247,17 +1247,22 @@ package com.n380.scorecounter.ui.counter
  * ====================================================================
  * SUB-COMPONENTE DIDATTICO: StartPlayerBadge
  * ====================================================================
- * Piccolo badge Material 3 / Material You ad alto contrasto visivo che reca
+ * Piccolo badge Material 3 / Material You traslucido che reca
  * l'icona Play e la scritta "Inizia!" per indicare il primo giocatore estratto dal turno casuale.
  * ====================================================================
  */
 @Composable
 private fun StartPlayerBadge() {
     Surface(
+        // Angoli arrotondati a 8.dp coerenti con la geometria delle card dell'app
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.35f))
+        // Velatura neutra basata su onSurface (14%): crea uno stacco leggibile su qualsiasi colore
+        // giocatore senza usare il riempimento pieno primary tipico dei pulsanti
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+        // Testo e icona in onSurface (bianco in dark mode, scuro in light mode) come i nomi dei giocatori
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        // Nessun bordo e nessuna ombra: evita l'aspetto di un OutlinedButton e resta piatto sulla card
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1278,4 +1283,3 @@ private fun StartPlayerBadge() {
         }
     }
 }
-
