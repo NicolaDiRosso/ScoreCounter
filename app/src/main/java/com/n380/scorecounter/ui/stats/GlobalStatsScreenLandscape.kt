@@ -1,7 +1,13 @@
 package com.n380.scorecounter.ui.stats
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,15 +17,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -28,36 +35,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
-import com.n380.scorecounter.model.getHistoricalCecchino
-import com.n380.scorecounter.model.getHistoricalFenice
-import com.n380.scorecounter.model.getHistoricalGambero
-import com.n380.scorecounter.model.getHistoricalDittatore
-import com.n380.scorecounter.model.getHistoricalPredatore
-import com.n380.scorecounter.model.getHistoricalTestaATesta
-import com.n380.scorecounter.model.getHistoricalLumaca
-import com.n380.scorecounter.model.getHistoricalDiesel
-import com.n380.scorecounter.model.getWinnerNames
-import com.n380.scorecounter.model.getWinnerFormattedNames
-import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.model.HeadToHeadStats
 import com.n380.scorecounter.model.VsPlayerOption
+import com.n380.scorecounter.model.getHistoricalCecchino
+import com.n380.scorecounter.model.getHistoricalDiesel
+import com.n380.scorecounter.model.getHistoricalDittatore
+import com.n380.scorecounter.model.getHistoricalFenice
+import com.n380.scorecounter.model.getHistoricalGambero
+import com.n380.scorecounter.model.getHistoricalLumaca
+import com.n380.scorecounter.model.getHistoricalPredatore
+import com.n380.scorecounter.model.getHistoricalTestaATesta
+import com.n380.scorecounter.model.getWinnerFormattedNames
+import com.n380.scorecounter.model.getWinnerNames
+import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.formatDate
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.viewmodel.MatchViewModel
 
 /**
-- ====================================================================
-- SCHERMATA DIDATTICA: GlobalStatsScreenLandscape (Statistiche in Orizzontale)
-- ====================================================================
-- 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (REATTIVITÀ ORIZZONTALE):
+ * ====================================================================
+ * SCHERMATA DIDATTICA: GlobalStatsScreenLandscape (Statistiche in Orizzontale)
+ * ====================================================================
+ * 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (REATTIVITÀ ORIZZONTALE):
  *
-- 1. ARCHITETTURA A 2 PANNELLI (Row + Weights):
--    - Pannello Sinistro (weight = 0.36f): Contiene il Titolo, il Selettore a schede,
--      la Tavola contenitiva (Statistiche Generali oppure Selettori + Tabellone VS),
--      ed il pulsante "Chiudi Statistiche" distanziato in basso.
--    - Pannello Destro (weight = 0.64f): Contiene una Griglia Adattiva a 2-3 colonne (LazyVerticalGrid)
--      che mostra i record storici (in modalità Generali) oppure le metriche incrociate (in modalità VS).
-- ====================================================================
+ * 1. ARCHITETTURA A 2 PANNELLI (Row + Weights):
+ *    - Pannello Sinistro (weight = 0.36f): Contiene il Titolo, il Selettore a schede,
+ *      la Tavola contenitiva (Statistiche Generali oppure Selettori + Tabellone VS),
+ *      ed il pulsante "Chiudi Statistiche" distanziato in basso.
+ *    - Pannello Destro (weight = 0.64f): Contiene una Griglia Adattiva a 2-3 colonne (LazyVerticalGrid)
+ *      che mostra i record storici (in modalità Generali) oppure le metriche incrociate (in modalità VS).
+ * ====================================================================
  */
 @Composable
 fun GlobalStatsScreenLandscape(
@@ -257,182 +264,97 @@ fun GlobalStatsScreenLandscape(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // ------------------------------------------------------------
-                        // CARD 1: CAMPIONE ASSOLUTO (Sfondo Primario + Animazione Shimmer)
+                        // CARD 1: CAMPIONE ASSOLUTO (Componente dedicato ChampionHeroCard)
                         // ------------------------------------------------------------
-                        val infiniteTransition = rememberInfiniteTransition(label = "shimmer_campione_land")
-                        val translateAnim by infiniteTransition.animateFloat(
-                            initialValue = -500f,
-                            targetValue = 2000f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(durationMillis = 4500, easing = LinearEasing),
-                                repeatMode = RepeatMode.Restart
-                            ),
-                            label = "shimmer_translation_campione_land"
-                        )
-                        val shimmerColor = MaterialTheme.colorScheme.primary
-                        val shimmerBrush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                shimmerColor.copy(alpha = 0.3f),
-                                Color.Transparent
-                            ),
-                            start = Offset(translateAnim, translateAnim),
-                            end = Offset(translateAnim + 400f, translateAnim + 400f)
+                        ChampionHeroCard(
+                            bestPlayerNames = bestPlayerNames,
+                            winsCount = bestPlayer?.value ?: 0,
+                            isCompact = true
                         )
 
-                        // Forma condivisa per ritagliare sia la Card sia il riflesso shimmer
-                        val championCardShape = RoundedCornerShape(20.dp)
-
+                        // ------------------------------------------------------------
+                        // CARD 2: RIEPILOGO GENERALE (Partite Giocate e Tempo Totale)
+                        // ------------------------------------------------------------
                         Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // .clip() va PRIMA di .drawWithContent per tagliare gli spigoli della luce
-                                .clip(championCardShape)
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(brush = shimmerBrush)
-                                },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                            shape = championCardShape
-                        ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp)
-                        ) {
-                            // Medaglia gigante in sottofondo
-                            Icon(
-                                imageVector = Icons.Filled.WorkspacePremium,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.25f),
-                                modifier = Modifier
-                                    .size(85.dp)
-                                    .align(Alignment.CenterEnd)
-                                    .offset(x = 10.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                             )
-
-                            Column(modifier = Modifier.fillMaxWidth(0.75f)) {
-                                AutoResizedText(
-                                    text = stringResource(R.string.titolo_campione_assoluto),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                AutoResizedText(
-                                    text = bestPlayerNames ?: stringResource(R.string.nessuno),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(vertical = 2.dp)
-                                )
-                                Surface(
-                                    modifier = Modifier.padding(top = 4.dp),
-                                    shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.titolo_riepilogo_generale),
+                                    style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary,
-                                    shadowElevation = 2.dp
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp)
                                     ) {
                                         Icon(
-                                            Icons.Filled.EmojiEvents,
+                                            imageVector = Icons.Filled.Style,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(18.dp).padding(end = 4.dp)
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
                                         )
-                                        Text(
-                                            text = stringResource(R.string.label_vittorie, bestPlayer?.value ?: 0),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = MaterialTheme.colorScheme.onPrimary
+                                        AutoResizedText(
+                                            text = stringResource(R.string.label_partite_giocate),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(start = 6.dp)
                                         )
                                     }
+                                    MetricPillBadgeLandscape(text = "$totalMatches")
+                                }
+
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Timer,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        AutoResizedText(
+                                            text = stringResource(R.string.label_tempo_giocato),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(start = 6.dp)
+                                        )
+                                    }
+                                    MetricPillBadgeLandscape(text = formatTime(totalSeconds))
                                 }
                             }
                         }
                     }
-
-                    // ------------------------------------------------------------
-                    // CARD 2: RIEPILOGO GENERALE (Partite Giocate e Tempo Totale)
-                    // ------------------------------------------------------------
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.titolo_riepilogo_generale),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Filled.Style,
-                                        null,
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    AutoResizedText(
-                                        text = stringResource(R.string.label_partite_giocate),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(start = 6.dp)
-                                    )
-                                }
-                                Text(
-                                    text = "$totalMatches",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 6.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Filled.Timer,
-                                        null,
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    AutoResizedText(
-                                        text = stringResource(R.string.label_tempo_giocato),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(start = 6.dp)
-                                    )
-                                }
-                                Text(
-                                    text = formatTime(totalSeconds),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
                 }
             }
 
@@ -464,7 +386,9 @@ fun GlobalStatsScreenLandscape(
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.desc_chiudi_icon),
-                        modifier = Modifier.padding(end = 6.dp).size(22.dp)
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(22.dp)
                     )
                     Text(
                         text = stringResource(R.string.btn_chiudi_statistiche),
@@ -476,7 +400,7 @@ fun GlobalStatsScreenLandscape(
         }
 
         // ====================================================================
-        // 📋 PANNELLO DI DESTRA: GRIGLIA DEI RECORD A 2 COLONNE (SENZA ICONE DOPPIE)
+        // 📋 PANNELLO DI DESTRA: GRIGLIA DEI RECORD UNIFORME A 2 COLONNE
         // ====================================================================
         if (selectedTabIndex == 1) {
             // 🧠 PANNELLO DESTRO VS: Griglia comparativa delle metriche e dei premi condivisi
@@ -494,740 +418,331 @@ fun GlobalStatsScreenLandscape(
                 shape = RoundedCornerShape(24.dp)
             ) {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 220.dp),
+                    columns = GridCells.Adaptive(minSize = 230.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 1. RECORD DI PUNTI
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_record_punti") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_record_punti),
                             isExpanded = isExpRecord,
-                            onToggleExpand = { isExpRecord = !isExpRecord }
-                        ) {
-                            if (highestScoreRecord != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = highestScoreRecord.getWinnerFormattedNames(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                highestScoreRecord.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = if (isExpRecord) Int.MAX_VALUE else 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Text(
-                                        text = "${highestScoreRecord.winningScore} pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpRecord) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.label_data_record,
-                                            formatDate(highestScoreRecord.timestamp)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(top = 6.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (highestScoreRecord != null) {
+                                { isExpRecord = !isExpRecord }
+                            } else null,
+                            primaryValue = highestScoreRecord?.getWinnerFormattedNames(),
+                            subtitle = highestScoreRecord?.let {
+                                stringResource(R.string.label_in_partita, it.title)
+                            },
+                            metricText = highestScoreRecord?.let {
+                                "${it.winningScore}${stringResource(R.string.suffix_pt)}"
+                            },
+                            expandedDescription = stringResource(R.string.desc_record_punti),
+                            expandedDateText = highestScoreRecord?.let {
+                                stringResource(
+                                    R.string.label_data_record,
+                                    formatDate(it.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 2. LA PARTITA INFINITA
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_partita_infinita") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_partita_infinita),
                             isExpanded = isExpInfinita,
-                            onToggleExpand = { isExpInfinita = !isExpInfinita }
-                        ) {
-                            if (longestMatch != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = longestMatch.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = if (isExpInfinita) Int.MAX_VALUE else 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f).padding(end = 6.dp)
-                                    )
-                                    Text(
-                                        text = formatTime(longestMatch.durationSeconds),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                                Text(
-                                    text = stringResource(
-                                        R.string.label_vinta_da,
-                                        longestMatch.getWinnerFormattedNames()
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                            onToggleExpand = if (longestMatch != null) {
+                                { isExpInfinita = !isExpInfinita }
+                            } else null,
+                            primaryValue = longestMatch?.title,
+                            subtitle = longestMatch?.let {
+                                stringResource(
+                                    R.string.label_vinta_da,
+                                    it.getWinnerFormattedNames()
                                 )
-                                AnimatedVisibility(visible = isExpInfinita) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.label_giocata_il,
-                                            formatDate(longestMatch.timestamp)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(top = 6.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessuna_partita_cronometrata),
-                                    style = MaterialTheme.typography.bodySmall
+                            },
+                            metricText = longestMatch?.let {
+                                formatTime(it.durationSeconds)
+                            },
+                            expandedDateText = longestMatch?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessuna_partita_cronometrata)
+                        )
                     }
 
                     // 3. IL DITTATORE
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_dittatore") {
+                        val hasDictator = dictatorMatch != null && dictatorMargin > 0
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_dittatore),
                             isExpanded = isExpDittatore,
-                            onToggleExpand = { isExpDittatore = !isExpDittatore }
-                        ) {
-                            if (dictatorMatch != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = dictatorMatch.getWinnerFormattedNames(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_ha_dominato_in,
-                                                dictatorMatch.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = if (isExpDittatore) Int.MAX_VALUE else 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Text(
-                                        text = "+$dictatorMargin pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
+                            onToggleExpand = if (hasDictator) {
+                                { isExpDittatore = !isExpDittatore }
+                            } else null,
+                            primaryValue = if (hasDictator) {
+                                dictatorMatch?.getWinnerFormattedNames()
+                            } else null,
+                            subtitle = if (hasDictator) {
+                                dictatorMatch?.let {
+                                    stringResource(R.string.label_ha_dominato_in, it.title)
+                                }
+                            } else null,
+                            metricText = if (hasDictator) {
+                                "+$dictatorMargin${stringResource(R.string.suffix_pt)}"
+                            } else null,
+                            metricSubLabel = if (hasDictator) {
+                                stringResource(R.string.label_dal_secondo_posto)
+                            } else null,
+                            expandedDateText = if (hasDictator) {
+                                dictatorMatch?.let {
+                                    stringResource(
+                                        R.string.label_data_dominio,
+                                        formatDate(it.timestamp)
                                     )
                                 }
-                                AnimatedVisibility(visible = isExpDittatore) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.label_data_dominio,
-                                            formatDate(dictatorMatch.timestamp)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(top = 6.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_dominio),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
+                            } else null,
+                            emptyMessage = stringResource(R.string.msg_nessun_dominio)
+                        )
                     }
 
                     // 4. IL PIROMANE
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_piromane") {
+                        val hasArsonist = topArsonist != null && topArsonist.value > 0
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_piromane),
                             isExpanded = isExpPiromane,
-                            onToggleExpand = { isExpPiromane = !isExpPiromane }
-                        ) {
-                            if (topArsonist != null && topArsonist.value > 0) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = topArsonist.key,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${topArsonist.value}",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpPiromane) {
-                                    Text(
-                                        text = stringResource(R.string.msg_record_storico),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                            alpha = 0.7f
-                                        ),
-                                        modifier = Modifier.padding(top = 6.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_piromane),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
+                            onToggleExpand = if (hasArsonist) {
+                                { isExpPiromane = !isExpPiromane }
+                            } else null,
+                            primaryValue = if (hasArsonist) topArsonist?.key else null,
+                            subtitle = if (hasArsonist) {
+                                stringResource(R.string.desc_piromane)
+                            } else null,
+                            metricText = if (hasArsonist) "${topArsonist?.value}" else null,
+                            metricSubLabel = if (hasArsonist) {
+                                stringResource(R.string.label_volte_on_fire)
+                            } else null,
+                            metricAccentColor = Color(0xFFF3AF38),
+                            expandedDateText = if (hasArsonist) {
+                                stringResource(R.string.msg_record_storico)
+                            } else null,
+                            emptyMessage = stringResource(R.string.msg_nessun_piromane)
+                        )
                     }
 
                     // 5. MIGLIOR CECCHINO
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_cecchino") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_miglior_cecchino),
                             isExpanded = isExpSniper,
-                            onToggleExpand = { isExpSniper = !isExpSniper }
-                        ) {
-                            if (globalSniper != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalSniper.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "+${globalSniper.third} pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpSniper) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_miglior_cecchino),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalSniper.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalSniper.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalSniper != null) {
+                                { isExpSniper = !isExpSniper }
+                            } else null,
+                            primaryValue = globalSniper?.second?.name,
+                            subtitle = globalSniper?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalSniper?.let {
+                                "+${it.third}${stringResource(R.string.suffix_pt)}"
+                            },
+                            expandedDescription = stringResource(R.string.desc_miglior_cecchino),
+                            expandedDateText = globalSniper?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 6. IL RE DEI GAMBERI
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_gambero") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_re_gamberi),
                             isExpanded = isExpCrab,
-                            onToggleExpand = { isExpCrab = !isExpCrab }
-                        ) {
-                            if (globalCrab != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalCrab.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "-${globalCrab.third} pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpCrab) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_re_gamberi),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalCrab.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalCrab.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalCrab != null) {
+                                { isExpCrab = !isExpCrab }
+                            } else null,
+                            primaryValue = globalCrab?.second?.name,
+                            subtitle = globalCrab?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalCrab?.let {
+                                "-${it.third}${stringResource(R.string.suffix_pt)}"
+                            },
+                            metricAccentColor = MaterialTheme.colorScheme.error,
+                            expandedDescription = stringResource(R.string.desc_re_gamberi),
+                            expandedDateText = globalCrab?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 7. FENICE SUPREMA
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_fenice") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_fenice_suprema),
                             isExpanded = isExpPhoenix,
-                            onToggleExpand = { isExpPhoenix = !isExpPhoenix }
-                        ) {
-                            if (globalPhoenix != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalPhoenix.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "+${globalPhoenix.third} pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpPhoenix) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_fenice_suprema),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalPhoenix.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalPhoenix.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalPhoenix != null) {
+                                { isExpPhoenix = !isExpPhoenix }
+                            } else null,
+                            primaryValue = globalPhoenix?.second?.name,
+                            subtitle = globalPhoenix?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalPhoenix?.let {
+                                "+${it.third}${stringResource(R.string.suffix_pt)}"
+                            },
+                            expandedDescription = stringResource(R.string.desc_fenice_suprema),
+                            expandedDateText = globalPhoenix?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 8. DITTATORE ASSOLUTO
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_dittatore_assoluto") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_dittatore_assoluto),
                             isExpanded = isExpDictator,
-                            onToggleExpand = { isExpDictator = !isExpDictator }
-                        ) {
-                            if (globalDictator != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalDictator.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${globalDictator.third} turni",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpDictator) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_dittatore_assoluto),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalDictator.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalDictator.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalDictator != null) {
+                                { isExpDictator = !isExpDictator }
+                            } else null,
+                            primaryValue = globalDictator?.second?.name,
+                            subtitle = globalDictator?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalDictator?.let { "${it.third} turni" },
+                            expandedDescription = stringResource(R.string.desc_dittatore_assoluto),
+                            expandedDateText = globalDictator?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 9. PREDATORE ALFA
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_predatore") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_predatore_alfa),
                             isExpanded = isExpPredator,
-                            onToggleExpand = { isExpPredator = !isExpPredator }
-                        ) {
-                            if (globalPredator != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalPredator.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${globalPredator.third} sorp.",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpPredator) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_predatore_alfa),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalPredator.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalPredator.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalPredator != null) {
+                                { isExpPredator = !isExpPredator }
+                            } else null,
+                            primaryValue = globalPredator?.second?.name,
+                            subtitle = globalPredator?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalPredator?.let { "${it.third} sorp." },
+                            expandedDescription = stringResource(R.string.desc_predatore_alfa),
+                            expandedDateText = globalPredator?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 10. TESTA A TESTA EPICO
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_testa_a_testa") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_testa_a_testa_epico),
                             isExpanded = isExpNeckAndNeck,
-                            onToggleExpand = { isExpNeckAndNeck = !isExpNeckAndNeck }
-                        ) {
-                            if (globalNeckAndNeck != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.label_testa_a_testa_valore,
-                                            globalNeckAndNeck.second.name,
-                                            globalNeckAndNeck.third.name
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${globalNeckAndNeck.second.score} pt",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpNeckAndNeck) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_testa_a_testa_epico),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalNeckAndNeck.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalNeckAndNeck.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalNeckAndNeck != null) {
+                                { isExpNeckAndNeck = !isExpNeckAndNeck }
+                            } else null,
+                            primaryValue = globalNeckAndNeck?.let {
+                                stringResource(
+                                    R.string.label_testa_a_testa_valore,
+                                    it.second.name,
+                                    it.third.name
                                 )
-                            }
-                        }
+                            },
+                            subtitle = globalNeckAndNeck?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalNeckAndNeck?.let {
+                                "${it.second.score}${stringResource(R.string.suffix_pt)}"
+                            },
+                            expandedDescription = stringResource(R.string.desc_testa_a_testa_epico),
+                            expandedDateText = globalNeckAndNeck?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
+                                )
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 11. LUMACA D'ORO
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_lumaca") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_lumaca_d_oro),
                             isExpanded = isExpSnail,
-                            onToggleExpand = { isExpSnail = !isExpSnail }
-                        ) {
-                            if (globalSnail != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalSnail.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${globalSnail.third} var.",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpSnail) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_lumaca_d_oro),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalSnail.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalSnail.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalSnail != null) {
+                                { isExpSnail = !isExpSnail }
+                            } else null,
+                            primaryValue = globalSnail?.second?.name,
+                            subtitle = globalSnail?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalSnail?.let { "${it.third} var." },
+                            expandedDescription = stringResource(R.string.desc_lumaca_d_oro),
+                            expandedDateText = globalSnail?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
 
                     // 12. MOTORE DIESEL
-                    item {
-                        GlobalStatCardClean(
+                    item(key = "land_diesel") {
+                        UnifiedGlobalStatCardLandscape(
                             title = stringResource(R.string.titolo_motore_diesel),
                             isExpanded = isExpDiesel,
-                            onToggleExpand = { isExpDiesel = !isExpDiesel }
-                        ) {
-                            if (globalDiesel != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = globalDiesel.second.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Text(
-                                        text = "${globalDiesel.third}%",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                AnimatedVisibility(visible = isExpDiesel) {
-                                    Column(modifier = Modifier.padding(top = 4.dp)) {
-                                        Text(
-                                            text = stringResource(R.string.desc_motore_diesel),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_in_partita,
-                                                globalDiesel.first.title
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.8f
-                                            )
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.label_giocata_il,
-                                                formatDate(globalDiesel.first.timestamp)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = 0.6f
-                                            )
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    stringResource(R.string.msg_nessun_record),
-                                    style = MaterialTheme.typography.bodySmall
+                            onToggleExpand = if (globalDiesel != null) {
+                                { isExpDiesel = !isExpDiesel }
+                            } else null,
+                            primaryValue = globalDiesel?.second?.name,
+                            subtitle = globalDiesel?.let {
+                                stringResource(R.string.label_in_partita, it.first.title)
+                            },
+                            metricText = globalDiesel?.let { "${it.third}%" },
+                            expandedDescription = stringResource(R.string.desc_motore_diesel),
+                            expandedDateText = globalDiesel?.let {
+                                stringResource(
+                                    R.string.label_giocata_il,
+                                    formatDate(it.first.timestamp)
                                 )
-                            }
-                        }
+                            },
+                            emptyMessage = stringResource(R.string.msg_nessun_record)
+                        )
                     }
                 }
             }
@@ -1236,28 +751,55 @@ fun GlobalStatsScreenLandscape(
 }
 
 /**
- * COMPONENTE SCHEDA RECORD PULITA
+ * ====================================================================
+ * COMPONENTE UNIFICATO: UnifiedGlobalStatCardLandscape (Landscape)
+ * ====================================================================
+ * Mantiene il nome/titolo a sinistra protetto con `weight(1f)` e `maxLines = 1`
+ * nello stato chiuso (evitando collisioni con il badge numerico anche con nomi
+ * doppi come nel "Testa a Testa Epico") e allinea tutte le metriche in pillole tabulari.
  */
 @Composable
-private fun GlobalStatCardClean(
+private fun UnifiedGlobalStatCardLandscape(
     title: String,
-    isExpanded: Boolean = false,
-    onToggleExpand: (() -> Unit)? = null,
-    content: @Composable () -> Unit
+    isExpanded: Boolean,
+    onToggleExpand: (() -> Unit)?,
+    primaryValue: String?,
+    subtitle: String? = null,
+    metricText: String? = null,
+    metricSubLabel: String? = null,
+    metricAccentColor: Color = MaterialTheme.colorScheme.primary,
+    expandedDescription: String? = null,
+    expandedDateText: String? = null,
+    emptyMessage: String = ""
 ) {
     val haptic = LocalHapticFeedback.current
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "land_stat_card_arrow_rotation"
+    )
+
+    // Forma condivisa tra ritaglio del ripple (.clip) e contenitore Card
+    val cardShape = RoundedCornerShape(18.dp)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            // 🧠 FIX ILLUMINAZIONE SPIGOLOSA AL TOCCO:
+            // Mettendo .clip(cardShape) PRIMA di .clickable, l'effetto ripple al tap
+            // viene ritagliato lungo gli angoli curvi da 18.dp.
+            .clip(cardShape)
             .then(
-                if (onToggleExpand != null) Modifier.clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onToggleExpand()
+                if (onToggleExpand != null) {
+                    Modifier.clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleExpand()
+                    }
                 } else Modifier
             ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+        shape = cardShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -1269,19 +811,150 @@ private fun GlobalStatCardClean(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 6.dp)
                 )
                 if (onToggleExpand != null) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        imageVector = Icons.Filled.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier
+                            .size(18.dp)
+                            .rotate(arrowRotation)
                     )
                 }
             }
+
             Spacer(modifier = Modifier.height(6.dp))
-            content()
+
+            if (primaryValue != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = primaryValue,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = if (isExpanded) Int.MAX_VALUE else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = if (isExpanded) Int.MAX_VALUE else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (metricText != null) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            MetricPillBadgeLandscape(
+                                text = metricText,
+                                accentColor = metricAccentColor
+                            )
+                            if (metricSubLabel != null) {
+                                Text(
+                                    text = metricSubLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val hasExpandedContent = expandedDescription != null || expandedDateText != null
+                if (hasExpandedContent) {
+                    AnimatedVisibility(
+                        visible = isExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(bottom = 4.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            )
+                            if (expandedDescription != null) {
+                                Text(
+                                    text = expandedDescription,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (expandedDateText != null) {
+                                Text(
+                                    text = expandedDateText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = emptyMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Versione compatta per Landscape della pillola metrica con cifre tabulari (`tnum`).
+ * 🧠 UNIFORMITÀ DIMENSIONALE:
+ * `widthIn(min = 72.dp, max = 92.dp)` allinea verticalmente tutte le pillole nella
+ * griglia a 2 colonne senza comprimere i nomi nella colonna di sinistra.
+ */
+@Composable
+private fun MetricPillBadgeLandscape(
+    text: String,
+    accentColor: Color = MaterialTheme.colorScheme.primary
+) {
+    Surface(
+        modifier = Modifier.widthIn(min = 72.dp, max = 92.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = accentColor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AutoResizedText(
+                text = text,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFeatureSettings = "tnum"
+                ),
+                fontWeight = FontWeight.Black,
+                color = accentColor
+            )
         }
     }
 }
