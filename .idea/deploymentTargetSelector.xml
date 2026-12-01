@@ -75,11 +75,11 @@
         </DialogSelection>
       </SelectionState>
       <SelectionState runConfigName="unitTest">
-        <option name="selectionMode" value="DIALOG" />
-        <DropdownSelection timestamp="2026-11-16T17:33:21.565453800Z">
+        <option name="selectionMode" value="DROPDOWN" />
+        <DropdownSelection timestamp="2026-12-01T16:05:51.652604800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\diros\.android\avd\Pixel_Tablet.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=57280DLAQ000CQ" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -88,11 +88,6 @@
             <Target type="DEFAULT_BOOT">
               <handle>
                 <DeviceId pluginId="PhysicalDevice" identifier="serial=57280DLAQ000CQ" />
-              </handle>
-            </Target>
-            <Target type="DEFAULT_BOOT">
-              <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\diros\.android\avd\Pixel_Tablet.avd" />
               </handle>
             </Target>
           </targets>

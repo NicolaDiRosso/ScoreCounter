@@ -4,15 +4,19 @@ package com.n380.scorecounter.ui.counter
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
 import android.content.res.Configuration // Import per rilevare l'orientamento hardware (Portrait o Landscape)
+import android.graphics.Matrix // Matrice prospettica nativa (setPolyToPoly) per proiettare le 6 facce 3D su GPU
+import android.graphics.Paint // Pennello nativo ad alte prestazioni per il rendering del testo sulle facce 3D
+import android.graphics.Typeface // Stile tipografico bold per le cifre proiettate sulle facce del cubo
 import androidx.activity.compose.BackHandler // Intercetta il tasto Indietro di sistema per gestire la navigazione interna
 import androidx.compose.animation.core.Animatable // Gestore nativo per variabili numeriche animate ad alte prestazioni (60/120 FPS)
+import androidx.compose.animation.core.CubicBezierEasing // Curva personalizzata per una decelerazione lunga e naturale nel finale
 import androidx.compose.animation.core.FastOutSlowInEasing // Curva di accelerazione/decelerazione fluida per le animazioni
-import androidx.compose.animation.core.LinearEasing // Curva a velocità costante per l'impatto del dado
+import androidx.compose.animation.core.LinearEasing // Curva a velocità costante per la fase di caduta del dado
 import androidx.compose.animation.core.Spring // Costanti fisiche per le animazioni a molla di Jetpack Compose
 import androidx.compose.animation.core.spring // Funzione per creare un'animazione con comportamento elastico (Spring)
 import androidx.compose.animation.core.tween // Funzione per configurare la durata in millisecondi delle transizioni
 import androidx.compose.foundation.BorderStroke // Strumento per tracciare bordi sottili attorno a Surface e pulsanti
-import androidx.compose.foundation.background // Modificatore per applicare colori di sfondo (es. pallini del D6)
+import androidx.compose.foundation.Canvas // Superficie di disegno GPU diretta per il cubo tridimensionale a 6 facce
 import androidx.compose.foundation.clickable // Rende cliccabile direttamente l'arena del dado per rilanciare al volo
 import androidx.compose.foundation.layout.* // Import di massa per layout (Box, Row, Column, Spacer, Padding, Alignment)
 import androidx.compose.foundation.rememberScrollState // Ricorda lo stato dello scorrimento per contenitori adattivi
@@ -32,17 +36,26 @@ import androidx.compose.runtime.* // Stato reattivo di Compose (remember, mutabl
 import androidx.compose.ui.Alignment // Strumento per allineare gli elementi negli assi X e Y
 import androidx.compose.ui.Modifier // Il "pennello" di Compose per modificare dimensioni, bordi, gesti e grafica
 import androidx.compose.ui.draw.clip // Taglia la grafica di un elemento secondo una specifica forma geometrica
+import androidx.compose.ui.draw.drawBehind // Disegna la luce radiale ambientale dell'arena direttamente su GPU
+import androidx.compose.ui.geometry.CornerRadius // Raggio degli angoli per il disegno vettoriale sul Canvas
+import androidx.compose.ui.geometry.Offset // Coordinate bidimensionali per ombre, luce speculare e vertici proiettati
+import androidx.compose.ui.geometry.Size // Dimensioni rettangolari per le facce 3D disegnate su Canvas
+import androidx.compose.ui.graphics.Brush // Gradienti lineari e radiali accelerati via hardware
 import androidx.compose.ui.graphics.Color // Rappresentazione dei colori nei formati RGB o ARGB
-import androidx.compose.ui.graphics.graphicsLayer // Layer grafico GPU per rotazioni 3D, scala, opacità e cameraDistance
+import androidx.compose.ui.graphics.drawscope.DrawScope // Contesto di disegno vettoriale per facce, pallini e anelli del cubo
+import androidx.compose.ui.graphics.drawscope.Stroke // Tratto vettoriale per bordi, anelli D6 e onda d'urto
+import androidx.compose.ui.graphics.lerp // Interpolazione lineare tra colori per l'ombreggiatura direzionale 3D
+import androidx.compose.ui.graphics.nativeCanvas // Accesso al Canvas nativo per applicare la matrice prospettica 3D
+import androidx.compose.ui.graphics.toArgb // Conversione dei colori Compose in interi ARGB per il Paint nativo
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipi di vibrazioni tattili del sistema operativo
 import androidx.compose.ui.platform.LocalConfiguration // Fornisce informazioni sulla configurazione corrente dello schermo
+import androidx.compose.ui.platform.LocalDensity // Densità dei pixel per convertire Dp e Sp nel Canvas nativo
 import androidx.compose.ui.platform.LocalFocusManager // Permette di chiudere la tastiera virtuale alla conferma
 import androidx.compose.ui.platform.LocalHapticFeedback // Accede al motore di vibrazione aptica del dispositivo
 import androidx.compose.ui.res.stringResource // Permette di leggere le stringhe tradotte dai file XML delle risorse
 import androidx.compose.ui.text.font.FontWeight // Definizione del peso del testo (Bold, Black)
 import androidx.compose.ui.text.input.ImeAction // Azione principale della tastiera (Done / Conferma)
 import androidx.compose.ui.text.input.KeyboardType // Tipo di tastiera (Number per sole cifre)
-import androidx.compose.ui.text.style.TextAlign // Allineamento orizzontale del testo (Center, Start, End)
 import androidx.compose.ui.unit.Dp // Unità di misura indipendente dalla densità dei pixel
 import androidx.compose.ui.unit.dp // Costruttore per valori Dp
 import androidx.compose.ui.unit.sp // Unità di misura scalabile per la tipografia
@@ -52,9 +65,14 @@ import com.n380.scorecounter.R // Riferimento generato agli ID delle risorse XML
 import com.n380.scorecounter.ui.common.AnimatedSelectableChip // Chip animato riutilizzabile per i preset rapidi
 import com.n380.scorecounter.ui.common.AutoResizedText // Componente custom che ridimensiona il testo su una riga
 import com.n380.scorecounter.ui.common.DialogAnimatedContent // Transizione fluida GPU + snap per finestre Dialog
-import kotlinx.coroutines.delay // Funzione di sospensione non bloccante per l'effetto Slot Machine
+import kotlinx.coroutines.delay // Funzione di sospensione non bloccante per la scansione dei rimbalzi
 import kotlinx.coroutines.launch // Avvia animazioni 3D concorrenti in parallelo
 import java.util.Locale // Gestione formattazione maiuscole/minuscole rispettando la lingua corrente
+import kotlin.math.PI // Costante Pi greco per la conversione degli angoli da gradi a radianti
+import kotlin.math.cos // Funzione coseno per le matrici di rotazione tridimensionale
+import kotlin.math.sin // Funzione seno per le matrici di rotazione tridimensionale
+import kotlin.math.sqrt // Radice quadrata per normalizzare il vettore della luce direzionale
+import kotlin.random.Random // Generatore deterministico per popolare una sola volta le 5 facce secondarie
 
 /**
  * ====================================================================
@@ -245,6 +263,7 @@ private fun DiceRollPortraitContent(
     onOpenSettings: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val spotlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
 
     Column(
         modifier = Modifier
@@ -315,10 +334,22 @@ private fun DiceRollPortraitContent(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
         ) {
+            // Luce radiale ambientale al centro dell'arena disegnata direttamente su GPU
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 28.dp, horizontal = 16.dp),
+                    .drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(spotlightColor, Color.Transparent),
+                                center = center,
+                                radius = size.minDimension * 0.62f
+                            ),
+                            radius = size.minDimension * 0.62f,
+                            center = center
+                        )
+                    }
+                    .padding(vertical = 32.dp, horizontal = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 MaterialYouDice3D(
@@ -611,20 +642,54 @@ private fun DiceSettingsPortraitContent(
 }
 
 /**
+ * Struttura dati immutabile per le 6 facce geometriche del cubo 3D:
+ * - `id`: indice univoco della faccia (0..5)
+ * - `corners`: i 4 vertici locali [TopLeft, TopRight, BottomRight, BottomLeft]
+ * - `normal`: versore normale uscente dalla faccia per Backface Culling e illuminazione
+ */
+private data class CubeFaceDefinition(
+    val id: Int,
+    val corners: Array<FloatArray>,
+    val normal: FloatArray
+)
+
+/**
+ * Contiene i dati proiettati in 2D di una singola faccia visibile del cubo 3D,
+ * ordinata per profondità (`averageZ`) secondo l'algoritmo del pittore (Painter's Algorithm).
+ */
+private class ProjectedCubeFace {
+    var faceId: Int = 0
+    var averageZ: Float = 0f
+    var lightDot: Float = 1f
+    val dstPoints: FloatArray = FloatArray(8)
+}
+
+/**
  * ====================================================================
- * COMPONENTE DADO FISICO MATERIAL YOU 3D (Tumbling Animation & Pips)
+ * COMPONENTE CUBO FISICO MATERIAL YOU 3D (6 Facce Statiche & Reali)
  * ====================================================================
  * 🧠 SPIEGAZIONE TEORICA E TECNICA DETTAGLIATA:
- * Questo componente ricrea la fisica tridimensionale di un dado reale:
- * 1. `graphicsLayer`: Applica trasformazioni 3D sull'asse Z (rotazione) e sull'asse X (ribaltamento),
- *    con prospettiva di profondità `cameraDistance`.
- * 2. `Animatable`: Gestisce accelerazione e rimbalzo con la curva elastica `spring()`.
- * 3. Effetto "Slot Machine": Durante i ~600ms di ruzzolamento, una Coroutine fa scorrere numeri casuali
- *    ogni 50ms accompagnati da micro-vibrazioni tattili (`Haptic Ticks`).
- * 4. 🛡️ SISTEMA ANTI-INCLINAZIONE (Anti-Tilt Safety Net):
- *    I target di rotazione sono multipli interi esatti di 360° (`rollCount * 720f` e `rollCount * 360f`).
- *    Nel blocco `finally`, anche in caso di click frenetici su "Rilancia", gli angoli vengono forzati
- *    a riallinearsi perfettamente piatti rispetto allo schermo (`angle % 360 == 0`).
+ * Questo componente renderizza un vero cubo tridimensionale a 6 facce utilizzando
+ * esclusivamente operazioni vettoriali native su GPU (zero librerie esterne, 0 KB di peso
+ * e zero allocazioni di memoria durante i fotogrammi dell'animazione, così da girare
+ * fluido a 60/120 FPS anche su dispositivi medio e base gamma):
+ * 1. Facce fisiche completamente statiche fin dal primo istante (`faceValues`):
+ *    Il risultato (`result`) è già inciso sulla faccia frontale (`Face 0`) prima che
+ *    inizi il lancio, mentre le altre 5 facce ospitano numeri fissi che non mutano
+ *    durante il movimento. Il dado parte inclinato su una faccia adiacente (`+90°` / `-180°`)
+ *    e ruota fino a un multiplo esatto di `360°`, facendo emergere fisicamente la faccia
+ *    del risultato senza alcun effetto di scorrimento artificiale.
+ * 2. Backface Culling & Painter's Algorithm: Ad ogni fotogramma vengono scartate le 3 facce
+ *    rivolte verso il retro e ordinate le 3 facce visibili dal fondo verso il primo piano.
+ * 3. Proiezione prospettica su GPU (`Matrix.setPolyToPoly`): Ogni faccia visibile viene
+ *    mappata esattamente sul proprio quadrilatero prospettico disegnando bordo, ombreggiatura
+ *    direzionale, pallini D6 con anello centrale (per 1, 3, 5) e cifre tabulari (`tnum`).
+ * 4. Decelerazione progressiva naturale (`1150 ms`): La rotazione sfrutta una curva
+ *    `CubicBezierEasing(0.10f, 0.90f, 0.22f, 1.0f)` così negli ultimi ~600 ms la faccia
+ *    finale si adagia dolcemente davanti all'utente senza frenate brusche.
+ * 5. 🛡️ SISTEMA ANTI-INCLINAZIONE (Anti-Tilt Safety Net):
+ *    I target di rotazione sui tre assi sono multipli interi esatti di 360° e vengono
+ *    riallineati nel blocco `finally` anche in caso di click rapidi su "Rilancia".
  */
 @Composable
 fun MaterialYouDice3D(
@@ -635,151 +700,559 @@ fun MaterialYouDice3D(
     diceSize: Dp = 148.dp         // Dimensione parametrica del dado (148.dp Portrait, 136.dp Smartphone Landscape)
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val cubeFaceColor = MaterialTheme.colorScheme.primaryContainer
+    val cubeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
-    // 🧠 ANIMATABLE COMPOSE: Tre contenitori per variabili animate ad alte prestazioni (60/120 FPS)
-    val rotationZ = remember { Animatable(0f) } // Rotazione oraria/antioraria sul piano 2D dello schermo
-    val rotationX = remember { Animatable(0f) } // Ribaltamento 3D in avanti/indietro lungo l'asse X
-    val scale = remember { Animatable(1f) }     // Schiacciamento e rimbalzo all'impatto sul tavolo
+    // Trigger interno che avvia il lancio sia all'apertura del dialogo sia ad ogni variazione di rollCount
+    var lastObservedRollCount by remember { mutableIntStateOf(rollCount) }
+    var rollTrigger by remember { mutableIntStateOf(1) }
+    if (rollCount != lastObservedRollCount) {
+        lastObservedRollCount = rollCount
+        rollTrigger++
+    }
 
-    // Numero temporaneo visualizzato durante il ruzzolamento
-    var displayedNumber by remember { mutableIntStateOf(result) }
+    // 🔒 FACCE STATICHE DETERMINATE IN PARTENZA:
+    // I valori di tutte e 6 le facce vengono calcolati una sola volta all'inizio del lancio
+    // e restano immutabili fino all'arresto del dado: la faccia 0 contiene già `result`.
+    val faceValues = remember(rollTrigger, result, diceSides) {
+        computeCubeFaceValues(
+            frontValue = result,
+            diceSides = diceSides,
+            seed = rollTrigger * 31 + result
+        )
+    }
 
-    LaunchedEffect(rollCount) {
-        if (rollCount > 0) {
-            try {
-                val targetZ = rollCount * 720f // 2 rotazioni complete a 360° sull'asse Z
-                val targetX = rollCount * 360f // 1 ribaltamento completo a 360° sull'asse X
+    // 🧠 ANIMATABLE COMPOSE: Contenitori per variabili animate su GPU a 60/120 FPS
+    val rotationX = remember { Animatable(0f) }          // Ribaltamento 3D lungo l'asse X (beccheggio)
+    val rotationY = remember { Animatable(0f) }          // Ribaltamento 3D lungo l'asse Y (imbardata)
+    val rotationZ = remember { Animatable(0f) }          // Rotazione sul piano dello schermo (rollio)
+    val jumpHeight = remember { Animatable(0f) }         // Quota normalizzata del salto parabolico (0f = tavolo, 1f = apice)
+    val scale = remember { Animatable(1f) }              // Deformazione elastica all'impatto sul tavolo
+    val impactRingProgress = remember { Animatable(0f) } // Espansione dell'anello luminoso all'atterraggio
 
-                launch {
-                    rotationZ.animateTo(
-                        targetValue = targetZ,
-                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                    )
-                }
-                launch {
-                    rotationX.animateTo(
-                        targetValue = targetX,
-                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                    )
-                }
-                launch {
-                    // Sequenza di schiacciamento e rimbalzo elastico all'impatto (Impact Bounce)
-                    scale.animateTo(1.16f, tween(180, easing = FastOutSlowInEasing))
-                    scale.animateTo(0.88f, tween(150, easing = LinearEasing))
-                    scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
-                }
-
-                // Ciclo di Flicker rapido dei numeri casuali ("Effetto Slot Machine")
-                val startTime = System.currentTimeMillis()
-                val duration = 600L
-                while (System.currentTimeMillis() - startTime < duration) {
-                    displayedNumber = (1..diceSides).random()
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    delay(50L)
-                }
-
-                // Assestamento finale sul valore reale con vibrazione di impatto
-                displayedNumber = result
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            } finally {
-                // 🛡️ CLAUSOLA FINALLY (Anti-Tilt Safety Net):
-                // Riporta istantaneamente rotazione e scala a multipli esatti di 360° anche in caso di click rapidi.
-                rotationZ.snapTo(rollCount * 720f)
-                rotationX.snapTo(rollCount * 360f)
-                scale.snapTo(1f)
-                displayedNumber = result
-            }
-        } else {
-            displayedNumber = result
+    // Oggetti nativi pre-allocati una sola volta per evitare qualsiasi allocazione durante i frame
+    val faceMatrix = remember { Matrix() }
+    val srcPoints = remember { FloatArray(8) }
+    val projectedFacesPool = remember { Array(6) { ProjectedCubeFace() } }
+    val baseCubeSidePx = remember(diceSize, density) {
+        with(density) { diceSize.toPx() * 0.78f }
+    }
+    // Gradiente plastico pre-allocato fuori dal Canvas: zero allocazioni per frame su GPU base gamma
+    val preallocatedSheenBrush = remember(baseCubeSidePx) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.18f),
+                Color.Transparent,
+                Color.Black.copy(alpha = 0.10f)
+            ),
+            start = Offset.Zero,
+            end = Offset(baseCubeSidePx, baseCubeSidePx)
+        )
+    }
+    val textPaint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            fontFeatureSettings = "tnum"
         }
     }
 
-    // 🎨 FACCIA DEL DADO IN STILE MATERIAL YOU 3D (Squircle con Elevation e Bordo)
-    Surface(
-        modifier = modifier
-            .size(diceSize)
-            .graphicsLayer {
-                this.rotationZ = rotationZ.value
-                this.rotationX = rotationX.value
-                this.scaleX = scale.value
-                this.scaleY = scale.value
-                this.cameraDistance = 14f * density
-            },
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
-        shadowElevation = 8.dp,
-        tonalElevation = 6.dp
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp)
-        ) {
-            // Pallini tradizionali sulla faccia per il dado classico a 6 facce (D6)
-            if (diceSides == 6 && displayedNumber in 1..6) {
-                DicePipsOverlay(
-                    number = displayedNumber,
-                    diceSize = diceSize,
-                    pipColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.25f)
+    // Definizione geometrica unitaria delle 6 facce del cubo (coordinate locali in [-1, +1])
+    val cubeFacesGeometry = remember {
+        arrayOf(
+            // 0: Faccia Frontale (+Z) -> ospita sempre il risultato estratto (`result`)
+            CubeFaceDefinition(
+                id = 0,
+                corners = arrayOf(
+                    floatArrayOf(-1f, -1f, 1f),
+                    floatArrayOf(1f, -1f, 1f),
+                    floatArrayOf(1f, 1f, 1f),
+                    floatArrayOf(-1f, 1f, 1f)
+                ),
+                normal = floatArrayOf(0f, 0f, 1f)
+            ),
+            // 1: Faccia Posteriore (-Z)
+            CubeFaceDefinition(
+                id = 1,
+                corners = arrayOf(
+                    floatArrayOf(1f, -1f, -1f),
+                    floatArrayOf(-1f, -1f, -1f),
+                    floatArrayOf(-1f, 1f, -1f),
+                    floatArrayOf(1f, 1f, -1f)
+                ),
+                normal = floatArrayOf(0f, 0f, -1f)
+            ),
+            // 2: Faccia Destra (+X)
+            CubeFaceDefinition(
+                id = 2,
+                corners = arrayOf(
+                    floatArrayOf(1f, -1f, 1f),
+                    floatArrayOf(1f, -1f, -1f),
+                    floatArrayOf(1f, 1f, -1f),
+                    floatArrayOf(1f, 1f, 1f)
+                ),
+                normal = floatArrayOf(1f, 0f, 0f)
+            ),
+            // 3: Faccia Sinistra (-X)
+            CubeFaceDefinition(
+                id = 3,
+                corners = arrayOf(
+                    floatArrayOf(-1f, -1f, -1f),
+                    floatArrayOf(-1f, -1f, 1f),
+                    floatArrayOf(-1f, 1f, 1f),
+                    floatArrayOf(-1f, 1f, -1f)
+                ),
+                normal = floatArrayOf(-1f, 0f, 0f)
+            ),
+            // 4: Faccia Superiore (-Y)
+            CubeFaceDefinition(
+                id = 4,
+                corners = arrayOf(
+                    floatArrayOf(-1f, -1f, -1f),
+                    floatArrayOf(1f, -1f, -1f),
+                    floatArrayOf(1f, -1f, 1f),
+                    floatArrayOf(-1f, -1f, 1f)
+                ),
+                normal = floatArrayOf(0f, -1f, 0f)
+            ),
+            // 5: Faccia Inferiore (+Y)
+            CubeFaceDefinition(
+                id = 5,
+                corners = arrayOf(
+                    floatArrayOf(-1f, 1f, 1f),
+                    floatArrayOf(1f, 1f, 1f),
+                    floatArrayOf(1f, 1f, -1f),
+                    floatArrayOf(-1f, 1f, -1f)
+                ),
+                normal = floatArrayOf(0f, 1f, 0f)
+            )
+        )
+    }
+
+    LaunchedEffect(rollTrigger) {
+        // Il dado parte ruotato su una delle facce laterali/posteriori (+90° su X e -180° su Y),
+        // così all'inizio mostra un'altra faccia e poi ruota fisicamente fino a un multiplo
+        // esatto di 360° portando in primo piano la faccia frontale (`result`) già statica.
+        val startX = if (rollTrigger % 2 == 1) 90f else -90f
+        val startY = if (rollTrigger % 3 == 0) 180f else -180f
+        val startZ = 0f
+
+        val cyclesX = if (rollTrigger % 2 == 1) 1 else -1
+        val cyclesY = if (rollTrigger % 3 == 0) -2 else 2
+        val cyclesZ = if (rollTrigger % 2 == 1) 1 else -1
+
+        val targetX = cyclesX * 360f
+        val targetY = cyclesY * 360f
+        val targetZ = cyclesZ * 360f
+
+        // Curva con lunga coda di decelerazione: lancio rapido all'inizio e arresto morbido negli ultimi ~600ms
+        val smoothSettleEasing = CubicBezierEasing(0.10f, 0.90f, 0.22f, 1.0f)
+        val totalRotationMs = 1150
+
+        try {
+            rotationX.snapTo(startX)
+            rotationY.snapTo(startY)
+            rotationZ.snapTo(startZ)
+            impactRingProgress.snapTo(0f)
+
+            // Rotazioni tridimensionali concorrenti sui tre assi con lunga decelerazione finale
+            launch {
+                rotationX.animateTo(
+                    targetValue = targetX,
+                    animationSpec = tween(durationMillis = totalRotationMs, easing = smoothSettleEasing)
+                )
+            }
+            launch {
+                rotationY.animateTo(
+                    targetValue = targetY,
+                    animationSpec = tween(durationMillis = totalRotationMs, easing = smoothSettleEasing)
+                )
+            }
+            launch {
+                rotationZ.animateTo(
+                    targetValue = targetZ,
+                    animationSpec = tween(durationMillis = totalRotationMs, easing = smoothSettleEasing)
                 )
             }
 
-            // Numero principale proporzionato alla dimensione del dado e con cifre tabulari (`tnum`)
-            val digitCount = "$displayedNumber".length
-            val scaleFactor = diceSize.value / 140f
-            val targetFontSize = when {
-                digitCount >= 4 -> (28f * scaleFactor).sp
-                digitCount == 3 -> (38f * scaleFactor).sp
-                else -> (58f * scaleFactor).sp
+            // Traiettoria verticale parabolica: salita rapida, caduta sul piano (560ms) e micro-rimbalzo morbido
+            launch {
+                jumpHeight.animateTo(1f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                jumpHeight.animateTo(0f, tween(durationMillis = 300, easing = LinearEasing))
+                jumpHeight.animateTo(0.16f, tween(durationMillis = 140, easing = FastOutSlowInEasing))
+                jumpHeight.animateTo(0f, tween(durationMillis = 150, easing = LinearEasing))
             }
 
-            Text(
-                text = "$displayedNumber",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = targetFontSize,
-                    fontFeatureSettings = "tnum"
-                ),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center
+            // Sequenza di scala: ingrandimento in volo, schiacciamento all'impatto e molla morbida
+            launch {
+                scale.animateTo(1.09f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                scale.animateTo(0.93f, tween(durationMillis = 300, easing = LinearEasing))
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow
+                    )
+                )
+            }
+
+            // Onda d'urto luminosa attivata esattamente all'istante dell'impatto principale (560ms)
+            launch {
+                delay(560L)
+                impactRingProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                )
+                impactRingProgress.snapTo(0f)
+            }
+
+            // Micro-impulsi tattili sincronizzati con i rimbalzi fisici del cubo (senza alterare alcuna faccia)
+            val tumbleHapticDelays = longArrayOf(90L, 100L, 120L, 140L)
+            for (hapticDelay in tumbleHapticDelays) {
+                delay(hapticDelay)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+
+            // Impulso principale all'atterraggio sul tavolo (560ms)
+            delay(110L)
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            delay(480L)
+        } finally {
+            // 🛡️ CLAUSOLA FINALLY (Anti-Tilt Safety Net):
+            // Riporta istantaneamente rotazione, quota e scala a multipli esatti di 360° anche in caso di click rapidi.
+            rotationX.snapTo(targetX)
+            rotationY.snapTo(targetY)
+            rotationZ.snapTo(targetZ)
+            jumpHeight.snapTo(0f)
+            scale.snapTo(1f)
+            impactRingProgress.snapTo(0f)
+        }
+    }
+
+    // Vettore normalizzato della luce direzionale (alto-sinistra-fronte) per l'ombreggiatura 3D
+    val lightLength = sqrt(0.32f * 0.32f + 0.42f * 0.42f + 0.85f * 0.85f)
+    val lightDirX = -0.32f / lightLength
+    val lightDirY = -0.42f / lightLength
+    val lightDirZ = 0.85f / lightLength
+
+    Canvas(
+        modifier = modifier.size(diceSize)
+    ) {
+        val heightFactor = jumpHeight.value.coerceIn(0f, 1f)
+        val currentScale = scale.value
+
+        // Lato del cubo calibrato affinché gli spigoli restino sempre ben dentro il riquadro durante la rotazione 3D
+        val cubeSidePx = size.minDimension * 0.78f * currentScale
+        val halfSide = cubeSidePx * 0.5f
+        val cameraDistancePx = cubeSidePx * 3.1f
+        val jumpOffsetYPx = -heightFactor * with(density) { 24.dp.toPx() }
+        val cubeCenterX = size.width * 0.5f
+        val cubeCenterY = size.height * 0.5f + jumpOffsetYPx
+
+        // 1. OMBRA DI CONTATTO DINAMICA SUL PIANO (zero allocazioni Shader per frame):
+        // Due ellissi concentriche native che si restringono mentre il cubo sale in aria.
+        val shadowScaleX = (1.02f - heightFactor * 0.34f) * currentScale
+        val shadowAlpha = (0.28f - heightFactor * 0.16f).coerceIn(0.06f, 0.32f)
+        val shadowWidth = cubeSidePx * 0.96f * shadowScaleX
+        val shadowHeight = cubeSidePx * 0.20f * shadowScaleX
+        val shadowCenterX = size.width * 0.5f
+        val shadowCenterY = size.height * 0.5f + halfSide + with(density) { 10.dp.toPx() }
+
+        // Penombra esterna morbida
+        drawOval(
+            color = Color.Black.copy(alpha = shadowAlpha * 0.45f),
+            topLeft = Offset(
+                x = shadowCenterX - shadowWidth * 0.5f,
+                y = shadowCenterY - shadowHeight * 0.5f
+            ),
+            size = Size(shadowWidth, shadowHeight)
+        )
+        // Nucleo centrale dell'ombra di contatto
+        drawOval(
+            color = Color.Black.copy(alpha = shadowAlpha * 0.65f),
+            topLeft = Offset(
+                x = shadowCenterX - shadowWidth * 0.32f,
+                y = shadowCenterY - shadowHeight * 0.30f
+            ),
+            size = Size(shadowWidth * 0.64f, shadowHeight * 0.60f)
+        )
+
+        // 2. ONDA D'URTO ALL'ATTERRAGGIO (Impact Shockwave Ring):
+        val ringProgress = impactRingProgress.value
+        if (ringProgress > 0f && ringProgress < 1f) {
+            val expansion = 1f + (ringProgress * 0.28f)
+            val ringSide = cubeSidePx * expansion
+            val ringOffset = Offset(
+                x = cubeCenterX - ringSide * 0.5f,
+                y = cubeCenterY - ringSide * 0.5f
             )
+            val ringCorner = CornerRadius(ringSide * 0.16f)
+
+            drawRoundRect(
+                color = primaryColor.copy(alpha = 0.45f * (1f - ringProgress)),
+                topLeft = ringOffset,
+                size = Size(ringSide, ringSide),
+                cornerRadius = ringCorner,
+                style = Stroke(width = (2.5f * density.density * (1f - ringProgress)).coerceAtLeast(0.5f))
+            )
+        }
+
+        // Pre-calcolo delle funzioni trigonometriche per gli angoli correnti
+        val radX = (rotationX.value * PI / 180.0).toFloat()
+        val radY = (rotationY.value * PI / 180.0).toFloat()
+        val radZ = (rotationZ.value * PI / 180.0).toFloat()
+
+        val cosX = cos(radX)
+        val sinX = sin(radX)
+        val cosY = cos(radY)
+        val sinY = sin(radY)
+        val cosZ = cos(radZ)
+        val sinZ = sin(radZ)
+
+        // 3. PROIEZIONE PROSPETTICA E BACKFACE CULLING DELLE 6 FACCE DEL CUBO:
+        var visibleCount = 0
+        for (i in cubeFacesGeometry.indices) {
+            val face = cubeFacesGeometry[i]
+
+            // Rotazione del versore normale (X -> Y -> Z)
+            val nx0 = face.normal[0]
+            val ny0 = face.normal[1]
+            val nz0 = face.normal[2]
+
+            val ny1 = ny0 * cosX - nz0 * sinX
+            val nz1 = ny0 * sinX + nz0 * cosX
+            val nx2 = nx0 * cosY + nz1 * sinY
+            val nz2 = -nx0 * sinY + nz1 * cosY
+            val nx3 = nx2 * cosZ - ny1 * sinZ
+            val ny3 = nx2 * sinZ + ny1 * cosZ
+            val nz3 = nz2
+
+            // Centro della faccia nello spazio 3D scalato
+            val cx = nx3 * halfSide
+            val cy = ny3 * halfSide
+            val cz = nz3 * halfSide
+
+            // Backface Culling prospettico: una faccia è visibile solo se il suo versore normale
+            // punta verso il punto di osservazione della camera (0, 0, cameraDistancePx)
+            val facingCameraDot = (-cx * nx3) + (-cy * ny3) + ((cameraDistancePx - cz) * nz3)
+            if (facingCameraDot <= 0f) continue
+
+            val projected = projectedFacesPool[visibleCount]
+            projected.faceId = face.id
+            projected.averageZ = cz
+            projected.lightDot = (nx3 * lightDirX + ny3 * lightDirY + nz3 * lightDirZ).coerceIn(-1f, 1f)
+
+            // Proiezione prospettica dei 4 vertici della faccia sullo schermo 2D
+            for (v in 0..3) {
+                val corner = face.corners[v]
+                val vx0 = corner[0] * halfSide
+                val vy0 = corner[1] * halfSide
+                val vz0 = corner[2] * halfSide
+
+                val vy1 = vy0 * cosX - vz0 * sinX
+                val vz1 = vy0 * sinX + vz0 * cosX
+                val vx2 = vx0 * cosY + vz1 * sinY
+                val vz2 = -vx0 * sinY + vz1 * cosY
+                val vx3 = vx2 * cosZ - vy1 * sinZ
+                val vy3 = vx2 * sinZ + vy1 * cosZ
+                val vz3 = vz2
+
+                // Fattore prospettico calibrato affinché a rotazione 0° la faccia frontale misuri esattamente cubeSidePx
+                val perspectiveFactor = (cameraDistancePx - halfSide) / (cameraDistancePx - vz3).coerceAtLeast(1f)
+                projected.dstPoints[v * 2] = cubeCenterX + vx3 * perspectiveFactor
+                projected.dstPoints[v * 2 + 1] = cubeCenterY + vy3 * perspectiveFactor
+            }
+
+            visibleCount++
+        }
+
+        // 4. ORDINAMENTO DI PROFONDITÀ (Painter's Algorithm: dal fondo verso il primo piano)
+        for (i in 1 until visibleCount) {
+            val current = projectedFacesPool[i]
+            var j = i - 1
+            while (j >= 0 && projectedFacesPool[j].averageZ > current.averageZ) {
+                projectedFacesPool[j + 1] = projectedFacesPool[j]
+                j--
+            }
+            projectedFacesPool[j + 1] = current
+        }
+
+        // Rettangolo sorgente 2D [0..cubeSidePx, 0..cubeSidePx] comune a tutte le facce
+        srcPoints[0] = 0f
+        srcPoints[1] = 0f
+        srcPoints[2] = cubeSidePx
+        srcPoints[3] = 0f
+        srcPoints[4] = cubeSidePx
+        srcPoints[5] = cubeSidePx
+        srcPoints[6] = 0f
+        srcPoints[7] = cubeSidePx
+
+        val cornerRadiusPx = cubeSidePx * 0.14f
+        val borderStrokePx = (2.dp.toPx() * currentScale).coerceAtLeast(1f)
+
+        // 5. RENDERING PROSPETTICO SU GPU DI CIASCUNA FACCIA VISIBILE:
+        for (i in 0 until visibleCount) {
+            val face = projectedFacesPool[i]
+            if (!faceMatrix.setPolyToPoly(srcPoints, 0, face.dstPoints, 0, 4)) continue
+
+            // Calcolo dell'ombreggiatura 3D: illumina le facce rivolte verso la luce e scurisce quelle in ombra
+            val shadedFaceColor = if (face.lightDot >= 0f) {
+                lerp(cubeFaceColor, Color.White, face.lightDot * 0.14f)
+            } else {
+                lerp(cubeFaceColor, Color.Black, (-face.lightDot) * 0.28f)
+            }
+            val shadedBorderColor = if (face.lightDot >= 0f) {
+                primaryColor
+            } else {
+                lerp(primaryColor, Color.Black, (-face.lightDot) * 0.22f)
+            }
+
+            val faceValue = faceValues[face.faceId]
+
+            drawContext.canvas.nativeCanvas.save()
+            drawContext.canvas.nativeCanvas.concat(faceMatrix)
+
+            // Superficie della faccia del cubo
+            drawRoundRect(
+                color = shadedFaceColor,
+                topLeft = Offset.Zero,
+                size = Size(cubeSidePx, cubeSidePx),
+                cornerRadius = CornerRadius(cornerRadiusPx)
+            )
+
+            // Riflesso plastico pre-allocato lungo la diagonale della faccia
+            drawRoundRect(
+                brush = preallocatedSheenBrush,
+                topLeft = Offset.Zero,
+                size = Size(cubeSidePx, cubeSidePx),
+                cornerRadius = CornerRadius(cornerRadiusPx)
+            )
+
+            // Bordo perimetrale della faccia per definire con chiarezza gli spigoli del cubo
+            drawRoundRect(
+                color = shadedBorderColor,
+                topLeft = Offset.Zero,
+                size = Size(cubeSidePx, cubeSidePx),
+                cornerRadius = CornerRadius(cornerRadiusPx),
+                style = Stroke(width = borderStrokePx)
+            )
+
+            // Pallini tradizionali del D6 e anello centrale (per 1, 3 e 5) proiettati sulla faccia
+            if (diceSides == 6 && faceValue in 1..6) {
+                drawCubeFacePips(
+                    number = faceValue,
+                    faceSidePx = cubeSidePx,
+                    pipColor = cubeContentColor.copy(alpha = 0.34f)
+                )
+            }
+
+            // Numero della faccia centrato e proporzionato al numero di cifre
+            val label = faceValue.toString()
+            val scaleFactor = cubeSidePx / (116f * density.density)
+            val baseTextSp = when {
+                label.length >= 4 -> 26f
+                label.length == 3 -> 35f
+                else -> 52f
+            }
+            textPaint.textSize = (baseTextSp * scaleFactor).sp.toPx()
+            textPaint.color = cubeContentColor.toArgb()
+
+            val textBaselineY = halfSide - (textPaint.descent() + textPaint.ascent()) * 0.5f
+            drawContext.canvas.nativeCanvas.drawText(label, halfSide, textBaselineY, textPaint)
+
+            drawContext.canvas.nativeCanvas.restore()
+        }
+    }
+}
+
+/**
+ * Calcola una sola volta per lancio i valori numerici statici delle 6 facce del cubo 3D:
+ * - La faccia `0` (frontale finale) ospita sempre `frontValue` (`result`).
+ * - Sul D6 applica la geometria reale del dado in cui le facce opposte sommano a 7
+ *   (`0 ↔ 1`, `2 ↔ 3`, `4 ↔ 5`).
+ * - Sui dadi multifaccia (D10, D20, D100) genera 5 valori secondari distinti nell'intervallo `[1..diceSides]`.
+ */
+private fun computeCubeFaceValues(frontValue: Int, diceSides: Int, seed: Int): IntArray {
+    if (diceSides == 6 && frontValue in 1..6) {
+        return when (frontValue) {
+            1 -> intArrayOf(1, 6, 3, 4, 2, 5)
+            2 -> intArrayOf(2, 5, 3, 4, 6, 1)
+            3 -> intArrayOf(3, 4, 6, 1, 2, 5)
+            4 -> intArrayOf(4, 3, 1, 6, 2, 5)
+            5 -> intArrayOf(5, 2, 3, 4, 1, 6)
+            else -> intArrayOf(6, 1, 3, 4, 5, 2)
+        }
+    }
+
+    val safeSides = diceSides.coerceAtLeast(1)
+    val clampedFront = frontValue.coerceIn(1, safeSides)
+    val rng = Random(seed)
+    val usedValues = HashSet<Int>(6).apply { add(clampedFront) }
+
+    return IntArray(6) { faceIndex ->
+        if (faceIndex == 0) {
+            clampedFront
+        } else if (safeSides > 1) {
+            var candidate = rng.nextInt(1, safeSides + 1)
+            var attempts = 0
+            while (candidate in usedValues && attempts < 12) {
+                candidate = rng.nextInt(1, safeSides + 1)
+                attempts++
+            }
+            usedValues.add(candidate)
+            candidate
+        } else {
+            1
         }
     }
 }
 
 /**
  * ====================================================================
- * COMPONENTE PER I PALLINI TRADIZIONALI DEL DADO (PIPS D6)
+ * DISEGNO VETTORIALE DEI PALLINI D6 E DELL'ANELLO CENTRALE (PIPS D6)
  * ====================================================================
+ * Disegna i pallini sugli angoli e sui lati della singola faccia del cubo 3D.
+ * Per i numeri dispari (1, 3, 5) il punto centrale viene reso come un'aureola
+ * circolare attorno alla cifra centrale così resta sempre ben leggibile.
  */
-@Composable
-private fun DicePipsOverlay(
-    number: Int,     // Il valore del numero corrente (1..6)
-    diceSize: Dp,    // Dimensione del dado per scalare proporzionalmente pallini e margini
-    pipColor: Color  // Il colore da applicare ai pallini
+private fun DrawScope.drawCubeFacePips(
+    number: Int,       // Il valore della faccia corrente (1..6)
+    faceSidePx: Float, // Larghezza in pixel della faccia del cubo
+    pipColor: Color    // Colore semitrasparente coordinato con il tema
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        val dotSize = diceSize * 0.105f
-        val margin = diceSize * 0.088f
+    val dotRadius = faceSidePx * 0.056f
+    val margin = faceSidePx * 0.145f
+    val far = faceSidePx - margin
+    val mid = faceSidePx * 0.5f
 
-        val showTopLeft = number in listOf(2, 3, 4, 5, 6)
-        val showTopRight = number in listOf(4, 5, 6)
-        val showCenter = number in listOf(1, 3, 5)
-        val showMiddleLeft = number == 6
-        val showMiddleRight = number == 6
-        val showBottomLeft = number in listOf(4, 5, 6)
-        val showBottomRight = number in listOf(2, 3, 4, 5, 6)
+    val showTopLeft = number in listOf(2, 3, 4, 5, 6)
+    val showTopRight = number in listOf(4, 5, 6)
+    val showCenter = number in listOf(1, 3, 5)
+    val showMiddleLeft = number == 6
+    val showMiddleRight = number == 6
+    val showBottomLeft = number in listOf(4, 5, 6)
+    val showBottomRight = number in listOf(2, 3, 4, 5, 6)
 
-        if (showTopLeft) Box(modifier = Modifier.align(Alignment.TopStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showTopRight) Box(modifier = Modifier.align(Alignment.TopEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showMiddleLeft) Box(modifier = Modifier.align(Alignment.CenterStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showCenter) Box(modifier = Modifier.align(Alignment.Center).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showMiddleRight) Box(modifier = Modifier.align(Alignment.CenterEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showBottomLeft) Box(modifier = Modifier.align(Alignment.BottomStart).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
-        if (showBottomRight) Box(modifier = Modifier.align(Alignment.BottomEnd).padding(margin).size(dotSize).clip(RoundedCornerShape(50)).background(pipColor))
+    if (showTopLeft) drawCircle(color = pipColor, radius = dotRadius, center = Offset(margin, margin))
+    if (showTopRight) drawCircle(color = pipColor, radius = dotRadius, center = Offset(far, margin))
+    if (showMiddleLeft) drawCircle(color = pipColor, radius = dotRadius, center = Offset(margin, mid))
+
+    // Per i numeri dispari (1, 3, 5) il punto centrale viene reso come un'aureola attorno
+    // alla cifra centrale così resta sempre distinguibile dai numeri pari (es. 3 vs 2)
+    if (showCenter) {
+        drawCircle(
+            color = pipColor,
+            radius = faceSidePx * 0.23f,
+            center = Offset(mid, mid),
+            style = Stroke(width = 2.dp.toPx())
+        )
     }
+
+    if (showMiddleRight) drawCircle(color = pipColor, radius = dotRadius, center = Offset(far, mid))
+    if (showBottomLeft) drawCircle(color = pipColor, radius = dotRadius, center = Offset(margin, far))
+    if (showBottomRight) drawCircle(color = pipColor, radius = dotRadius, center = Offset(far, far))
 }
 
 /**
