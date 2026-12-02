@@ -420,9 +420,9 @@ fun ResultsScreenLandscape(
                         PlayerRecord(it.name, it.score, it.scoreHistory.toList(), it.fireComboCount, it.color)
                     }
 
-                    // CONTAINER DEL GRAFICO CON FOTOCAMERA BITMAP
+                    // CONTAINER DEL GRAFICO CON FOTOCAMERA BITMAP (Altezza estesa a 270.dp per massima leggibilità della curva in landscape)
                     Card(
-                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                        modifier = Modifier.fillMaxWidth().height(270.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -434,7 +434,8 @@ fun ResultsScreenLandscape(
                                         ScoreChart(
                                             players = recordsForChart,
                                             isDetailed = true,
-                                            showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI IN LANDSCAPE
+                                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
+                                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
                                             modifier = Modifier.fillMaxSize().padding(12.dp)
                                         )
                                     }
@@ -446,7 +447,8 @@ fun ResultsScreenLandscape(
                                     ScoreChart(
                                         players = recordsForChart,
                                         isDetailed = true,
-                                        showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI IN LANDSCAPE
+                                        showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
+                                        durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
                                         modifier = Modifier.fillMaxSize().padding(12.dp)
                                     )
                                 }

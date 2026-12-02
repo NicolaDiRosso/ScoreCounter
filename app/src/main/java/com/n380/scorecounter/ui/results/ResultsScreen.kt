@@ -604,9 +604,9 @@ fun ResultsScreen(
                                         )
                                     }
 
-                                    // Sfondo del grafico
+                                    // Sfondo del grafico (altezza estesa a 280.dp per proporzioni ottimali della curva dei punti e dei controlli zoom)
                                     Card(
-                                        modifier = Modifier.fillMaxWidth().height(180.dp),
+                                        modifier = Modifier.fillMaxWidth().height(280.dp),
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
@@ -622,7 +622,8 @@ fun ResultsScreen(
                                                         ScoreChart(
                                                             players = recordsForChart,
                                                             isDetailed = true,
-                                                            showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI
+                                                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA
+                                                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
                                                             modifier = Modifier.fillMaxSize().padding(12.dp)
                                                         )
                                                     }
@@ -635,7 +636,8 @@ fun ResultsScreen(
                                                     ScoreChart(
                                                         players = recordsForChart,
                                                         isDetailed = true,
-                                                        showTimeZoom = false, // 🧠 NASCONDE I PULSANTI DELLO ZOOM NEI RISULTATI FINALI
+                                                        showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA
+                                                        durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
                                                         modifier = Modifier.fillMaxSize().padding(12.dp)
                                                     )
                                                 }
