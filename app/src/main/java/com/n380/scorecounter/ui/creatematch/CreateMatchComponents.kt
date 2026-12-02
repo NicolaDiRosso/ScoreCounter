@@ -337,6 +337,10 @@ fun GameRulesSectionContent(
 
     Spacer(modifier = Modifier.height(if (compactMode) 8.dp else 12.dp))
 
+    // 🧠 RISCONTRO VISIVO TRAGUARDO ATTIVO:
+    // Determina se il traguardo opzionale contiene un valore numerico valido e maggiore di zero
+    val isTargetScoreActive = (viewModel.targetScore.toIntOrNull() ?: 0) > 0
+
     // INPUT: PUNTEGGIO TRAGUARDO (Opzionale)
     OutlinedTextField(
         value = viewModel.targetScore,
@@ -360,13 +364,40 @@ fun GameRulesSectionContent(
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         shape = RoundedCornerShape(12.dp),
+        // 🧠 TINTA CROMATICA DINAMICA TRAGUARDO ATTIVO:
+        // Quando il traguardo è impostato e attivo (> 0), applica una lieve sfumatura 'primaryContainer'
+        // al contenitore del campo per confermare visivamente l'attivazione della regola di fine partita.
+        colors = if (isTargetScoreActive) {
+            OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f),
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            OutlinedTextFieldDefaults.colors()
+        },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.EmojiEvents,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
-        }
+        },
+        // 🧠 PULSANTE RAPIDO 'X' DI CANCELLAZIONE:
+        // Mostra il pulsante 'ClearInputTrailingButton' quando il campo del traguardo contiene testo.
+        trailingIcon = if (viewModel.targetScore.isNotEmpty()) {
+            {
+                ClearInputTrailingButton(
+                    onClear = {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        viewModel.targetScore = ""
+                    }
+                )
+            }
+        } else null
     )
 }
 
