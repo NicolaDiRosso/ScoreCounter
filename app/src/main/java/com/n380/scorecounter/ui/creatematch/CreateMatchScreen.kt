@@ -29,22 +29,23 @@ import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.FavoritePlayer
 import com.n380.scorecounter.model.Player
+import com.n380.scorecounter.ui.common.AnimatedParticipantTable
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * ====================================================================
- * SCHERMATA CREAZIONE SFIDA (Smartphone Portrait, Tablet Portrait & Routing Landscape)
- * ====================================================================
- * Definizione dei parametri iniziali (titolo, obiettivo, criterio vittoria) e gestione dei partecipanti.
- * 🧠 COERENZA ARCHITETTURALE CON IL RESTO DELL'APP:
- * - Preserva il grande contenitore esterno ("tavolo contenitivo" in `surfaceVariant`
- *   con angoli a `24.dp`) che raccoglie i 3 macro-blocchi, mantenendo l'identità visiva delle altre
- *   schermate di ScoreCounter ma con padding ottimizzato (`10.dp`) per non comprimere i contenuti.
- * - Layout adattivo Tablet Portrait (`screenWidthDp >= 600`): affianca in una griglia 2 colonne
- *   "Regole del gioco" e "Gestione partecipanti" lasciando il "Tavolo partecipanti" a tutta larghezza.
- * ====================================================================
+- ====================================================================
+- SCHERMATA CREAZIONE SFIDA (Smartphone Portrait, Tablet Portrait & Routing Landscape)
+- ====================================================================
+- Definizione dei parametri iniziali (titolo, obiettivo, criterio vittoria) e gestione dei partecipanti.
+- 🧠 COERENZA ARCHITETTURALE CON IL RESTO DELL'APP:
+- - Preserva il grande contenitore esterno ("tavolo contenitivo" in `surfaceVariant`
+-   con angoli a `24.dp`) che raccoglie i 3 macro-blocchi, mantenendo l'identità visiva delle altre
+-   schermate di ScoreCounter ma con padding ottimizzato (`10.dp`) per non comprimere i contenuti.
+- - Layout adattivo Tablet Portrait (`screenWidthDp >= 600`): affianca in una griglia 2 colonne
+-   "Regole del gioco" e "Gestione partecipanti" lasciando il "Tavolo partecipanti" a tutta larghezza.
+- ====================================================================
  */
 @Composable
 fun CreateMatchScreen(
@@ -339,7 +340,7 @@ fun CreateMatchScreen(
                                 }
                             }
 
-                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con card originali e riordino fluido)
+                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con ingresso/uscita elastica e riordino fluido)
                             MatchSectionCard(
                                 title = stringResource(R.string.titolo_tavolo_partecipanti),
                                 icon = Icons.Filled.Groups,
@@ -348,37 +349,37 @@ fun CreateMatchScreen(
                                     ParticipantsCounterBadge(count = viewModel.players.size)
                                 }
                             ) {
-                                if (viewModel.players.isEmpty()) {
-                                    EmptyTablePlaceholder(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(116.dp)
-                                    )
-                                } else {
-                                    viewModel.players.forEachIndexed { index, player ->
-                                        key(player.name) {
-                                            TablePlayerRowItem(
-                                                player = player,
-                                                index = index,
-                                                totalCount = viewModel.players.size,
-                                                isNavigating = isNavigating,
-                                                viewModel = viewModel,
-                                                onEditPlayer = { playerToEdit = it },
-                                                snackbarHostState = snackbarHostState,
-                                                coroutineScope = coroutineScope,
-                                                onPlayerMoved = { movedName ->
-                                                    lastMovedPlayerName = movedName
-                                                },
-                                                modifier = Modifier
-                                                    .padding(
-                                                        bottom = if (index != viewModel.players.size - 1) 6.dp else 0.dp
-                                                    )
-                                                    .animateColumnItemPlacement(
-                                                        isPriorityMover = lastMovedPlayerName == player.name
-                                                    )
-                                            )
-                                        }
+                                // Gestisce animazioni di ingresso ("respiro"), uscita fluida e cambio stato vuoto
+                                AnimatedParticipantTable(
+                                    items = viewModel.players,
+                                    keySelector = { player -> player.name },
+                                    scrollable = false,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    emptyContent = {
+                                        EmptyTablePlaceholder(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(116.dp)
+                                        )
                                     }
+                                ) { player, index, totalCount, isExiting, itemModifier ->
+                                    TablePlayerRowItem(
+                                        player = player,
+                                        index = index,
+                                        totalCount = totalCount,
+                                        // Disabilita i pulsanti della card mentre sta completando l'animazione di uscita
+                                        isNavigating = isNavigating || isExiting,
+                                        viewModel = viewModel,
+                                        onEditPlayer = { playerToEdit = it },
+                                        snackbarHostState = snackbarHostState,
+                                        coroutineScope = coroutineScope,
+                                        onPlayerMoved = { movedName ->
+                                            lastMovedPlayerName = movedName
+                                        },
+                                        modifier = itemModifier.animateColumnItemPlacement(
+                                            isPriorityMover = lastMovedPlayerName == player.name
+                                        )
+                                    )
                                 }
                             }
                         }

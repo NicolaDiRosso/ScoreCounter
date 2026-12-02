@@ -1,13 +1,8 @@
 package com.n380.scorecounter.ui.creatematch
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +14,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -31,26 +30,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
+import com.n380.scorecounter.ui.common.AnimatedParticipantTable
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * ====================================================================
- * SCHERMATA DIDATTICA: CreateMatchScreenLandscape (Master-Detail Landscape)
- * ====================================================================
- * 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (LAYOUT MASTER-DETAIL LANDSCAPE):
+- ====================================================================
+- SCHERMATA DIDATTICA: CreateMatchScreenLandscape (Master-Detail Landscape)
+- ====================================================================
+- 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (LAYOUT MASTER-DETAIL LANDSCAPE):
  *
- * 1. INTESTAZIONE SUPERIORE UNIFICATA E CONTENITORE ESTERNO COERENTE:
- *    La barra "Nuova sfida + Info" resta in cima all'intero schermo così che entrambi i
- *    pannelli partano alla stessa quota verticale. A sinistra il contenitore esterno
- *    (`surfaceVariant` con angoli `24.dp`) raccoglie "Regole del gioco"
- *    e "Gestione partecipanti" mantenendo la stessa gerarchia visiva del Portrait.
+- 1. INTESTAZIONE SUPERIORE UNIFICATA E CONTENITORE ESTERNO COERENTE:
+-    La barra "Nuova sfida + Info" resta in cima all'intero schermo così che entrambi i
+-    pannelli partano alla stessa quota verticale. A sinistra il contenitore esterno
+-    (`surfaceVariant` con angoli `24.dp`) raccoglie "Regole del gioco"
+-    e "Gestione partecipanti" mantenendo la stessa gerarchia visiva del Portrait.
  *
- * 2. WINDOW INSETS & HARDWARE CUTOUT (displayCutoutPadding):
- *    Evita che controlli o testi finiscano sotto la fotocamera frontale / tacca.
- * ====================================================================
+- 2. WINDOW INSETS & HARDWARE CUTOUT (displayCutoutPadding):
+-    Evita che controlli o testi finiscano sotto la fotocamera frontale / tacca.
+- ====================================================================
  */
 @Composable
 fun CreateMatchScreenLandscape(
@@ -81,6 +81,9 @@ fun CreateMatchScreenLandscape(
 
     // Stato scorrimento della colonna di configurazione sinistra
     val scrollState = rememberScrollState()
+
+    // Traccia l'ultimo giocatore spostato per dargli priorità visiva durante lo scambio
+    var lastMovedPlayerName by remember { mutableStateOf<String?>(null) }
 
     // Rilevamento Tablet Landscape (schermi ampi >= 840dp di larghezza) per calibrare margini e densità
     val isTabletLandscape = LocalConfiguration.current.screenWidthDp >= 840
@@ -290,7 +293,6 @@ fun CreateMatchScreenLandscape(
                 ),
                 shape = RoundedCornerShape(24.dp)
             ) {
-                val tableListState = rememberLazyListState()
                 MatchSectionCard(
                     title = stringResource(R.string.titolo_tavolo_partecipanti),
                     icon = Icons.Filled.Groups,
@@ -302,53 +304,40 @@ fun CreateMatchScreenLandscape(
                         .fillMaxSize()
                         .padding(8.dp)
                 ) {
-                    if (viewModel.players.isEmpty()) {
-                        EmptyTablePlaceholder(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
-                    } else {
-                        LazyColumn(
-                            state = tableListState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            itemsIndexed(
-                                items = viewModel.players,
-                                key = { _, player -> player.name }
-                            ) { index, player ->
-                                TablePlayerRowItem(
-                                    player = player,
-                                    index = index,
-                                    totalCount = viewModel.players.size,
-                                    isNavigating = isNavigating,
-                                    viewModel = viewModel,
-                                    onEditPlayer = onPlayerToEditChange,
-                                    snackbarHostState = snackbarHostState,
-                                    coroutineScope = coroutineScope,
-                                    onPlayerMoved = {
-                                        val anchorIndex = tableListState.firstVisibleItemIndex
-                                        val anchorOffset = tableListState.firstVisibleItemScrollOffset
-                                        if (index == anchorIndex || (index - 1) == anchorIndex || (index + 1) == anchorIndex) {
-                                            coroutineScope.launch {
-                                                tableListState.scrollToItem(anchorIndex, anchorOffset)
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = tween(durationMillis = 220),
-                                        fadeOutSpec = tween(durationMillis = 180),
-                                        placementSpec = spring(
-                                            dampingRatio = 0.82f,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
-                                )
-                            }
+                    // Gestisce in modo unificato le animazioni di ingresso ("respiro"), uscita fluida
+                    // e transizione dello stato vuoto anche nel pannello scorrevole Landscape
+                    AnimatedParticipantTable(
+                        items = viewModel.players,
+                        keySelector = { player -> player.name },
+                        scrollable = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        emptyContent = {
+                            EmptyTablePlaceholder(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight()
+                            )
                         }
+                    ) { player, index, totalCount, isExiting, itemModifier ->
+                        TablePlayerRowItem(
+                            player = player,
+                            index = index,
+                            totalCount = totalCount,
+                            // Disabilita i pulsanti della card mentre sta completando l'animazione di uscita
+                            isNavigating = isNavigating || isExiting,
+                            viewModel = viewModel,
+                            onEditPlayer = onPlayerToEditChange,
+                            snackbarHostState = snackbarHostState,
+                            coroutineScope = coroutineScope,
+                            onPlayerMoved = { movedName ->
+                                lastMovedPlayerName = movedName
+                            },
+                            modifier = itemModifier.animateColumnItemPlacement(
+                                isPriorityMover = lastMovedPlayerName == player.name
+                            )
+                        )
                     }
                 }
             }
