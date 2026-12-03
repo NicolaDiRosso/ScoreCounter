@@ -1,10 +1,10 @@
 package com.n380.scorecounter.ui.common
 
 import android.content.res.Configuration
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -22,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,41 +38,77 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.PlayerRecord
 import kotlinx.coroutines.launch
 
 /**
  * ====================================================================
- * CONTROLLER DI PERSISTENZA FULLSCREEN (Survives Activity Recreation)
+ * CONTROLLER DI PERSISTENZA FULLSCREEN (Single-Owner + Survives Rotation)
  * ====================================================================
- * Mantiene viva la sessione del grafico espanso (quarti selezionati, giocatori filtrati
- * e stato `hasPlayedEntrance`) quando l'utente ruota fisicamente il telefono tra
- * Portrait e Landscape, chiudendola solo tramite pulsante "X" o gesture Indietro.
+ * Associa l'espansione fullscreen all'univoco `chartKey` del grafico toccato dall'utente,
+ * impedendo l'apertura simultanea di più `Dialog` quando più `ScoreChart` della stessa
+ * partita sono montati contemporaneamente (es. Analisi partita sopra la schermata di gioco).
+ * Preserva comunque lo stato durante la rotazione fisica del dispositivo.
  */
 internal object ScoreChartFullscreenController {
+    var activeChartKey by mutableStateOf<String?>(null)
     var activePlayerSignature by mutableStateOf<List<String>?>(null)
     var hasPlayedEntrance by mutableStateOf(false)
     var hiddenPlayers by mutableStateOf<Set<String>>(emptySet())
     var selectedQuarters by mutableStateOf<Set<Int>>(emptySet())
 
-    fun open(playerSignature: List<String>) {
+    private val registeredChartKeys = mutableStateListOf<String>()
+
+    fun registerChart(chartKey: String) {
+        if (!registeredChartKeys.contains(chartKey)) {
+            registeredChartKeys.add(chartKey)
+        }
+    }
+
+    fun unregisterChart(chartKey: String) {
+        registeredChartKeys.remove(chartKey)
+    }
+
+    fun open(chartKey: String, playerSignature: List<String>) {
+        registerChart(chartKey)
+        activeChartKey = chartKey
         activePlayerSignature = playerSignature
         hasPlayedEntrance = false
         hiddenPlayers = emptySet()
         selectedQuarters = emptySet()
     }
 
-    fun isMatchingActive(playerSignature: List<String>): Boolean {
-        return activePlayerSignature != null && activePlayerSignature == playerSignature
+    /**
+     * Se dopo una rotazione fisica del telefono il vecchio ramo UI è stato smontato,
+     * consente al primo grafico corrispondente nella nuova configurazione di ereditare
+     * in modo esclusivo la sessione fullscreen già aperta.
+     */
+    fun tryAdoptIfOrphaned(chartKey: String, playerSignature: List<String>) {
+        val currentKey = activeChartKey ?: return
+        if (currentKey == chartKey) {
+            registerChart(chartKey)
+            return
+        }
+        if (!registeredChartKeys.contains(currentKey) && activePlayerSignature == playerSignature) {
+            registerChart(chartKey)
+            activeChartKey = chartKey
+        }
+    }
+
+    fun isMatchingActive(chartKey: String): Boolean {
+        return activeChartKey != null && activeChartKey == chartKey
     }
 
     fun close() {
+        activeChartKey = null
         activePlayerSignature = null
         hasPlayedEntrance = false
         hiddenPlayers = emptySet()
@@ -82,27 +120,12 @@ private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float {
     return start + (stop - start) * fraction
 }
 
-// Curva fluida Material 3 Emphasized Accelerate-Decelerate per il rientro nella card
 private val ChartDockEasing = CubicBezierEasing(0.32f, 0.0f, 0.20f, 1.0f)
 
 /**
  * ====================================================================
  * DIALOGO FULLSCREEN LANDSCAPE CON COREOGRAFIA GPU-ACCELERATED
  * ====================================================================
- * Utilizza esclusivamente trasformazioni matriciali in `graphicsLayer` (zero blur,
- * zero re-layout e zero re-rasterizzazione del Canvas durante il movimento) per garantire
- * 60/120 FPS fluidi anche su GPU datate:
- *
- * - APERTURA ("Rise, Tilt & Landscape Lock"):
- *   1. La card emerge dal basso (`+36.dp` -> `0.dp`) con una leggera inclinazione 3D (`rotationX`)
- *      e raggiunge opacità piena entro i primi millisecondi.
- *   2. Ruota fluidamente di `90°` espandendosi a tutto schermo con un leggero assestamento elastico.
- *   3. I controlli interni (barra quarti, "X", legenda) si stabilizzano con micro-ritardo sfalsato.
- *
- * - CHIUSURA ("Fold-Back & Dock"):
- *   1. La card resta completamente solida e opaca (`alpha = 1f`) per quasi tutta la controrotazione
- *      (`90° -> 0°`) e il rientro verso la card sottostante, evitando dissolvenze premature a mezz'aria.
- *   2. Solo negli ultimi `70 ms` di rientro si dissolve dolcemente insieme allo sfondo.
  */
 @Composable
 internal fun ScoreChartFullscreenLandscapeDialog(
@@ -121,7 +144,6 @@ internal fun ScoreChartFullscreenLandscapeDialog(
     val transitionProgress = remember { Animatable(if (alreadyEntered) 1f else 0f) }
     var isClosing by remember { mutableStateOf(false) }
 
-    // Apertura elastica con leggero rimbalzo meccanico all'aggancio in Landscape
     LaunchedEffect(Unit) {
         if (!ScoreChartFullscreenController.hasPlayedEntrance) {
             transitionProgress.animateTo(
@@ -135,7 +157,6 @@ internal fun ScoreChartFullscreenLandscapeDialog(
         }
     }
 
-    // Chiusura coreografata (usata sia dalla "X" sia dal tasto/gesture Indietro)
     val triggerAnimatedDismiss: () -> Unit = {
         if (!isClosing) {
             isClosing = true
@@ -161,44 +182,43 @@ internal fun ScoreChartFullscreenLandscapeDialog(
             dismissOnClickOutside = false
         )
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { window ->
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0f)
+                window.setWindowAnimations(0)
+            }
+        }
+
         BackHandler(enabled = true) {
             triggerAnimatedDismiss()
         }
 
         val p = transitionProgress.value
-        // Normalizza il progresso per le curve secondarie senza oltrepassare [0f, 1f] durante l'overshoot dello spring
         val clampedP = p.coerceIn(0f, 1f)
 
-        // Sfondo oscurato progressivo
         val backdropAlpha = (0.78f * clampedP).coerceIn(0f, 0.78f)
-
-        // Opacità asimmetrica:
-        // - In apertura: diventa 100% solida subito (entro p = 0.22) per godersi tutta la rotazione.
-        // - In chiusura: resta 100% solida fino a p = 0.22 e sfuma solo negli ultimi istanti del rientro.
         val cardAlpha = (clampedP / 0.22f).coerceIn(0f, 1f)
 
-        // Scala fluida (include il leggero overshoot dello spring all'aggancio in apertura)
         val cardScale = if (isDevicePortrait) {
             lerpFloat(0.74f, 1.0f, p)
         } else {
             lerpFloat(0.80f, 1.0f, p)
         }
 
-        // Rotazione principale Z (0° -> 90° in Portrait; lieve basculamento -5° -> 0° se già in Landscape)
         val cardRotationZ = if (isDevicePortrait) {
             90f * p
         } else {
             if (alreadyEntered && !isClosing) 0f else lerpFloat(-5f, 0f, p)
         }
 
-        // Inclinazione prospettica 3D sull'asse X: dà profondità fisica all'emersione e al rientro
         val cardRotationX = if (isClosing) {
             lerpFloat(-8f, 0f, clampedP)
         } else {
             lerpFloat(10f, 0f, clampedP)
         }
 
-        // Traslazione verticale: emerge dal basso all'apertura e rientra verso il basso alla chiusura
         val cardTranslationY = with(LocalDensity.current) {
             if (isClosing) {
                 lerpFloat(32.dp.toPx(), 0f, clampedP)
@@ -207,7 +227,6 @@ internal fun ScoreChartFullscreenLandscapeDialog(
             }
         }
 
-        // Micro-assestamento sfalsato dei controlli interni nella seconda metà dell'apertura
         val innerControlsProgress = ((clampedP - 0.35f) / 0.65f).coerceIn(0f, 1f)
 
         Box(
@@ -271,7 +290,6 @@ internal fun ScoreChartFullscreenLandscapeDialog(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            // Leggero respiro interno sincronizzato con la chiusura della card
                             val innerScale = lerpFloat(0.95f, 1.0f, innerControlsProgress)
                             scaleX = innerScale
                             scaleY = innerScale

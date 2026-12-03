@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.PlayerRecord
+import java.util.UUID
 import kotlin.math.roundToInt
 
 // ====================================================================
@@ -80,7 +81,20 @@ fun ScoreChart(
     if (validPlayers.isEmpty()) return
 
     val playerSignature = remember(validPlayers) { validPlayers.map { it.name } }
-    val isFullscreenExpanded = ScoreChartFullscreenController.isMatchingActive(playerSignature)
+    val chartKey = rememberSaveable { UUID.randomUUID().toString() }
+
+    DisposableEffect(chartKey) {
+        ScoreChartFullscreenController.registerChart(chartKey)
+        onDispose {
+            ScoreChartFullscreenController.unregisterChart(chartKey)
+        }
+    }
+
+    SideEffect {
+        ScoreChartFullscreenController.tryAdoptIfOrphaned(chartKey, playerSignature)
+    }
+
+    val isFullscreenExpanded = ScoreChartFullscreenController.isMatchingActive(chartKey)
 
     ScoreChartContent(
         players = players,
@@ -97,7 +111,7 @@ fun ScoreChart(
                     isCompact = !isDetailed,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        ScoreChartFullscreenController.open(playerSignature)
+                        ScoreChartFullscreenController.open(chartKey, playerSignature)
                     }
                 )
             }
@@ -313,7 +327,6 @@ internal fun ScoreChartContent(
 
                     Surface(
                         modifier = Modifier
-                            // Riempie sempre tutto lo spazio disponibile accanto al pulsante
                             .weight(1f)
                             .height(42.dp),
                         shape = RoundedCornerShape(15.dp),
@@ -340,7 +353,6 @@ internal fun ScoreChartContent(
                                         onQuarterClick(index)
                                     },
                                     modifier = Modifier
-                                        // Ogni pulsante occupa 1/5 esatto della barra adattandosi allo spazio
                                         .weight(1f)
                                         .fillMaxHeight(),
                                     shape = RoundedCornerShape(12.dp),
