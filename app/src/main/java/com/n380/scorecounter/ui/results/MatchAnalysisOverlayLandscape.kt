@@ -62,13 +62,30 @@ fun MatchAnalysisOverlayLandscape(
     match: MatchRecord,
     hideMatchAwards: Boolean = false,
     backgroundStyle: BackgroundStyle = BackgroundStyle.ICONS,
-    showAwardsInfoDialog: Boolean,
-    onShowAwardsInfoDialogChange: (Boolean) -> Unit,
-    showChartInfoDialog: Boolean,
-    onShowChartInfoDialogChange: (Boolean) -> Unit,
+    showAwardsInfoDialog: Boolean = false,
+    onShowAwardsInfoDialogChange: (Boolean) -> Unit = {},
+    showChartInfoDialog: Boolean = false,
+    onShowChartInfoDialogChange: (Boolean) -> Unit = {},
     onClose: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+
+    // 🧠 GESTIONE STATO DIALOGHI INFO (Awards & Chart):
+    // Se non gestiti esternamente, manteniamo lo stato localmente all'overlay
+    var internalShowAwardsDialog by remember { mutableStateOf(false) }
+    var internalShowChartDialog by remember { mutableStateOf(false) }
+
+    val actualShowAwardsDialog = showAwardsInfoDialog || internalShowAwardsDialog
+    val effectiveOnShowAwards: (Boolean) -> Unit = {
+        internalShowAwardsDialog = it
+        onShowAwardsInfoDialogChange(it)
+    }
+
+    val actualShowChartDialog = showChartInfoDialog || internalShowChartDialog
+    val effectiveOnShowChart: (Boolean) -> Unit = {
+        internalShowChartDialog = it
+        onShowChartInfoDialogChange(it)
+    }
 
     // CALCOLO PREMI STORICI
     val storiciCecchino = remember(match) { match.getHistoricalCecchino() }
@@ -296,7 +313,7 @@ fun MatchAnalysisOverlayLandscape(
                                         IconButton(
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                onShowAwardsInfoDialogChange(true)
+                                                effectiveOnShowAwards(true)
                                             },
                                             modifier = Modifier.size(28.dp)
                                         ) {
@@ -504,7 +521,7 @@ fun MatchAnalysisOverlayLandscape(
                             IconButton(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onShowChartInfoDialogChange(true)
+                                    effectiveOnShowChart(true)
                                 },
                                 modifier = Modifier.size(32.dp)
                             ) {
@@ -538,19 +555,19 @@ fun MatchAnalysisOverlayLandscape(
             }
 
             // POPUP GUIDA GRAFICO (Componente Adattivo)
-            if (showChartInfoDialog) {
+            if (actualShowChartDialog) {
                 ChartGuideDialog(
                     onDismissRequest = {
-                        onShowChartInfoDialogChange(false)
+                        effectiveOnShowChart(false)
                     }
                 )
             }
 
             // POPUP GUIDA PREMI (Standardized Surface Cards)
-            if (showAwardsInfoDialog) {
+            if (actualShowAwardsDialog) {
                 AwardsGuideDialogLandscape(
                     onDismissRequest = {
-                        onShowAwardsInfoDialogChange(false)
+                        effectiveOnShowAwards(false)
                     }
                 )
             }

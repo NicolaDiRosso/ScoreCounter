@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
+import com.n380.scorecounter.ui.results.MatchAnalysisOverlayLandscape
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.CoroutineScope
 import java.text.SimpleDateFormat
@@ -303,6 +304,30 @@ fun HomeScreenLandscape(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
         )
+
+        // ==========================================================
+        // OVERLAY ANALISI PARTITA IN LANDSCAPE (MatchAnalysisOverlayLandscape)
+        // ==========================================================
+        // 🧠 FONDAMENTALE LANDSCAPE:
+        // Quando l'utente seleziona o espande una partita dallo storico della HomeScreen in orientamento orizzontale,
+        // 'expandedMatchIndex' diventa valido (>= 0). Questo blocco 'SlideUpAnimatedVisibility' fa scivolare dal basso
+        // il dialogo di analisi dettagliata 'MatchAnalysisOverlayLandscape' a tutto schermo orizzontale.
+        val lastMatch = viewModel.history.getOrNull(expandedMatchIndex)
+        SlideUpAnimatedVisibility(
+            visible = lastMatch != null,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            lastMatch?.let { match ->
+                MatchAnalysisOverlayLandscape(
+                    match = match,
+                    hideMatchAwards = viewModel.hideMatchAwards,
+                    backgroundStyle = viewModel.backgroundStyle,
+                    onClose = {
+                        onExpandedMatchIndexChange(-1)
+                    }
+                )
+            }
+        }
     }
 }
 
