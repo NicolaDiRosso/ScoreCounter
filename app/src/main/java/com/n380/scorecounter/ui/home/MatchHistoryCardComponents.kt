@@ -719,6 +719,7 @@ fun MatchHistoryCard(
                                             setContent {
                                                 ScoreChart(
                                                     players = record.allPlayers,
+                                                    showExpandButton = false, // 🧠 UNICITÀ PULSANTE ESPANSIONE: Disattiva l'icona interna di espansione fullscreen in ScoreChart per eliminare la duplicazione visiva nelle card della HomeScreen
                                                     modifier = Modifier
                                                         .height(chartHeight)
                                                         .fillMaxWidth()
@@ -732,6 +733,7 @@ fun MatchHistoryCard(
                                         (view as ComposeView).setContent {
                                             ScoreChart(
                                                 players = record.allPlayers,
+                                                showExpandButton = false, // 🧠 UNICITÀ PULSANTE ESPANSIONE: Disattiva l'icona interna di espansione fullscreen in ScoreChart per eliminare la duplicazione visiva nelle card della HomeScreen
                                                 modifier = Modifier
                                                     .height(chartHeight)
                                                     .fillMaxWidth()

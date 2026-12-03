@@ -802,6 +802,7 @@ fun HomeScreen(
                                 )
                             ) {
                                 // Iteriamo su 'filteredHistory' delegando la card al componente unificato
+                                // (in cui l'icona interna di espansione fullscreen di ScoreChart è disattivata per prevenire duplicazioni visive)
                                 items(filteredHistory) { record ->
                                     MatchHistoryCard(
                                         record = record,

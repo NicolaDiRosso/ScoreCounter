@@ -470,6 +470,8 @@ private fun HomeHistoryGridTableContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Iteriamo sulle partite filtrate per la griglia landscape usando MatchHistoryCard
+                // (in cui l'icona interna di espansione fullscreen di ScoreChart è disattivata per prevenire duplicazioni visive)
                 items(filteredHistory) { record ->
                     MatchHistoryCard(
                         record = record,
