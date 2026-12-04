@@ -40,9 +40,10 @@ import com.n380.scorecounter.viewmodel.MatchViewModel
  *    - Usando `secondaryContainer` come sfondo e `onSecondaryContainer` come testo/icona, garantiamo
  *      il **100% di contrasto ed accessibilità WCAG** sia in Tema Chiaro che in Tema Scuro!
  *
- * 3. GRIGLIA ADATTIVA E MULTI-DISPOSITIVO (GridCells.Adaptive):
- *    - Smartphone landscape: **2 colonne affiancate** per vedere più giocatori insieme.
- *    - Tablet landscape: **3 o 4 colonne affiancate** automaticamente.
+ * 3. GRIGLIA ADATTIVA E MULTI-DISPOSITIVO:
+ *    - Smartphone landscape: **2 colonne affiancate** che riempiono il 100% dello spazio verticale.
+ *    - Tablet landscape: **2, 3 o 4 colonne affiancate** calcolate dinamicamente in base alla larghezza reale,
+ *      con modalità espansa verticale (nome sopra, punteggio e comandi sotto) attiva su tutte le colonne.
  * ====================================================================
  */
 @Composable
@@ -444,9 +445,8 @@ fun CounterScreenLandscape(
 
             // 🧠 ARCHITETTURA RESPONSIVA ADATTIVA (BoxWithConstraints):
             // Misuriamo l'altezza e la larghezza reali a disposizione all'interno del tavolo.
-            // Calcoliamo matematicamente la suddivisione delle righe e delle colonne per riempire
-            // l'intero spazio verticale disponibile tramite Modifier.weight(1f), eliminando qualsiasi
-            // vuoto asimmetrico inferiore ed adattando la scala dei pulsanti e del punteggio.
+            // Calcoliamo dinamicamente colonne, righe e altezza disponibile per riempire il 100%
+            // dello spazio senza lasciare vuoti inferiori finché ogni riga rispetta la soglia minima.
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -456,42 +456,45 @@ fun CounterScreenLandscape(
                 val availableHeight = maxHeight
                 val playerCount = displayedPlayers.size
 
-                // 🧠 RILEVAZIONE SCHERMO AMPIO (Tablet o Foldable aperto in orizzontale):
-                // Se la larghezza a disposizione del tavolo è >= 800.dp, possiamo sfruttare 3 o 4 colonne.
-                val isWideDisplay = availableWidth >= 800.dp
+                // 🧠 DISTINZIONE SMARTPHONE LANDSCAPE vs TABLET LANDSCAPE:
+                // Su smartphone landscape l'altezza utile del tavolo è < 450.dp (tipicamente 330-410.dp),
+                // mentre su tablet landscape sia la larghezza (>= 680.dp) che l'altezza (>= 450.dp) sono ampie.
+                // In questo modo manteniamo invariato al 100% il comportamento su smartphone e ottimizziamo
+                // le griglie multi-colonna su tablet (2, 3 o 4 colonne con nome posizionato sopra il punteggio).
+                val isTabletLandscape = availableWidth >= 680.dp && availableHeight >= 450.dp
 
-                // 🧠 CALCOLO DINAMICO DEL NUMERO DI COLONNE:
-                // - 1 giocatore: 1 colonna singola che riempie il tavolo
-                // - Smartphone landscape standard: 2 colonne affiancate bilanciate
-                // - Tablet ampi landscape: 3 colonne (per 5-6 giocatori) o 4 colonne (per 7-8 giocatori)
                 val numColumns = when {
                     playerCount <= 1 -> 1
-                    isWideDisplay && playerCount in 5..6 -> 3
-                    isWideDisplay && playerCount in 7..8 -> 4
+                    isTabletLandscape && availableWidth >= 900.dp && playerCount >= 7 -> 4
+                    isTabletLandscape && availableWidth >= 680.dp && playerCount >= 5 -> 3
                     else -> 2
                 }
 
                 // 🧠 CALCOLO DEL NUMERO DI RIGHE E DELL'ALTEZZA DISPONIBILE PER CIASCUNA RIGA:
-                val numRows = (playerCount + numColumns - 1) / numColumns
+                val numRows = if (playerCount > 0) (playerCount + numColumns - 1) / numColumns else 0
                 val totalSpacing = spacingBetweenCards * (numRows - 1).coerceAtLeast(0)
                 val rowHeight = if (numRows > 0) (availableHeight - totalSpacing) / numRows else availableHeight
+                val columnWidth = if (numColumns > 0) {
+                    (availableWidth - spacingBetweenCards * (numColumns - 1).coerceAtLeast(0)) / numColumns
+                } else {
+                    availableWidth
+                }
 
-                // 🧠 SOGLIA MODALITÀ ESPANSA vs COMPATTA (Altezza Minima Ergonomica):
-                // Una card espansa con nome in alto e controlli gamepad in basso necessita di almeno 110.dp di altezza.
-                // - rowHeight >= 110.dp (1-4 giocatori su smartphone, o fino a 8 su tablet): Modalità Espansa (Tier 2 o Tier 3)
-                // - rowHeight < 110.dp (5-8 giocatori su smartphone): Modalità Compatta che riempie l'altezza assegnata
-                val isExpandedMode = rowHeight >= 110.dp
+                // 🧠 SOGLIE DINAMICHE ESPANSA vs COMPATTA:
+                // - rowHeight >= 110.dp e columnWidth >= 170.dp -> Modalità Espansa a due fasce (nome sopra, comandi sotto)
+                // - rowHeight in 50..109.dp -> Modalità Compatta scalabile che riempie tutta l'altezza (smartphone landscape 5-8 giocatori)
+                // - rowHeight < 50.dp -> Soglia minima superata: scorrimento fluido con altezza minima garantita
+                val minExpandedCardHeight = 110.dp
+                val minCompactCardHeight = 50.dp
 
-                // 🧠 VERIFICA ADATTAMENTO SENZA SCORRIMENTO (Zero Vuoti Inferiori):
-                // Fino a 8 giocatori (o con altezza riga >= 46.dp), distribuiamo lo spazio con weight(1f).
-                // Con 9 o più giocatori (o schermi minuscoli), attiviamo la griglia con scorrimento fluido.
-                val fitsWithoutScroll = playerCount in 1..8 && rowHeight >= 46.dp
+                val isExpandedMode = rowHeight >= minExpandedCardHeight && columnWidth >= 170.dp
+                val fitsWithoutScroll = playerCount > 0 && rowHeight >= minCompactCardHeight
 
                 if (fitsWithoutScroll) {
                     // 🌟 DISTRIBUZIONE UNIFORME DELLO SPAZIO (ZERO VUOTI INFERIORI):
-                    // Suddividiamo i giocatori in blocchi di righe (chunked).
-                    // Assegnando Modifier.weight(1f) a ogni riga, queste occupano esattamente
-                    // tutta l'altezza del tavolo, espandendosi proporzionalmente ed eliminando il vuoto inferiore!
+                    // Suddividiamo i giocatori in blocchi di righe (`chunked(numColumns)`).
+                    // Assegnando `Modifier.weight(1f)` a ogni riga, queste occupano esattamente
+                    // tutta l'altezza del tavolo, espandendosi proporzionalmente ed eliminando il vuoto inferiore.
                     val playerRows = displayedPlayers.chunked(numColumns)
 
                     Column(
@@ -499,10 +502,18 @@ fun CounterScreenLandscape(
                         verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
                     ) {
                         playerRows.forEach { rowPlayers ->
-                            Row(
-                                modifier = Modifier
+                            val rowModifier = if (playerCount == 1) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 130.dp, max = 240.dp)
+                            } else {
+                                Modifier
                                     .weight(1f)
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                            }
+
+                            Row(
+                                modifier = rowModifier,
                                 horizontalArrangement = Arrangement.spacedBy(spacingBetweenCards)
                             ) {
                                 rowPlayers.forEach { player ->
@@ -540,7 +551,7 @@ fun CounterScreenLandscape(
                                 }
 
                                 // 🧠 BILANCIAMENTO VISIVO PER RIGHE INCOMPLETE:
-                                // Se l'ultima riga ha meno partecipanti rispetto al numero di colonne (es. 3 giocatori in 2 colonne),
+                                // Se l'ultima riga ha meno partecipanti rispetto al numero di colonne (es. 3 giocatori in 2 colonne o 7 in 4 colonne),
                                 // inseriamo uno o più Spacer con weight(1f) per mantenere le colonne simmetriche
                                 // evitando che l'ultima card diventi sproporzionatamente larga.
                                 repeat(numColumns - rowPlayers.size) {
@@ -550,9 +561,14 @@ fun CounterScreenLandscape(
                         }
                     }
                 } else {
-                    // 📊 SCORRIMENTO DINAMICO AD ALTA DENSITÀ (9+ GIOCATORI):
+                    // 📊 SCORRIMENTO DINAMICO AD ALTA DENSITÀ CON ALTEZZA MINIMA GARANTITA:
+                    // Su tablet landscape manteniamo comunque la modalità espansa (nome sopra il punteggio)
+                    // con altezza minima 116.dp per evitare che le colonne multiple schiaccino i nomi.
+                    val useExpandedInGrid = isTabletLandscape
+                    val gridMinItemHeight = if (useExpandedInGrid) 116.dp else 54.dp
+
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 220.dp),
+                        columns = GridCells.Adaptive(minSize = 200.dp),
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(spacingBetweenCards),
                         verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
@@ -575,8 +591,10 @@ fun CounterScreenLandscape(
                                 positiveStep = viewModel.longPressPositiveStep,
                                 negativeStep = viewModel.longPressNegativeStep,
                                 totalPlayers = displayedPlayers.size,
-                                isExpandedMode = false,
-                                modifier = Modifier.fillMaxWidth(),
+                                isExpandedMode = useExpandedInGrid,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = gridMinItemHeight),
                                 onScoreChange = { amount ->
                                     onClearRaffle()
                                     viewModel.updatePlayerScore(player, amount)

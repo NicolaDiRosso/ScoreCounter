@@ -1,10 +1,9 @@
 package com.n380.scorecounter.ui.counter
 
-import com.n380.scorecounter.ui.common.AutoResizedText
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,21 +17,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 // Importiamo la classe Lifecycle per gestire il ciclo di vita della schermata.
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
 import com.n380.scorecounter.model.Player
-import com.n380.scorecounter.ui.home.FeatureInfoDialog
+import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.formatTime
+import com.n380.scorecounter.ui.home.FeatureInfoDialog
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -766,10 +765,15 @@ fun CounterScreen(
                     shape = RoundedCornerShape(24.dp)
                 ) {
                     // 🧠 ARCHITETTURA RESPONSIVA ADATTIVA (BoxWithConstraints):
-                    // Misuriamo l'altezza e la larghezza reale a disposizione del tavolo.
-                    // Questo ci consente di calcolare matematicamente se le card possono espandersi
-                    // ed equispaziarsi su tutto lo schermo (senza lasciare vuoti inferiori asimmetrici)
-                    // o se devono passare alla visualizzazione compatta a scorrimento.
+                    // Misuriamo l'altezza e la larghezza reali a disposizione del tavolo.
+                    // Invece di imporre soglie rigide per numero di giocatori, calcoliamo lo spazio
+                    // effettivo disponibile per ciascuna riga (`rowHeight`):
+                    // - Se `rowHeight >= minCompactCardHeight` (64.dp), distribuiamo tutte le card
+                    //   con `Modifier.weight(1f)` riempiendo il 100% del tavolo senza vuoti inferiori.
+                    // - Se `rowHeight >= minExpandedCardHeight` (96.dp), le card adottano il layout
+                    //   espanso a due fasce; altrimenti usano il layout compatto ad altezza espansa.
+                    // - Solo quando i giocatori sono troppo numerosi (`rowHeight < 64.dp`) si attiva
+                    //   lo scorrimento fluido mantenendo la dimensione minima garantita.
                     val tablePadding = 12.dp // Margine perimetrale uniforme su tutti e 4 i lati del tavolo
                     val spacingBetweenCards = tablePadding // 🧠 Distanza tra le varie card IDENTICA al margine perimetrale!
 
@@ -800,36 +804,27 @@ fun CounterScreen(
 
                         val playerCount = displayedPlayers.size
 
-                        // 🧠 METRICHE E SOGLIE RESPONSIVE:
-                        // L'altezza minima confortevole per una card espansa affinché non risulti schiacciata è ~105.dp.
-                        val minExpandedCardHeight = 105.dp
+                        // 🧠 SOGLIE MINIME DI ERGONOMIA:
+                        // - minExpandedCardHeight (96.dp): altezza minima per il layout a due righe (nome sopra, pulsanti sotto).
+                        // - minCompactCardHeight (64.dp): altezza minima confortevole al tocco per il layout su singola riga.
+                        val minExpandedCardHeight = 96.dp
+                        val minCompactCardHeight = 64.dp
 
-                        // Schermi ampi (tablet / foldable aperto con larghezza >= 540.dp)
+                        // Schermi ampi (tablet / foldable aperto in verticale con larghezza >= 540.dp)
                         val isTabletOrWide = availableWidth >= 540.dp
+                        val useTwoColumns = isTabletOrWide && playerCount >= 2
+                        val numColumns = if (useTwoColumns) 2 else 1
+                        val numRows = if (playerCount > 0) (playerCount + numColumns - 1) / numColumns else 0
 
-                        // Calcoliamo se lo spazio reale disponibile permette la visualizzazione espansa
-                        val (isExpandedMode, useTwoColumns) = when {
-                            isTabletOrWide -> {
-                                val rows = (playerCount + 1) / 2
-                                val heightNeeded = (minExpandedCardHeight * rows) + (spacingBetweenCards * (rows - 1).coerceAtLeast(0))
-                                val fits = heightNeeded <= availableHeight && playerCount <= 8
-                                Pair(fits, fits)
-                            }
-                            else -> {
-                                // Su smartphone standard a colonna singola:
-                                // Attiviamo la modalità espansa per 1-4 giocatori come standard,
-                                // oppure fino a 5 giocatori solo su display molto alti/ampi dove heightNeeded <= availableHeight.
-                                // Con 6 o più giocatori (o se lo spazio verticale non basta), passiamo alla modalità compatta.
-                                val heightNeeded = (minExpandedCardHeight * playerCount) + (spacingBetweenCards * (playerCount - 1).coerceAtLeast(0))
-                                val fits = (playerCount in 1..4 && heightNeeded <= availableHeight) ||
-                                        (playerCount == 5 && heightNeeded <= availableHeight)
-                                Pair(fits, false)
-                            }
-                        }
+                        val totalSpacing = spacingBetweenCards * (numRows - 1).coerceAtLeast(0)
+                        val rowHeight = if (numRows > 0) (availableHeight - totalSpacing) / numRows else availableHeight
 
-                        if (isExpandedMode) {
+                        val fitsWithoutScroll = playerCount >= 1 && rowHeight >= minCompactCardHeight
+                        val isExpandedMode = rowHeight >= minExpandedCardHeight
+
+                        if (fitsWithoutScroll) {
                             if (useTwoColumns) {
-                                // 🌟 MODALITÀ ESPANSA PER TABLET (Griglia bilanciata a 2 colonne)
+                                // 🌟 DISTRIBUZIONE BILANCIATA A 2 COLONNE PER TABLET IN PORTRAIT
                                 Row(
                                     modifier = Modifier.fillMaxSize(),
                                     horizontalArrangement = Arrangement.spacedBy(spacingBetweenCards)
@@ -860,7 +855,7 @@ fun CounterScreen(
                                                     positiveStep = viewModel.longPressPositiveStep,
                                                     negativeStep = viewModel.longPressNegativeStep,
                                                     totalPlayers = playerCount,
-                                                    isExpandedMode = true,
+                                                    isExpandedMode = isExpandedMode,
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .fillMaxWidth(),
@@ -899,7 +894,7 @@ fun CounterScreen(
                                                     positiveStep = viewModel.longPressPositiveStep,
                                                     negativeStep = viewModel.longPressNegativeStep,
                                                     totalPlayers = playerCount,
-                                                    isExpandedMode = true,
+                                                    isExpandedMode = isExpandedMode,
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .fillMaxWidth(),
@@ -920,11 +915,11 @@ fun CounterScreen(
                                     }
                                 }
                             } else {
-                                // 🌟 MODALITÀ ESPANSA SMARTPHONE (1-4, o 5 su display alti)
-                                // 🧠 DISTRIBUZIONE UNIFORME DELLO SPAZIO:
-                                // Assegnando `Modifier.weight(1f)` a tutte le card, queste assumono
-                                // esattamente la stessa altezza e riempiono perfettamente l'intero tavolo.
-                                // In questo modo viene eliminato qualsiasi vuoto asimmetrico in basso!
+                                // 🌟 DISTRIBUZIONE DINAMICA A COLONNA SINGOLA (ZERO VUOTI INFERIORI)
+                                // Assegnando `Modifier.weight(1f)` a tutte le card (da 2 giocatori in su),
+                                // queste assumono esattamente la stessa altezza e riempiono il 100% del tavolo.
+                                // Se lo spazio lo consente (`rowHeight >= 96.dp`) si espandono a due righe,
+                                // altrimenti adottano il layout compatto riempiendo comunque tutto lo spazio!
                                 Column(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
@@ -939,7 +934,7 @@ fun CounterScreen(
                                             val cardModifier = if (playerCount == 1) {
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .heightIn(min = 130.dp, max = 190.dp)
+                                                    .heightIn(min = 140.dp, max = 230.dp)
                                             } else {
                                                 Modifier
                                                     .weight(1f)
@@ -955,7 +950,7 @@ fun CounterScreen(
                                                 positiveStep = viewModel.longPressPositiveStep,
                                                 negativeStep = viewModel.longPressNegativeStep,
                                                 totalPlayers = playerCount,
-                                                isExpandedMode = true,
+                                                isExpandedMode = isExpandedMode,
                                                 modifier = cardModifier,
                                                 onScoreChange = { amount ->
                                                     clearRaffle()
@@ -971,8 +966,8 @@ fun CounterScreen(
                                 }
                             }
                         } else {
-                            // 📊 MODALITÀ COMPATTA (5 o più giocatori su mobile, o altezza insufficiente)
-                            // Utilizziamo LazyColumn per consentire lo scorrimento fluido ad alta densità.
+                            // 📊 SCORRIMENTO FLUIDO AD ALTA DENSITÀ (Quando i giocatori superano la capacità dello schermo)
+                            // Mantiene garantita l'altezza minima confortevole di ciascuna card senza comprimerla ulteriormente.
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
