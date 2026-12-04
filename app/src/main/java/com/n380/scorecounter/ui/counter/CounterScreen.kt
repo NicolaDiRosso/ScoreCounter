@@ -2,6 +2,9 @@ package com.n380.scorecounter.ui.counter
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,14 +26,17 @@ import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 // Importiamo la classe Lifecycle per gestire il ciclo di vita della schermata.
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
 import com.n380.scorecounter.model.Player
+import com.n380.scorecounter.ui.common.AnimatedLeaderboardGrid
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.formatTime
+import com.n380.scorecounter.ui.common.rememberLeaderboardReorderState
 import com.n380.scorecounter.ui.home.FeatureInfoDialog
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
@@ -263,6 +269,18 @@ fun CounterScreen(
     }
 
     // --------------------------------------------------------------------
+    // ORDINAMENTO DINAMICO CLASSIFICA & PROTEZIONE TOCCHI IN RIORDINO
+    // --------------------------------------------------------------------
+    // Calcoliamo l'elenco visualizzato (ordinato per classifica se attivo) e lo stato
+    // condiviso tra Portrait e Landscape per animare fluidamente gli scambi e bloccare
+    // temporaneamente (~300 ms) i controlli punteggio solo quando cambia l'ordine delle card.
+    val displayedPlayers = getDisplayedLeaderboardPlayers(viewModel)
+    val leaderboardState = rememberLeaderboardReorderState(
+        viewModel = viewModel,
+        displayedPlayers = displayedPlayers
+    )
+
+    // --------------------------------------------------------------------
     // RILEVAMENTO ORIENTAMENTO SCHERMO (RESPONSIVE ROUTING)
     // --------------------------------------------------------------------
     val configuration = LocalConfiguration.current
@@ -274,6 +292,8 @@ fun CounterScreen(
         // ====================================================================
         CounterScreenLandscape(
             viewModel = viewModel,
+            displayedPlayers = displayedPlayers,
+            leaderboardState = leaderboardState,
             onNavigateToResults = onNavigateToResults,
             onNavigateHome = onNavigateHome,
             showResetDialog = showResetDialog,
@@ -769,7 +789,7 @@ fun CounterScreen(
                     // Invece di imporre soglie rigide per numero di giocatori, calcoliamo lo spazio
                     // effettivo disponibile per ciascuna riga (`rowHeight`):
                     // - Se `rowHeight >= minCompactCardHeight` (64.dp), distribuiamo tutte le card
-                    //   con `Modifier.weight(1f)` riempiendo il 100% del tavolo senza vuoti inferiori.
+                    //   riempiendo il 100% del tavolo senza vuoti inferiori.
                     // - Se `rowHeight >= minExpandedCardHeight` (96.dp), le card adottano il layout
                     //   espanso a due fasce; altrimenti usano il layout compatto ad altezza espansa.
                     // - Solo quando i giocatori sono troppo numerosi (`rowHeight < 64.dp`) si attiva
@@ -784,24 +804,6 @@ fun CounterScreen(
                     ) {
                         val availableWidth = maxWidth
                         val availableHeight = maxHeight
-
-                        // 🧠 LOGICA (Ordinamento Dinamico Classifica):
-                        // Se l'ordinamento dinamico è attivo, ordiniamo per punteggio in base al criterio di vittoria
-                        // (crescente se vince il punteggio minore, decrescente altrimenti) e per timestamp di ultimo aggiornamento.
-                        val displayedPlayers = if (viewModel.dynamicLeaderboardSorting) {
-                            viewModel.players.sortedWith(
-                                if (viewModel.isLowestScoreWins) {
-                                    compareBy<Player> { it.score }
-                                        .thenByDescending { it.lastScoreUpdateTime }
-                                } else {
-                                    compareByDescending<Player> { it.score }
-                                        .thenByDescending { it.lastScoreUpdateTime }
-                                }
-                            )
-                        } else {
-                            viewModel.players
-                        }
-
                         val playerCount = displayedPlayers.size
 
                         // 🧠 SOGLIE MINIME DI ERGONOMIA:
@@ -823,153 +825,51 @@ fun CounterScreen(
                         val isExpandedMode = rowHeight >= minExpandedCardHeight
 
                         if (fitsWithoutScroll) {
-                            if (useTwoColumns) {
-                                // 🌟 DISTRIBUZIONE BILANCIATA A 2 COLONNE PER TABLET IN PORTRAIT
-                                Row(
+                            // 🌟 GRIGLIA UNIFICATA AD 1 O 2 COLONNE (Smartphone Portrait & Tablet Portrait):
+                            // Tutti i giocatori condividono lo stesso contenitore Compose (`AnimatedLeaderboardGrid`),
+                            // garantendo che su tablet gli scambi tra colonna sinistra e destra animino fluidamente
+                            // in 2D senza distruggere né ricreare le card!
+                            AnimatedLeaderboardGrid(
+                                items = displayedPlayers,
+                                keySelector = { it.name },
+                                columns = numColumns,
+                                spacing = spacingBetweenCards,
+                                columnMajor = useTwoColumns,
+                                animatePlacement = viewModel.dynamicLeaderboardSorting,
+                                priorityKey = leaderboardState.lastMovedPlayerName,
+                                singleItemMinHeight = 140.dp,
+                                singleItemMaxHeight = 230.dp,
+                                modifier = Modifier.fillMaxSize()
+                            ) { p ->
+                                val isLeader = if (viewModel.isLowestScoreWins) p.score == winningScore else (p.score == winningScore && winningScore > 0)
+                                val playerIndex = viewModel.players.indexOf(p)
+                                val isRaffleHighlighted = (highlightedPlayerIndex != null && highlightedPlayerIndex == playerIndex)
+                                val showStartBadge = (!isRaffleAnimating && selectedFirstPlayerIndex != null && selectedFirstPlayerIndex == playerIndex)
+
+                                PlayerScoreCard(
+                                    player = p,
+                                    isLeader = isLeader,
+                                    isRaffleHighlighted = isRaffleHighlighted,
+                                    showStartBadge = showStartBadge,
+                                    isScoreButtonsEnabled = !isRaffleAnimating,
+                                    isReorderInputLocked = leaderboardState.isInputLocked,
+                                    positiveStep = viewModel.longPressPositiveStep,
+                                    negativeStep = viewModel.longPressNegativeStep,
+                                    totalPlayers = playerCount,
+                                    isExpandedMode = isExpandedMode,
+                                    // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                    allowNegativeScores = viewModel.allowNegativeScores,
                                     modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(spacingBetweenCards)
-                                ) {
-                                    val half = (playerCount + 1) / 2
-                                    val leftPlayers = displayedPlayers.take(half)
-                                    val rightPlayers = displayedPlayers.drop(half)
-
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight(),
-                                        verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
-                                    ) {
-                                        leftPlayers.forEach { p ->
-                                            key(p.name) {
-                                                val isLeader = if (viewModel.isLowestScoreWins) p.score == winningScore else (p.score == winningScore && winningScore > 0)
-                                                val playerIndex = viewModel.players.indexOf(p)
-                                                val isRaffleHighlighted = (highlightedPlayerIndex != null && highlightedPlayerIndex == playerIndex)
-                                                val showStartBadge = (!isRaffleAnimating && selectedFirstPlayerIndex != null && selectedFirstPlayerIndex == playerIndex)
-
-                                                PlayerScoreCard(
-                                                    player = p,
-                                                    isLeader = isLeader,
-                                                    isRaffleHighlighted = isRaffleHighlighted,
-                                                    showStartBadge = showStartBadge,
-                                                    isScoreButtonsEnabled = !isRaffleAnimating,
-                                                    positiveStep = viewModel.longPressPositiveStep,
-                                                    negativeStep = viewModel.longPressNegativeStep,
-                                                    totalPlayers = playerCount,
-                                                    isExpandedMode = isExpandedMode,
-                                                    // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
-                                                    allowNegativeScores = viewModel.allowNegativeScores,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxWidth(),
-                                                    onScoreChange = { amount ->
-                                                        clearRaffle()
-                                                        viewModel.updatePlayerScore(p, amount)
-                                                    },
-                                                    onScoreClick = {
-                                                        openExclusiveDialog { playerForManualEdit = p }
-                                                    },
-                                                    onCardClick = { clearRaffle() }
-                                                )
-                                            }
+                                    onScoreChange = { amount ->
+                                        leaderboardState.handleScoreChange(p, amount) { clearRaffle() }
+                                    },
+                                    onScoreClick = {
+                                        if (!leaderboardState.isInputLocked) {
+                                            openExclusiveDialog { playerForManualEdit = p }
                                         }
-                                    }
-
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight(),
-                                        verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
-                                    ) {
-                                        rightPlayers.forEach { p ->
-                                            key(p.name) {
-                                                val isLeader = if (viewModel.isLowestScoreWins) p.score == winningScore else (p.score == winningScore && winningScore > 0)
-                                                val playerIndex = viewModel.players.indexOf(p)
-                                                val isRaffleHighlighted = (highlightedPlayerIndex != null && highlightedPlayerIndex == playerIndex)
-                                                val showStartBadge = (!isRaffleAnimating && selectedFirstPlayerIndex != null && selectedFirstPlayerIndex == playerIndex)
-
-                                                PlayerScoreCard(
-                                                    player = p,
-                                                    isLeader = isLeader,
-                                                    isRaffleHighlighted = isRaffleHighlighted,
-                                                    showStartBadge = showStartBadge,
-                                                    isScoreButtonsEnabled = !isRaffleAnimating,
-                                                    positiveStep = viewModel.longPressPositiveStep,
-                                                    negativeStep = viewModel.longPressNegativeStep,
-                                                    totalPlayers = playerCount,
-                                                    isExpandedMode = isExpandedMode,
-                                                    // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
-                                                    allowNegativeScores = viewModel.allowNegativeScores,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxWidth(),
-                                                    onScoreChange = { amount ->
-                                                        clearRaffle()
-                                                        viewModel.updatePlayerScore(p, amount)
-                                                    },
-                                                    onScoreClick = {
-                                                        openExclusiveDialog { playerForManualEdit = p }
-                                                    },
-                                                    onCardClick = { clearRaffle() }
-                                                )
-                                            }
-                                        }
-                                        if (rightPlayers.size < leftPlayers.size) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                            } else {
-                                // 🌟 DISTRIBUZIONE DINAMICA A COLONNA SINGOLA (ZERO VUOTI INFERIORI)
-                                // Assegnando `Modifier.weight(1f)` a tutte le card (da 2 giocatori in su),
-                                // queste assumono esattamente la stessa altezza e riempiono il 100% del tavolo.
-                                // Se lo spazio lo consente (`rowHeight >= 96.dp`) si espandono a due righe,
-                                // altrimenti adottano il layout compatto riempiendo comunque tutto lo spazio!
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(spacingBetweenCards)
-                                ) {
-                                    displayedPlayers.forEach { p ->
-                                        key(p.name) {
-                                            val isLeader = if (viewModel.isLowestScoreWins) p.score == winningScore else (p.score == winningScore && winningScore > 0)
-                                            val playerIndex = viewModel.players.indexOf(p)
-                                            val isRaffleHighlighted = (highlightedPlayerIndex != null && highlightedPlayerIndex == playerIndex)
-                                            val showStartBadge = (!isRaffleAnimating && selectedFirstPlayerIndex != null && selectedFirstPlayerIndex == playerIndex)
-
-                                            val cardModifier = if (playerCount == 1) {
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = 140.dp, max = 230.dp)
-                                            } else {
-                                                Modifier
-                                                    .weight(1f)
-                                                    .fillMaxWidth()
-                                            }
-
-                                            PlayerScoreCard(
-                                                player = p,
-                                                isLeader = isLeader,
-                                                isRaffleHighlighted = isRaffleHighlighted,
-                                                showStartBadge = showStartBadge,
-                                                isScoreButtonsEnabled = !isRaffleAnimating,
-                                                positiveStep = viewModel.longPressPositiveStep,
-                                                negativeStep = viewModel.longPressNegativeStep,
-                                                totalPlayers = playerCount,
-                                                isExpandedMode = isExpandedMode,
-                                                // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
-                                                allowNegativeScores = viewModel.allowNegativeScores,
-                                                modifier = cardModifier,
-                                                onScoreChange = { amount ->
-                                                    clearRaffle()
-                                                    viewModel.updatePlayerScore(p, amount)
-                                                },
-                                                onScoreClick = {
-                                                    openExclusiveDialog { playerForManualEdit = p }
-                                                },
-                                                onCardClick = { clearRaffle() }
-                                            )
-                                        }
-                                    }
-                                }
+                                    },
+                                    onCardClick = { clearRaffle() }
+                                )
                             }
                         } else {
                             // 📊 SCORRIMENTO FLUIDO AD ALTA DENSITÀ (Quando i giocatori superano la capacità dello schermo)
@@ -986,6 +886,7 @@ fun CounterScreen(
                                     val playerIndex = viewModel.players.indexOf(p)
                                     val isRaffleHighlighted = (highlightedPlayerIndex != null && highlightedPlayerIndex == playerIndex)
                                     val showStartBadge = (!isRaffleAnimating && selectedFirstPlayerIndex != null && selectedFirstPlayerIndex == playerIndex)
+                                    val isPriorityMover = leaderboardState.lastMovedPlayerName == p.name
 
                                     PlayerScoreCard(
                                         player = p,
@@ -993,18 +894,30 @@ fun CounterScreen(
                                         isRaffleHighlighted = isRaffleHighlighted,
                                         showStartBadge = showStartBadge,
                                         isScoreButtonsEnabled = !isRaffleAnimating,
+                                        isReorderInputLocked = leaderboardState.isInputLocked,
                                         positiveStep = viewModel.longPressPositiveStep,
                                         negativeStep = viewModel.longPressNegativeStep,
                                         totalPlayers = playerCount,
                                         isExpandedMode = false,
                                         // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
                                         allowNegativeScores = viewModel.allowNegativeScores,
+                                        modifier = Modifier
+                                            .zIndex(if (isPriorityMover) 1f else 0f)
+                                            .animateItem(
+                                                fadeInSpec = tween(durationMillis = 220),
+                                                fadeOutSpec = tween(durationMillis = 180),
+                                                placementSpec = spring(
+                                                    dampingRatio = 0.94f,
+                                                    stiffness = 230f
+                                                )
+                                            ),
                                         onScoreChange = { amount ->
-                                            clearRaffle()
-                                            viewModel.updatePlayerScore(p, amount)
+                                            leaderboardState.handleScoreChange(p, amount) { clearRaffle() }
                                         },
                                         onScoreClick = {
-                                            openExclusiveDialog { playerForManualEdit = p }
+                                            if (!leaderboardState.isInputLocked) {
+                                                openExclusiveDialog { playerForManualEdit = p }
+                                            }
                                         },
                                         onCardClick = { clearRaffle() }
                                     )

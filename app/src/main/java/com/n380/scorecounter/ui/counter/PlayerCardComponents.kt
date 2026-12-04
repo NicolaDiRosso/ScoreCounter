@@ -45,6 +45,7 @@ import androidx.compose.ui.zIndex
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.ui.common.AutoResizedText
+import com.n380.scorecounter.viewmodel.MatchViewModel
 
 /**
  * ====================================================================
@@ -273,6 +274,27 @@ private data class ExpandedCardMetrics(
 )
 
 /**
+ * Restituisce la lista giocatori nell'ordine di visualizzazione corrente:
+ * ordinata dinamicamente per punteggio (e timestamp di aggiornamento a parità)
+ * se `dynamicLeaderboardSorting` è attivo, altrimenti nell'ordine di inserimento.
+ */
+fun getDisplayedLeaderboardPlayers(viewModel: MatchViewModel): List<Player> {
+    return if (viewModel.dynamicLeaderboardSorting) {
+        viewModel.players.sortedWith(
+            if (viewModel.isLowestScoreWins) {
+                compareBy<Player> { it.score }
+                    .thenByDescending { it.lastScoreUpdateTime }
+            } else {
+                compareByDescending<Player> { it.score }
+                    .thenByDescending { it.lastScoreUpdateTime }
+            }
+        )
+    } else {
+        viewModel.players.toList()
+    }
+}
+
+/**
  * ====================================================================
  * COMPONENTE: PlayerScoreCard (Stile Material You Accent)
  * ====================================================================
@@ -295,6 +317,7 @@ fun PlayerScoreCard(
     isRaffleHighlighted: Boolean = false,
     showStartBadge: Boolean = false,
     isScoreButtonsEnabled: Boolean = true,
+    isReorderInputLocked: Boolean = false,
     positiveStep: Int = 10,
     negativeStep: Int = 5,
     totalPlayers: Int = 0,
@@ -504,6 +527,7 @@ fun PlayerScoreCard(
                         availableHeight = availableHeight,
                         showStartBadge = showStartBadge,
                         isScoreButtonsEnabled = isScoreButtonsEnabled,
+                        isReorderInputLocked = isReorderInputLocked,
                         horizontalPadding = horizontalPadding,
                         buttonWidth = expandedMetrics.buttonWidth,
                         buttonHeight = expandedMetrics.buttonHeight,
@@ -524,6 +548,7 @@ fun PlayerScoreCard(
                         isCompact = isCompact,
                         showStartBadge = showStartBadge,
                         isScoreButtonsEnabled = isScoreButtonsEnabled,
+                        isReorderInputLocked = isReorderInputLocked,
                         hasBoundedHeight = hasBoundedHeight,
                         availableHeight = availableHeight,
                         fontScale = fontScale,
@@ -566,6 +591,7 @@ private fun ExpandedScoreCardContent(
     availableHeight: Dp = Dp.Infinity,
     showStartBadge: Boolean = false,
     isScoreButtonsEnabled: Boolean = true,
+    isReorderInputLocked: Boolean = false,
     horizontalPadding: Dp,
     buttonWidth: Dp,
     buttonHeight: Dp,
@@ -642,8 +668,14 @@ private fun ExpandedScoreCardContent(
                 // 🧠 CORREZIONE VIVIDIZZA COLORE (TABLET & SMARTPHONE):
                 // Usiamo 'MaterialTheme.colorScheme.error' e 'onError' (colore solido e saturo) al posto di 'errorContainer'
                 // per evitare che il pulsante appaia sbiadito/grigio quando sovrapposto allo sfondo della card.
-                // 🧠 SOGLIA PUNTEGGI NEGATIVI: Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato.
-                val isMinusButtonEnabled = isScoreButtonsEnabled && (allowNegativeScores || player.score > 0)
+                // 🧠 SOGLIA PUNTEGGI NEGATIVI E BLOCCO RIORDINO:
+                // - Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato anche visivamente.
+                // - Se isReorderInputLocked è true (~300 ms durante uno scambio di classifica), disabilitiamo i controlli
+                //   funzionalmente senza sfarfallii visivi per impedire tocchi accidentali sulla card sbagliata.
+                val isControlsInteractive = isScoreButtonsEnabled && !isReorderInputLocked
+                val canDecrease = allowNegativeScores || player.score > 0
+                val isMinusButtonEnabled = isScoreButtonsEnabled && canDecrease
+                val isMinusClickEnabled = isControlsInteractive && canDecrease
                 Box(
                     modifier = Modifier
                         .width(buttonWidth)
@@ -662,7 +694,7 @@ private fun ExpandedScoreCardContent(
                             shape = buttonShape
                         )
                         .combinedClickable(
-                            enabled = isMinusButtonEnabled,
+                            enabled = isMinusClickEnabled,
                             onClick = {
                                 onScoreChange(-1)
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -688,7 +720,7 @@ private fun ExpandedScoreCardContent(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
-                        .clickable { onScoreClick() }
+                        .clickable(enabled = isControlsInteractive) { onScoreClick() }
                 ) {
                     AnimatedContent(
                         targetState = player.score,
@@ -743,7 +775,7 @@ private fun ExpandedScoreCardContent(
                 // 🧠 CORREZIONE VIVIDIZZA COLORE (TABLET & SMARTPHONE):
                 // Usiamo 'MaterialTheme.colorScheme.primary' e 'onPrimary' (colore solido e saturo) al posto di 'primaryContainer'
                 // per evitare che il pulsante appaia sbiadito/grigio quando sovrapposto allo sfondo della card.
-                // 🧠 BLOCCO DURANTE SORTEGGIO: enabled = isScoreButtonsEnabled disabilita la pressione (singola e prolungata) durante l'estrazione!
+                // 🧠 BLOCCO DURANTE SORTEGGIO / RIORDINO: enabled = isControlsInteractive disabilita la pressione (singola e prolungata)!
                 Box(
                     modifier = Modifier
                         .width(buttonWidth)
@@ -756,7 +788,7 @@ private fun ExpandedScoreCardContent(
                             shape = buttonShape
                         )
                         .combinedClickable(
-                            enabled = isScoreButtonsEnabled,
+                            enabled = isControlsInteractive,
                             onClick = {
                                 onScoreChange(1)
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -796,6 +828,7 @@ private fun CompactScoreCardContent(
     isCompact: Boolean,
     showStartBadge: Boolean = false,
     isScoreButtonsEnabled: Boolean = true,
+    isReorderInputLocked: Boolean = false,
     hasBoundedHeight: Boolean = false,
     availableHeight: Dp = Dp.Infinity,
     fontScale: Float,
@@ -856,8 +889,13 @@ private fun CompactScoreCardContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
 
             // PULSANTE MENO (Ancorato)
-            // 🧠 SOGLIA PUNTEGGI NEGATIVI: Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato.
-            val isMinusButtonEnabled = isScoreButtonsEnabled && (allowNegativeScores || player.score > 0)
+            // 🧠 SOGLIA PUNTEGGI NEGATIVI E BLOCCO RIORDINO:
+            // - Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato anche visivamente.
+            // - Se isReorderInputLocked è true (~300 ms durante lo scambio), disattiva il click senza sfarfallii.
+            val isControlsInteractive = isScoreButtonsEnabled && !isReorderInputLocked
+            val canDecrease = allowNegativeScores || player.score > 0
+            val isMinusButtonEnabled = isScoreButtonsEnabled && canDecrease
+            val isMinusClickEnabled = isControlsInteractive && canDecrease
             val buttonCorner = if (buttonSize >= 50.dp) 14.dp else 12.dp
             Box(
                 modifier = Modifier
@@ -876,7 +914,7 @@ private fun CompactScoreCardContent(
                         shape = RoundedCornerShape(buttonCorner)
                     )
                     .combinedClickable(
-                        enabled = isMinusButtonEnabled,
+                        enabled = isMinusClickEnabled,
                         onClick = {
                             onScoreChange(-1)
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -902,7 +940,7 @@ private fun CompactScoreCardContent(
                 modifier = Modifier
                     .width(scoreBoxWidth)
                     .padding(horizontal = 2.dp)
-                    .clickable { onScoreClick() }
+                    .clickable(enabled = isControlsInteractive) { onScoreClick() }
             ) {
                 AnimatedContent(
                     targetState = player.score,
@@ -964,7 +1002,7 @@ private fun CompactScoreCardContent(
             // 🧠 CORREZIONE VIVIDIZZA COLORE (TABLET & SMARTPHONE):
             // Usiamo 'MaterialTheme.colorScheme.primary' e 'onPrimary' (colore solido e saturo) al posto di 'primaryContainer'
             // per evitare che il pulsante appaia sbiadito/grigio quando sovrapposto allo sfondo della card.
-            // 🧠 BLOCCO DURANTE SORTEGGIO: enabled = isScoreButtonsEnabled impedisce qualsiasi modifica ai punteggi durante la roulette!
+            // 🧠 BLOCCO DURANTE SORTEGGIO / RIORDINO: enabled = isControlsInteractive impedisce tocchi accidentali!
             Box(
                 modifier = Modifier
                     .size(buttonSize)
@@ -976,7 +1014,7 @@ private fun CompactScoreCardContent(
                         RoundedCornerShape(buttonCorner)
                     )
                     .combinedClickable(
-                        enabled = isScoreButtonsEnabled,
+                        enabled = isControlsInteractive,
                         onClick = {
                             onScoreChange(1)
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
