@@ -2033,10 +2033,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                             timerPresets.addAll(defaultTimerPresets)
                         }
 
-                        // Ripristiniamo la preferenza sui punteggi negativi se presente nel file di backup
-                        backupData.allowNegativeScores?.let {
-                            setAllowNegativeScoresPreference(it)
-                        }
+                        // Ripristiniamo la preferenza sui punteggi negativi dal file di backup, oppure impostiamo true
+                        // (default abilitato) se il backup proviene da una versione precedente priva di questo campo.
+                        setAllowNegativeScoresPreference(backupData.allowNegativeScores ?: true)
 
                         newMatchesCount = backupData.history.size
                     }
