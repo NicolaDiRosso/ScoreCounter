@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -90,15 +91,16 @@ fun CreateMatchScreenLandscape(
     val outerPadding = if (isTabletLandscape) 20.dp else 12.dp
     val columnGap = if (isTabletLandscape) 16.dp else 12.dp
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .displayCutoutPadding() // 📸 Protezione hardware fotocamera frontale
-            .padding(outerPadding),
-        verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 14.dp else 10.dp)
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .displayCutoutPadding() // 📸 Protezione hardware fotocamera frontale
+                .padding(outerPadding),
+            verticalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 14.dp else 10.dp)
+        ) {
         // ====================================================================
         // BARRA SUPERIORE UNIFICATA (Allinea perfettamente i due pannelli sottostanti)
         // ====================================================================
@@ -305,7 +307,7 @@ fun CreateMatchScreenLandscape(
                         .padding(8.dp)
                 ) {
                     // Gestisce in modo unificato le animazioni di ingresso ("respiro"), uscita fluida
-                    // e transizione dello stato vuoto anche nel pannello scorrevole Landscape
+                    // e transizione dello stato vuoto (inclusa la prima card) nel pannello landscape
                     AnimatedParticipantTable(
                         items = viewModel.players,
                         keySelector = { player -> player.name },
@@ -321,6 +323,7 @@ fun CreateMatchScreenLandscape(
                             )
                         }
                     ) { player, index, totalCount, isExiting, itemModifier ->
+                        val isPriorityMover = lastMovedPlayerName == player.name
                         TablePlayerRowItem(
                             player = player,
                             index = index,
@@ -334,13 +337,28 @@ fun CreateMatchScreenLandscape(
                             onPlayerMoved = { movedName ->
                                 lastMovedPlayerName = movedName
                             },
-                            modifier = itemModifier.animateColumnItemPlacement(
-                                isPriorityMover = lastMovedPlayerName == player.name
-                            )
+                            modifier = itemModifier
+                                .zIndex(if (isPriorityMover) 1f else 0f)
+                                .animateColumnItemPlacement(
+                                    isPriorityMover = isPriorityMover
+                                )
                         )
                     }
                 }
             }
         }
+    }
+
+        // ==========================================================
+        // HOST DELLE NOTIFICHE (SnackbarHost per la modalità Landscape)
+        // ==========================================================
+        // 🧠 NOTIFICA ANNULLAMENTO RIMOZIONE (UNDO):
+        // Mostra il messaggio temporaneo con l'azione "Annulla" quando un giocatore viene eliminato dal tavolo in landscape.
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp)
+        )
     }
 }

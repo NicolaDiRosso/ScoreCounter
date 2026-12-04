@@ -2,8 +2,14 @@ package com.n380.scorecounter.ui.creatematch
 
 import android.content.res.Configuration
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -340,7 +346,7 @@ fun CreateMatchScreen(
                                 }
                             }
 
-                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con ingresso/uscita elastica e riordino fluido)
+                            // SEZIONE 3: TAVOLO PARTECIPANTI (Elenco attivo con AnimatedParticipantTable per animare anche la prima card)
                             MatchSectionCard(
                                 title = stringResource(R.string.titolo_tavolo_partecipanti),
                                 icon = Icons.Filled.Groups,
@@ -349,7 +355,7 @@ fun CreateMatchScreen(
                                     ParticipantsCounterBadge(count = viewModel.players.size)
                                 }
                             ) {
-                                // Gestisce animazioni di ingresso ("respiro"), uscita fluida e cambio stato vuoto
+                                // Gestisce animazioni di ingresso ("respiro"), uscita fluida e cambio stato vuoto (inclusa la prima card)
                                 AnimatedParticipantTable(
                                     items = viewModel.players,
                                     keySelector = { player -> player.name },
@@ -363,6 +369,7 @@ fun CreateMatchScreen(
                                         )
                                     }
                                 ) { player, index, totalCount, isExiting, itemModifier ->
+                                    val isPriorityMover = lastMovedPlayerName == player.name
                                     TablePlayerRowItem(
                                         player = player,
                                         index = index,
@@ -376,9 +383,11 @@ fun CreateMatchScreen(
                                         onPlayerMoved = { movedName ->
                                             lastMovedPlayerName = movedName
                                         },
-                                        modifier = itemModifier.animateColumnItemPlacement(
-                                            isPriorityMover = lastMovedPlayerName == player.name
-                                        )
+                                        modifier = itemModifier
+                                            .zIndex(if (isPriorityMover) 1f else 0f)
+                                            .animateColumnItemPlacement(
+                                                isPriorityMover = isPriorityMover
+                                            )
                                     )
                                 }
                             }
