@@ -483,6 +483,9 @@
     <string name="desc_anteprima_sfondo">गेम कार्ड कंट्रास्ट जांचें</string>
     <string name="opt_punteggio_iniziale">प्रारंभिक स्कोर</string>
     <string name="desc_punteggio_iniziale">प्रत्येक नए मैच की शुरुआत में खिलाड़ियों को दिया जाने वाला स्कोर</string>
+    <string name="titolo_punteggi_negativi">नकारात्मक स्कोर</string>
+    <string name="desc_punteggi_negativi">मैच के दौरान खिलाड़ियों को शून्य से नीचे जाने की अनुमति दें</string>
+    <string name="msg_punteggio_negativo_disabilitato">सेटिंग्स में नकारात्मक स्कोर अक्षम हैं</string>
     <string name="btn_ripristina_impostazioni">सेटिंग्स रीसेट करें</string>
     <string name="desc_ripristina_impostazioni">सभी प्राथमिकताओं को डिफ़ॉल्ट मानों पर वापस लाएं</string>
     <string name="titolo_dialog_ripristino">सेटिंग्स रीसेट करें?</string>

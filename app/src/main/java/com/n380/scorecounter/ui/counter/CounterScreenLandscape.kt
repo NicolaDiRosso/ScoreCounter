@@ -533,6 +533,8 @@ fun CounterScreenLandscape(
                                             negativeStep = viewModel.longPressNegativeStep,
                                             totalPlayers = playerCount,
                                             isExpandedMode = isExpandedMode,
+                                            // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                            allowNegativeScores = viewModel.allowNegativeScores,
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .fillMaxHeight(),
@@ -592,6 +594,8 @@ fun CounterScreenLandscape(
                                 negativeStep = viewModel.longPressNegativeStep,
                                 totalPlayers = displayedPlayers.size,
                                 isExpandedMode = useExpandedInGrid,
+                                // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                allowNegativeScores = viewModel.allowNegativeScores,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = gridMinItemHeight),

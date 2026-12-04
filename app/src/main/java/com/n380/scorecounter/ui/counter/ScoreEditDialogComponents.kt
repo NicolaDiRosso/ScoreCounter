@@ -168,8 +168,10 @@ fun ScoreEditDialog(
         focusRequester.requestFocus()
     }
 
+    // 🧠 VALIDAZIONE PUNTEGGI NEGATIVI:
+    // Verifica che il punteggio valutato sia valido e >= 0 se i punteggi negativi sono disabilitati.
     val applyChanges: () -> Unit = {
-        if (evaluatedScore != null) {
+        if (evaluatedScore != null && (viewModel.allowNegativeScores || evaluatedScore >= 0)) {
             // Calcolo del delta per non distruggere le statistiche/combo basate sull'aggiunta.
             val diff = evaluatedScore - player.score
             viewModel.updatePlayerScore(player, diff)
@@ -200,7 +202,8 @@ fun ScoreEditDialog(
             onClearInput = onClearInput,
             onInsertOperator = insertOperator,
             onApplyChanges = applyChanges,
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            allowNegativeScores = viewModel.allowNegativeScores
         )
     } else {
         ScoreEditDialogPortrait(
@@ -215,7 +218,8 @@ fun ScoreEditDialog(
             onClearInput = onClearInput,
             onInsertOperator = insertOperator,
             onApplyChanges = applyChanges,
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            allowNegativeScores = viewModel.allowNegativeScores
         )
     }
 }
@@ -298,13 +302,17 @@ private fun ScorePreviewCard(
     evaluatedScore: Int?,
     previewDelta: Int?,
     height: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isError: Boolean = false
 ) {
     Surface(
         modifier = modifier.height(height),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -335,17 +343,17 @@ private fun ScorePreviewCard(
                     .size(18.dp)
             )
 
-            // 3. Punteggio finale calcolato in tempo reale (protagonista visivo)
+            // 3. Punteggio finale calcolato in tempo reale (rosso se bloccato sotto zero)
             AutoResizedText(
                 text = evaluatedScore?.toString() ?: "—",
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontFeatureSettings = "tnum"
                 ),
                 fontWeight = FontWeight.Black,
-                color = if (evaluatedScore != null) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                color = when {
+                    isError -> MaterialTheme.colorScheme.error
+                    evaluatedScore != null -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 }
             )
 
@@ -414,7 +422,8 @@ private fun ScoreEditDialogLandscape(
     onClearInput: () -> Unit,
     onInsertOperator: (Char) -> Unit,
     onApplyChanges: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    allowNegativeScores: Boolean = true
 ) {
     Dialog(
         // Callback invocata dal sistema se l'utente tocca lo 'Scrim' (sfondo oscurato) o preme il tasto Back.
@@ -490,6 +499,8 @@ private fun ScoreEditDialogLandscape(
                 }
 
                 // FASCIA 2: AREA DI CALCOLO UNIFICATA (Input + Anteprima sopra, 4 Operatori sotto)
+                // 🧠 STATO ERRORE PUNTEGGI NEGATIVI: evidenziato quando l'impostazione li blocca e il calcolo è < 0
+                val isNegativeScoreBlocked = !allowNegativeScores && evaluatedScore != null && evaluatedScore < 0
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -503,6 +514,7 @@ private fun ScoreEditDialogLandscape(
                         OutlinedTextField(
                             value = scoreInput, // Associa lo stato (TextFieldValue) alla UI
                             onValueChange = onScoreInputChange,
+                            isError = isNegativeScoreBlocked,
                             // Binding del FocusRequester al modificatore di questo specifico componente.
                             modifier = Modifier
                                 .weight(1.25f)
@@ -539,6 +551,7 @@ private fun ScoreEditDialogLandscape(
                             evaluatedScore = evaluatedScore,
                             previewDelta = previewDelta,
                             height = 56.dp,
+                            isError = isNegativeScoreBlocked,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -548,6 +561,15 @@ private fun ScoreEditDialogLandscape(
                         buttonHeight = 42.dp,
                         onInsertOperator = onInsertOperator
                     )
+
+                    if (isNegativeScoreBlocked) {
+                        Text(
+                            text = stringResource(R.string.msg_punteggio_negativo_disabilitato),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
 
                 // FASCIA 3: PULSANTI ANNULLA / SALVA A TUTTA LARGHEZZA (Pattern Material 3)
@@ -575,9 +597,11 @@ private fun ScoreEditDialogLandscape(
                         ) // 🌍 I18N: Riutilizzo chiave Annulla
                     }
 
-                    // Filled Button è usato per l'azione primaria e affermativa (Confirm/Salva).
+                    // 🧠 VALIDAZIONE SOGLIA PUNTEGGI NEGATIVI:
+                    // Se i punteggi negativi sono disabilitati, il pulsante Salva si disattiva se il calcolo risulta < 0.
+                    val isConfirmEnabled = evaluatedScore != null && (allowNegativeScores || evaluatedScore >= 0)
                     Button(
-                        enabled = evaluatedScore != null,
+                        enabled = isConfirmEnabled,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             onApplyChanges()
@@ -613,7 +637,8 @@ private fun ScoreEditDialogPortrait(
     onClearInput: () -> Unit,
     onInsertOperator: (Char) -> Unit,
     onApplyChanges: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    allowNegativeScores: Boolean = true
 ) {
     // 4. COMPONENTE UI: ALERT DIALOG (Material 3)
     AlertDialog(
@@ -653,10 +678,14 @@ private fun ScoreEditDialogPortrait(
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
 
+                // 🧠 STATO ERRORE PUNTEGGI NEGATIVI: evidenziato quando l'impostazione li blocca e il calcolo è < 0
+                val isNegativeScoreBlocked = !allowNegativeScores && evaluatedScore != null && evaluatedScore < 0
+
                 // 5. COMPONENTE UI: CAMPO TESTUALE PER ESPRESSIONI A CATENA
                 OutlinedTextField(
                     value = scoreInput, // Associa lo stato (TextFieldValue) alla UI
                     onValueChange = onScoreInputChange,
+                    isError = isNegativeScoreBlocked,
                     // Binding del FocusRequester al modificatore di questo specifico componente.
                     modifier = Modifier
                         .fillMaxWidth()
@@ -705,8 +734,19 @@ private fun ScoreEditDialogPortrait(
                     evaluatedScore = evaluatedScore,
                     previewDelta = previewDelta,
                     height = 48.dp,
+                    isError = isNegativeScoreBlocked,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (isNegativeScoreBlocked) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.msg_punteggio_negativo_disabilitato),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         },
         confirmButton = {
@@ -735,9 +775,11 @@ private fun ScoreEditDialogPortrait(
                     ) // 🌍 I18N: Riutilizzo chiave Annulla
                 }
 
-                // Filled Button è usato per l'azione primaria e affermativa (Confirm/Salva).
+                // 🧠 VALIDAZIONE SOGLIA PUNTEGGI NEGATIVI:
+                // Se i punteggi negativi sono disabilitati, il pulsante Salva si disattiva se il calcolo risulta < 0.
+                val isConfirmEnabled = evaluatedScore != null && (allowNegativeScores || evaluatedScore >= 0)
                 Button(
-                    enabled = evaluatedScore != null,
+                    enabled = isConfirmEnabled,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onApplyChanges()

@@ -856,6 +856,8 @@ fun CounterScreen(
                                                     negativeStep = viewModel.longPressNegativeStep,
                                                     totalPlayers = playerCount,
                                                     isExpandedMode = isExpandedMode,
+                                                    // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                                    allowNegativeScores = viewModel.allowNegativeScores,
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .fillMaxWidth(),
@@ -895,6 +897,8 @@ fun CounterScreen(
                                                     negativeStep = viewModel.longPressNegativeStep,
                                                     totalPlayers = playerCount,
                                                     isExpandedMode = isExpandedMode,
+                                                    // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                                    allowNegativeScores = viewModel.allowNegativeScores,
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .fillMaxWidth(),
@@ -951,6 +955,8 @@ fun CounterScreen(
                                                 negativeStep = viewModel.longPressNegativeStep,
                                                 totalPlayers = playerCount,
                                                 isExpandedMode = isExpandedMode,
+                                                // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                                allowNegativeScores = viewModel.allowNegativeScores,
                                                 modifier = cardModifier,
                                                 onScoreChange = { amount ->
                                                     clearRaffle()
@@ -991,6 +997,8 @@ fun CounterScreen(
                                         negativeStep = viewModel.longPressNegativeStep,
                                         totalPlayers = playerCount,
                                         isExpandedMode = false,
+                                        // Propaga l'impostazione punteggi negativi per disabilitare il tasto '-' a 0 se disattivata
+                                        allowNegativeScores = viewModel.allowNegativeScores,
                                         onScoreChange = { amount ->
                                             clearRaffle()
                                             viewModel.updatePlayerScore(p, amount)

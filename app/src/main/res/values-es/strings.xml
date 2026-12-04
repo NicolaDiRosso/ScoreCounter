@@ -483,6 +483,9 @@
     <string name="desc_anteprima_sfondo">Evalúa el contraste de las tarjetas</string>
     <string name="opt_punteggio_iniziale">Puntuación inicial</string>
     <string name="desc_punteggio_iniziale">Valor asignado a los jugadores al inicio de cada nueva partida</string>
+    <string name="titolo_punteggi_negativi">Puntuaciones negativas</string>
+    <string name="desc_punteggi_negativi">Permitir que los jugadores bajen de cero durante la partida</string>
+    <string name="msg_punteggio_negativo_disabilitato">Las puntuaciones negativas están desactivadas en los ajustes</string>
     <string name="btn_ripristina_impostazioni">Restablecer ajustes</string>
     <string name="desc_ripristina_impostazioni">Restaura todas las preferencias a sus valores predeterminados</string>
     <string name="titolo_dialog_ripristino">¿Restablecer ajustes?</string>

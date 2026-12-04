@@ -33,9 +33,12 @@ package com.n380.scorecounter.model
         // LA MEMORIA STORICA PER IL GRAFICO (inizializzata col punteggio iniziale)
         val scoreHistory = mutableStateListOf<Int>(initialScore)
 
-        // Cambia il punteggio e aggiorna la cronologia per il grafico a linee.
-        fun changeScore(amount: Int) {
-            score += amount
+        // 🧠 GESTIONE PUNTEGGI NEGATIVI:
+        // Cambia il punteggio; se allowNegative è false e si stanno sottraendo punti (amount < 0),
+        // impedisce che il punteggio scenda sotto lo zero.
+        fun changeScore(amount: Int, allowNegative: Boolean = true) {
+            val newScore = score + amount
+            score = if (!allowNegative && amount < 0) newScore.coerceAtLeast(0) else newScore
             //scoreHistory.add(score) non salviamo più qui la cronologia perchè è un copito che spetta al ViewModel
         }
     }
@@ -131,7 +134,8 @@ package com.n380.scorecounter.model
         val favoriteNames: List<String>? = emptyList(),   // Lista dei nomi per retrocompatibilità con vecchi backup
         val matchTitleHistory: List<String> = emptyList(),// Lista dei titoli delle sfide usati di frequente
         val timerPresets: List<String>? = emptyList(),    // Lista dei 4 preset personalizzati del timer
-        val favoritePlayers: List<FavoritePlayer>? = emptyList() // Nuova lista ricca con associazione nome-colore opzionale
+        val favoritePlayers: List<FavoritePlayer>? = emptyList(), // Nuova lista ricca con associazione nome-colore opzionale
+        val allowNegativeScores: Boolean? = true          // Preferenza opzionale per consentire o bloccare punteggi sotto lo zero
     )
 
     // ====================================================================

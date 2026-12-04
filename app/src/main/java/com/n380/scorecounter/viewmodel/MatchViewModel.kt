@@ -220,6 +220,17 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     var initialScore by mutableIntStateOf(0)
         private set
 
+    // 8.5 PUNTEGGI NEGATIVI:
+    /**
+     * 🧠 SPIEGAZIONE DIDATTICA:
+     * Memorizza se i punteggi dei giocatori possono scendere sotto lo zero durante la partita.
+     * - Se TRUE (default di fabbrica): i punteggi possono diventare negativi (es. -5).
+     * - Se FALSE: i punteggi si bloccano a 0 e non possono scendere sotto lo zero.
+     */
+    private val allowNegativeScoresKey = booleanPreferencesKey("allow_negative_scores_preference")
+    var allowNegativeScores by mutableStateOf(true)
+        private set
+
     // Preset predefiniti di fabbrica per il timer (30 sec, 1 min, 5 min, 10 min)
     private val defaultTimerPresets = listOf("0030", "0100", "0500", "1000")
 
@@ -426,6 +437,31 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) {
                 initialScore = 0
             }
+
+            // CARICAMENTO PREFERENZA PUNTEGGI NEGATIVI
+            try {
+                val savedAllowNeg = preferences[allowNegativeScoresKey]
+                if (savedAllowNeg != null) {
+                    allowNegativeScores = savedAllowNeg
+                }
+            } catch (_: Exception) {
+                allowNegativeScores = true
+            }
+        }
+    }
+
+    /**
+     * IMPOSTAZIONE E PERSISTENZA PUNTEGGI NEGATIVI
+     * 🧠 SPIEGAZIONE DIDATTICA:
+     * 1. Aggiorna lo stato `allowNegativeScores` in memoria.
+     * 2. Scrive asincronamente la preferenza booleana nel DataStore Preferences.
+     */
+    fun setAllowNegativeScoresPreference(allow: Boolean) {
+        allowNegativeScores = allow
+        viewModelScope.launch {
+            getApplication<Application>().dataStore.edit { prefs ->
+                prefs[allowNegativeScoresKey] = allow
+            }
         }
     }
 
@@ -465,6 +501,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         longPressPositiveStep = 10
         longPressNegativeStep = 5
         initialScore = 0
+        allowNegativeScores = true
         confirmQuickActions = true
         dynamicLeaderboardSorting = false
         hideMatchAwards = false
@@ -485,6 +522,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 prefs[longPressPositiveStepKey] = 10
                 prefs[longPressNegativeStepKey] = 5
                 prefs[initialScoreKey] = 0
+                prefs[allowNegativeScoresKey] = true
                 prefs[confirmQuickActionsKey] = true
                 prefs[dynamicLeaderboardSortingKey] = false
                 prefs[hideMatchAwardsKey] = false
@@ -1014,10 +1052,24 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
      * Implementa il "Global Tick" per la sincronizzazione dei grafici a linee.
      */
     fun updatePlayerScore(player: Player, amount: Int) {
-        // FILTRO MOVIMENTO: Se amount è 0, non è un vero cambiamento.
+        // 🧠 FILTRO SOGLIA E PUNTEGGI NEGATIVI:
+        // Se la preferenza allowNegativeScores è false e si tenta di sottrarre punti (amount < 0):
+        // - Se il punteggio è già <= 0, interrompiamo subito per non applicare variazioni nulle (o salti anomali verso 0)
+        //   e per non registrare movimenti fittizi in scoreActions/scoreHistory.
+        // - Altrimenti limitiamo il nuovo punteggio con .coerceAtLeast(0) per impedire di scendere sotto lo zero.
+        if (!allowNegativeScores && amount < 0 && player.score <= 0) return
+
+        val targetScoreVal = if (!allowNegativeScores && amount < 0) {
+            (player.score + amount).coerceAtLeast(0)
+        } else {
+            player.score + amount
+        }
+        val actualAmount = targetScoreVal - player.score
+
+        // FILTRO MOVIMENTO: Se actualAmount è 0, non è un vero cambiamento.
         // Interrompiamo subito la funzione per non sporcare la cronologia con dati inutili
         // e per non attivare il pulsante "Fine Partita" se non c'è stato spostamento reale.
-        if (amount == 0) return
+        if (actualAmount == 0) return
 
         // Memorizzazione dello stato precedente per consentire l'annullamento della mossa
         val prevScore = player.score
@@ -1032,7 +1084,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         // ============================================================================
         // Fase 1: Classificazione dell'input.
         // Verifichiamo se l'azione in corso è positiva (punti guadagnati) o negativa (penalità).
-        if (amount > 0) {
+        if (actualAmount > 0) {
 
             // STATO 1: CONTINUITA' (Il giocatore mantiene l'iniziativa)
             if (lastScorer == player) {
@@ -1090,7 +1142,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         // 1. APPLICAZIONE MATEMATICA: Modifica il punteggio grezzo del giocatore
-        player.changeScore(amount)
+        player.changeScore(actualAmount, allowNegativeScores)
 
         // Aggiorniamo il timestamp di ultimo aggiornamento per il tie-breaker dell'ordinamento dinamico classifica
         player.lastScoreUpdateTime = System.currentTimeMillis()
@@ -1110,7 +1162,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 player = player,
                 playerName = player.name,
                 playerColor = player.color,
-                delta = amount,
+                delta = actualAmount,
                 scoreAfter = player.score,
                 matchDurationSeconds = matchDurationSeconds,
                 previousScore = prevScore,
@@ -1123,7 +1175,6 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         )
 
         // Applichiamo la modifica al punteggio e salviamo il backup salva-vita
-     //   player.changeScore(amount)
         saveBackup()
     }
 
@@ -1779,6 +1830,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 prefs[favoritesKey] = favsJson
                 prefs[titleHistoryKey] = titlesJson
                 prefs[timerPresetsKey] = presetsJson
+                prefs[allowNegativeScoresKey] = allowNegativeScores
             }
         }
     }
@@ -1797,7 +1849,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             favoriteNames = favoriteNames.toList(),
             favoritePlayers = favoritePlayers.toList(), // 🎨 SALVATAGGIO COLORI PREFERITI
             matchTitleHistory = matchTitleHistory.toList(),
-            timerPresets = timerPresets.toList()
+            timerPresets = timerPresets.toList(),
+            allowNegativeScores = allowNegativeScores
         )
         val prettyGson = GsonBuilder().setPrettyPrinting().create()
         return prettyGson.toJson(backupData)
@@ -1831,6 +1884,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         val currentFavoritePlayers = favoritePlayers.toList()
         val currentTitles = matchTitleHistory.toList()
         val currentPresets = timerPresets.toList()
+        val currentAllowNegativeScores = allowNegativeScores
 
         // Avviamo una coroutine sul thread I/O per non bloccare l'interfaccia grafica durante la scrittura su disco
         viewModelScope.launch(Dispatchers.IO) {
@@ -1843,7 +1897,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     favoriteNames = currentFavorites,
                     favoritePlayers = currentFavoritePlayers, // 🎨 SALVATAGGIO COLORI PREFERITI
                     matchTitleHistory = currentTitles,
-                    timerPresets = currentPresets
+                    timerPresets = currentPresets,
+                    allowNegativeScores = currentAllowNegativeScores
                 )
 
                 // 2. Usiamo GsonBuilder con PrettyPrinting per creare un file JSON leggibile e pulito
@@ -1976,6 +2031,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                         } else {
                             timerPresets.clear()
                             timerPresets.addAll(defaultTimerPresets)
+                        }
+
+                        // Ripristiniamo la preferenza sui punteggi negativi se presente nel file di backup
+                        backupData.allowNegativeScores?.let {
+                            setAllowNegativeScoresPreference(it)
                         }
 
                         newMatchesCount = backupData.history.size

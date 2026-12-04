@@ -911,6 +911,24 @@ fun SettingsScreen(
                                 viewModel.setHideMatchAwardsPreference(checked)
                             }
                         )
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+
+                        // ------------------------------------------------------------
+                        // C.5: PUNTEGGI NEGATIVI (Interruttore Switch On/Off)
+                        // ------------------------------------------------------------
+                        SettingsSwitchItem(
+                            title = stringResource(R.string.titolo_punteggi_negativi),
+                            subtitle = stringResource(R.string.desc_punteggi_negativi),
+                            isChecked = viewModel.allowNegativeScores,
+                            onCheckedChange = { checked ->
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                viewModel.setAllowNegativeScoresPreference(checked)
+                            }
+                        )
                     }
 
                     // ================================================================

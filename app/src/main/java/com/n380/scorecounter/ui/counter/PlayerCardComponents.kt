@@ -299,6 +299,7 @@ fun PlayerScoreCard(
     negativeStep: Int = 5,
     totalPlayers: Int = 0,
     isExpandedMode: Boolean? = null,
+    allowNegativeScores: Boolean = true,
     modifier: Modifier = Modifier,
     onScoreChange: (Int) -> Unit,
     onScoreClick: () -> Unit,
@@ -513,6 +514,7 @@ fun PlayerScoreCard(
                         positiveStep = positiveStep,
                         negativeStep = negativeStep,
                         haptic = haptic,
+                        allowNegativeScores = allowNegativeScores,
                         onScoreChange = onScoreChange,
                         onScoreClick = onScoreClick
                     )
@@ -533,6 +535,7 @@ fun PlayerScoreCard(
                         positiveStep = positiveStep,
                         negativeStep = negativeStep,
                         haptic = haptic,
+                        allowNegativeScores = allowNegativeScores,
                         onScoreChange = onScoreChange,
                         onScoreClick = onScoreClick
                     )
@@ -573,6 +576,7 @@ private fun ExpandedScoreCardContent(
     positiveStep: Int,
     negativeStep: Int,
     haptic: HapticFeedback,
+    allowNegativeScores: Boolean = true,
     onScoreChange: (Int) -> Unit,
     onScoreClick: () -> Unit
 ) {
@@ -638,20 +642,27 @@ private fun ExpandedScoreCardContent(
                 // 🧠 CORREZIONE VIVIDIZZA COLORE (TABLET & SMARTPHONE):
                 // Usiamo 'MaterialTheme.colorScheme.error' e 'onError' (colore solido e saturo) al posto di 'errorContainer'
                 // per evitare che il pulsante appaia sbiadito/grigio quando sovrapposto allo sfondo della card.
-                // 🧠 BLOCCO DURANTE SORTEGGIO: enabled = isScoreButtonsEnabled disabilita la pressione (singola e prolungata) durante l'estrazione!
+                // 🧠 SOGLIA PUNTEGGI NEGATIVI: Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato.
+                val isMinusButtonEnabled = isScoreButtonsEnabled && (allowNegativeScores || player.score > 0)
                 Box(
                     modifier = Modifier
                         .width(buttonWidth)
                         .height(buttonHeight)
                         .clip(buttonShape)
-                        .background(if (isScoreButtonsEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+                        .background(
+                            when {
+                                !isScoreButtonsEnabled -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                                !isMinusButtonEnabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                else -> MaterialTheme.colorScheme.error
+                            }
+                        )
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.onError.copy(alpha = 0.3f),
+                            color = if (isMinusButtonEnabled) MaterialTheme.colorScheme.onError.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                             shape = buttonShape
                         )
                         .combinedClickable(
-                            enabled = isScoreButtonsEnabled,
+                            enabled = isMinusButtonEnabled,
                             onClick = {
                                 onScoreChange(-1)
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -666,7 +677,7 @@ private fun ExpandedScoreCardContent(
                     Icon(
                         imageVector = Icons.Filled.Remove,
                         contentDescription = "Diminuisci",
-                        tint = MaterialTheme.colorScheme.onError,
+                        tint = if (isMinusButtonEnabled) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                         modifier = Modifier.size(iconSize)
                     )
                 }
@@ -796,6 +807,7 @@ private fun CompactScoreCardContent(
     positiveStep: Int,
     negativeStep: Int,
     haptic: HapticFeedback,
+    allowNegativeScores: Boolean = true,
     onScoreChange: (Int) -> Unit,
     onScoreClick: () -> Unit
 ) {
@@ -844,23 +856,27 @@ private fun CompactScoreCardContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
 
             // PULSANTE MENO (Ancorato)
-            // 🧠 CORREZIONE VIVIDIZZA COLORE (TABLET & SMARTPHONE):
-            // Usiamo 'MaterialTheme.colorScheme.error' e 'onError' (colore solido e saturo) al posto di 'errorContainer'
-            // per evitare che il pulsante appaia sbiadito/grigio quando sovrapposto allo sfondo della card.
-            // 🧠 BLOCCO DURANTE SORTEGGIO: enabled = isScoreButtonsEnabled impedisce qualsiasi modifica ai punteggi durante la roulette!
+            // 🧠 SOGLIA PUNTEGGI NEGATIVI: Se allowNegativeScores è false e il punteggio è <= 0, il pulsante meno viene disattivato.
+            val isMinusButtonEnabled = isScoreButtonsEnabled && (allowNegativeScores || player.score > 0)
             val buttonCorner = if (buttonSize >= 50.dp) 14.dp else 12.dp
             Box(
                 modifier = Modifier
                     .size(buttonSize)
                     .clip(RoundedCornerShape(buttonCorner))
-                    .background(if (isScoreButtonsEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+                    .background(
+                        when {
+                            !isScoreButtonsEnabled -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                            !isMinusButtonEnabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            else -> MaterialTheme.colorScheme.error
+                        }
+                    )
                     .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.onError.copy(alpha = 0.3f),
-                        RoundedCornerShape(buttonCorner)
+                        width = 1.dp,
+                        color = if (isMinusButtonEnabled) MaterialTheme.colorScheme.onError.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(buttonCorner)
                     )
                     .combinedClickable(
-                        enabled = isScoreButtonsEnabled,
+                        enabled = isMinusButtonEnabled,
                         onClick = {
                             onScoreChange(-1)
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -875,7 +891,7 @@ private fun CompactScoreCardContent(
                 Icon(
                     imageVector = Icons.Filled.Remove,
                     contentDescription = "Diminuisci",
-                    tint = MaterialTheme.colorScheme.onError,
+                    tint = if (isMinusButtonEnabled) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                     modifier = Modifier.size(iconSize)
                 )
             }
