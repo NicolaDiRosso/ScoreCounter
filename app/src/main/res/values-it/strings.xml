@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">Onde vive</string>
     <string name="sfondo_aurora_animata">Aurora viva</string>
     <string name="sfondo_stelle_animate">Stelle</string>
+    <string name="sfondo_esagoni">Alveare</string>
+    <string name="sfondo_cerchi">Bersaglio</string>
+    <string name="sfondo_piu">Segnapunti</string>
+    <string name="sfondo_esagoni_animati">Alveare vivo</string>
+    <string name="sfondo_cerchi_animati">Onde radar</string>
+    <string name="sfondo_forme_animati">Pedine</string>
     <string name="titolo_anteprima_sfondo">Anteprima dal vivo</string>
     <string name="desc_anteprima_sfondo">Valuta il contrasto delle card in gioco</string>
     <string name="opt_punteggio_iniziale">Punteggio iniziale</string>

@@ -297,24 +297,30 @@ private fun LiveBackgroundPreviewCardPortrait(
 private fun BackgroundSectionsContentPortrait(
     viewModel: MatchViewModel
 ) {
-    // 1. Gruppo Sfondi Animati (6 stili)
+    // 1. Gruppo Sfondi Animati
     val animatedOptions = listOf(
         BackgroundStyle.ANIMATED_ICONS to Pair(stringResource(R.string.sfondo_icone_animate), Icons.Filled.Animation),
         BackgroundStyle.ANIMATED_NUMBERS to Pair(stringResource(R.string.sfondo_numeri_animati), Icons.Filled.Pin),
         BackgroundStyle.ANIMATED_PARTICLES to Pair(stringResource(R.string.sfondo_particelle_animate), Icons.Filled.BlurOn),
         BackgroundStyle.ANIMATED_WAVES to Pair(stringResource(R.string.sfondo_onde_animate), Icons.Filled.Waves),
         BackgroundStyle.ANIMATED_AURORA to Pair(stringResource(R.string.sfondo_aurora_animata), Icons.Filled.Gradient),
-        BackgroundStyle.ANIMATED_STARS to Pair(stringResource(R.string.sfondo_stelle_animate), Icons.Filled.AutoAwesome)
+        BackgroundStyle.ANIMATED_STARS to Pair(stringResource(R.string.sfondo_stelle_animate), Icons.Filled.AutoAwesome),
+        BackgroundStyle.ANIMATED_HEXAGONS to Pair(stringResource(R.string.sfondo_esagoni_animati), Icons.Filled.AutoAwesome),
+        BackgroundStyle.ANIMATED_RINGS to Pair(stringResource(R.string.sfondo_cerchi_animati), Icons.Filled.Gradient),
+        BackgroundStyle.ANIMATED_SHAPES to Pair(stringResource(R.string.sfondo_forme_animati), Icons.Filled.Palette)
     )
 
-    // 2. Gruppo Sfondi Statici (6 stili)
+    // 2. Gruppo Sfondi Statici
     val staticOptions = listOf(
         BackgroundStyle.ICONS to Pair(stringResource(R.string.sfondo_icone), Icons.Filled.Palette),
         BackgroundStyle.SOLID to Pair(stringResource(R.string.sfondo_tinta_unita), Icons.Filled.Visibility),
         BackgroundStyle.GRADIENT to Pair(stringResource(R.string.sfondo_sfumatura), Icons.Filled.Gradient),
         BackgroundStyle.DOTS to Pair(stringResource(R.string.sfondo_puntini), Icons.Filled.MoreHoriz),
         BackgroundStyle.GEOMETRIC to Pair(stringResource(R.string.sfondo_geometrico), Icons.Filled.GridOn),
-        BackgroundStyle.WAVES to Pair(stringResource(R.string.sfondo_onde), Icons.Filled.Waves)
+        BackgroundStyle.WAVES to Pair(stringResource(R.string.sfondo_onde), Icons.Filled.Waves),
+        BackgroundStyle.HEXAGONS to Pair(stringResource(R.string.sfondo_esagoni), Icons.Filled.GridOn),
+        BackgroundStyle.CONCENTRIC_RINGS to Pair(stringResource(R.string.sfondo_cerchi), Icons.Filled.Waves),
+        BackgroundStyle.PLUS_GRID to Pair(stringResource(R.string.sfondo_piu), Icons.Filled.Palette)
     )
 
     BackgroundCategoryCardPortrait(

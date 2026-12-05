@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">Lebendige Wellen</string>
     <string name="sfondo_aurora_animata">Lebendige Aurora</string>
     <string name="sfondo_stelle_animate">Sterne</string>
+    <string name="sfondo_esagoni">Waben</string>
+    <string name="sfondo_cerchi">Zielscheibe</string>
+    <string name="sfondo_piu">Punktegitter</string>
+    <string name="sfondo_esagoni_animati">Lebendige Waben</string>
+    <string name="sfondo_cerchi_animati">Radarwellen</string>
+    <string name="sfondo_forme_animati">Spielsteine</string>
     <string name="titolo_anteprima_sfondo">Live-Vorschau</string>
     <string name="desc_anteprima_sfondo">Prüfe den Kontrast der Spielkarten</string>
     <string name="opt_punteggio_iniziale">Startpunktzahl</string>

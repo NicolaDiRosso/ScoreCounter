@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">Olas vivas</string>
     <string name="sfondo_aurora_animata">Aurora viva</string>
     <string name="sfondo_stelle_animate">Estrellas</string>
+    <string name="sfondo_esagoni">Panal</string>
+    <string name="sfondo_cerchi">Diana</string>
+    <string name="sfondo_piu">Cuadrícula</string>
+    <string name="sfondo_esagoni_animati">Panal vivo</string>
+    <string name="sfondo_cerchi_animati">Ondas radar</string>
+    <string name="sfondo_forme_animati">Fichas</string>
     <string name="titolo_anteprima_sfondo">Vista previa en vivo</string>
     <string name="desc_anteprima_sfondo">Evalúa el contraste de las tarjetas</string>
     <string name="opt_punteggio_iniziale">Puntuación inicial</string>

@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">ウェーブ・ライブ</string>
     <string name="sfondo_aurora_animata">オーロラ・ライブ</string>
     <string name="sfondo_stelle_animate">スター</string>
+    <string name="sfondo_esagoni">ハニカム</string>
+    <string name="sfondo_cerchi">ターゲット</string>
+    <string name="sfondo_piu">スコアグリッド</string>
+    <string name="sfondo_esagoni_animati">ライブハニカム</string>
+    <string name="sfondo_cerchi_animati">レーダー波</string>
+    <string name="sfondo_forme_animati">ゲームピース</string>
     <string name="titolo_anteprima_sfondo">ライブプレビュー</string>
     <string name="desc_anteprima_sfondo">ゲームカードのコントラストを確認</string>
     <string name="opt_punteggio_iniziale">初期スコア</string>

@@ -68,6 +68,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Hexagon
+import androidx.compose.material.icons.filled.Radar
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -569,6 +575,54 @@ fun SettingsScreen(
                                                 // 12. ANIMATED_STARS (Stelle): Mini icona stelle
                                                 Icon(
                                                     imageVector = Icons.Filled.AutoAwesome,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.HEXAGONS -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Hexagon,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.CONCENTRIC_RINGS -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Radar,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.PLUS_GRID -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Palette,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.ANIMATED_HEXAGONS -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Hexagon,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.ANIMATED_RINGS -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Radar,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                            BackgroundStyle.ANIMATED_SHAPES -> {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Category,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
                                                     modifier = Modifier.size(15.dp)

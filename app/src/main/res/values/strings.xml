@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">Live Waves</string>
     <string name="sfondo_aurora_animata">Live Aurora</string>
     <string name="sfondo_stelle_animate">Stars</string>
+    <string name="sfondo_esagoni">Honeycomb</string>
+    <string name="sfondo_cerchi">Target</string>
+    <string name="sfondo_piu">Scoregrid</string>
+    <string name="sfondo_esagoni_animati">Live Honeycomb</string>
+    <string name="sfondo_cerchi_animati">Radar Waves</string>
+    <string name="sfondo_forme_animati">Game Pieces</string>
     <string name="titolo_anteprima_sfondo">Live preview</string>
     <string name="desc_anteprima_sfondo">Check in-game card contrast</string>
     <string name="opt_punteggio_iniziale">Starting score</string>

@@ -479,6 +479,12 @@
     <string name="sfondo_onde_animate">जीवंत लहरें</string>
     <string name="sfondo_aurora_animata">जीवंत ऑरोरा</string>
     <string name="sfondo_stelle_animate">सितारे</string>
+    <string name="sfondo_esagoni">मधुकोश</string>
+    <string name="sfondo_cerchi">लक्ष्य</string>
+    <string name="sfondo_piu">स्कोरग्रिड</string>
+    <string name="sfondo_esagoni_animati">जीवंत मधुकोश</string>
+    <string name="sfondo_cerchi_animati">रडार तरंगें</string>
+    <string name="sfondo_forme_animati">गेम पीस</string>
     <string name="titolo_anteprima_sfondo">लाइव पूर्वावलोकन</string>
     <string name="desc_anteprima_sfondo">गेम कार्ड कंट्रास्ट जांचें</string>
     <string name="opt_punteggio_iniziale">प्रारंभिक स्कोर</string>
