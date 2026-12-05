@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke // Per i bordi del dock e delle 
 import androidx.compose.foundation.clickable // Per rendere le card interattive
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -948,14 +949,23 @@ private fun UnifiedGlobalStatCard(
                         .padding(end = 8.dp)
                 )
                 if (onToggleExpand != null) {
-                    Icon(
-                        imageVector = Icons.Filled.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .rotate(arrowRotation)
-                    )
+                    // Indicatore circolare con freccia rotante coerente con lo stile dell'app
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        modifier = Modifier.size(22.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.ExpandMore,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .rotate(arrowRotation)
+                            )
+                        }
+                    }
                 }
             }
 

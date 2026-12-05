@@ -124,10 +124,6 @@ fun ResultsScreen(
         startAnimation = true
     }
 
-    // Variabile di Stato per controllare la visibilità del popup informativo sui premi
-    // Parte su 'false' così il popup è nascosto di default.
-    var showAwardsInfoDialog by remember { mutableStateOf(false) }
-
     // Variabile di Stato per controllare la visibilità del popup guida grafico
     var showChartInfoDialog by remember { mutableStateOf(false) }
 
@@ -205,8 +201,6 @@ fun ResultsScreen(
             testaATestaStat = testaATestaStat,
             lumacaStat = lumacaStat,
             dieselStat = dieselStat,
-            showAwardsInfoDialog = showAwardsInfoDialog,
-            onShowAwardsInfoDialogChange = { showAwardsInfoDialog = it },
             isClosing = isClosing,
             onIsClosingChange = { isClosing = it },
             showConfetti = showConfetti,
@@ -681,36 +675,6 @@ fun ResultsScreen(
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
-                                        )
-                                        // 3. MOLLA LOGICA (Weight):
-                                        // Prende tutto lo spazio rimanente tra il testo e il prossimo componente,
-                                        // di fatto "spingendo" l'IconButton verso il bordo destro della Row.
-                                        Spacer(modifier = Modifier.weight(1f))
-
-                                        // 4. PULSANTE INFORMATIVO (Ancorato a destra)
-                                        IconButton(
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                showAwardsInfoDialog = true
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Info,
-                                                contentDescription = stringResource(R.string.desc_info_premi), // 🌍 I18N
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-
-                                    // =========================================================
-                                    // POPUP INFORMATIVO SUI PREMI (Componente Adattivo)
-                                    // =========================================================
-                                    if (showAwardsInfoDialog) {
-                                        AwardsGuideDialog(
-                                            onDismissRequest = {
-                                                showAwardsInfoDialog = false
-                                            }
                                         )
                                     }
 

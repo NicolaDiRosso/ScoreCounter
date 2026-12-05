@@ -69,8 +69,6 @@ fun ResultsScreenLandscape(
     testaATestaStat: Pair<Player, Player>?,
     lumacaStat: Pair<Player, Int>?,
     dieselStat: Pair<Player, Int>?,
-    showAwardsInfoDialog: Boolean,
-    onShowAwardsInfoDialogChange: (Boolean) -> Unit,
     isClosing: Boolean,
     onIsClosingChange: (Boolean) -> Unit,
     showConfetti: Boolean,
@@ -472,17 +470,6 @@ fun ResultsScreenLandscape(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onShowAwardsInfoDialogChange(true)
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Filled.Info, stringResource(R.string.desc_info_premi), tint = MaterialTheme.colorScheme.primary)
-                            }
                         }
 
                         // GRIGLIA PREMI 2 COLONNE
@@ -659,13 +646,5 @@ fun ResultsScreenLandscape(
             )
         }
 
-        // POPUP INFORMATIVO SUI PREMI (Standardized Surface Cards)
-        if (showAwardsInfoDialog) {
-            AwardsGuideDialogLandscape(
-                onDismissRequest = {
-                    onShowAwardsInfoDialogChange(false)
-                }
-            )
-        }
     }
 }

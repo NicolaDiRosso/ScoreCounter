@@ -62,24 +62,15 @@ fun MatchAnalysisOverlayLandscape(
     match: MatchRecord,
     hideMatchAwards: Boolean = false,
     backgroundStyle: BackgroundStyle = BackgroundStyle.ICONS,
-    showAwardsInfoDialog: Boolean = false,
-    onShowAwardsInfoDialogChange: (Boolean) -> Unit = {},
     showChartInfoDialog: Boolean = false,
     onShowChartInfoDialogChange: (Boolean) -> Unit = {},
     onClose: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
 
-    // 🧠 GESTIONE STATO DIALOGHI INFO (Awards & Chart):
-    // Se non gestiti esternamente, manteniamo lo stato localmente all'overlay
-    var internalShowAwardsDialog by remember { mutableStateOf(false) }
+    // 🧠 GESTIONE STATO DIALOGHI INFO (Chart):
+    // Se non gestito esternamente, manteniamo lo stato localmente all'overlay
     var internalShowChartDialog by remember { mutableStateOf(false) }
-
-    val actualShowAwardsDialog = showAwardsInfoDialog || internalShowAwardsDialog
-    val effectiveOnShowAwards: (Boolean) -> Unit = {
-        internalShowAwardsDialog = it
-        onShowAwardsInfoDialogChange(it)
-    }
 
     val actualShowChartDialog = showChartInfoDialog || internalShowChartDialog
     val effectiveOnShowChart: (Boolean) -> Unit = {
@@ -308,17 +299,6 @@ fun MatchAnalysisOverlayLandscape(
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
-                                        Spacer(modifier = Modifier.weight(1f))
-
-                                        IconButton(
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                effectiveOnShowAwards(true)
-                                            },
-                                            modifier = Modifier.size(28.dp)
-                                        ) {
-                                            Icon(Icons.Filled.Info, stringResource(R.string.desc_info_premi), tint = MaterialTheme.colorScheme.primary)
-                                        }
                                     }
 
                                     // CARTE PREMI STORICI
@@ -563,14 +543,6 @@ fun MatchAnalysisOverlayLandscape(
                 )
             }
 
-            // POPUP GUIDA PREMI (Standardized Surface Cards)
-            if (actualShowAwardsDialog) {
-                AwardsGuideDialogLandscape(
-                    onDismissRequest = {
-                        effectiveOnShowAwards(false)
-                    }
-                )
-            }
         }
     }
 }

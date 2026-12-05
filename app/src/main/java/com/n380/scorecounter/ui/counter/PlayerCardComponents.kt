@@ -28,15 +28,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 // ---> IMPORT PER ANIMAZIONI E SHIMMER <---
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1223,89 +1228,167 @@ fun AwardCard(
     playerName: String,     // Il nome del giocatore vincente
     playerColorInt: Int,    // Il colore del giocatore (Int ARGB)
     valueText: String,      // Il testo del punteggio da stampare nel badge (es. "+10 pt")
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    description: String? = null // Opzionale: la descrizione personalizzata del premio
 ) {
     val playerColor = Color(playerColorInt)
 
     // Verifica booleana per determinare se il testo del badge esiste e non è vuoto (es. esclude il premio Testa a testa che non ha un valore numerico)
     val hasValue = valueText.isNotBlank()
 
-    // 🎨 MATERIAL 3 EXPRESSIVE: La Card dei Premi
+    // 🧠 MECCANICA DI ESPANSIONE: Stato per gestire l'apertura/chiusura della card al tocco (di default chiusa)
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+
+    // 🧠 RISOLUZIONE AUTOMATICA DESCRIZIONE:
+    // Se non viene fornita una descrizione personalizzata, associamo l'icona emoji
+    // alla risorsa stringa corrispondente già presente nelle risorse dell'app.
+    val resolvedDescription = description ?: when (icon) {
+        "🎯" -> stringResource(R.string.msg_cecchino)
+        "🔥" -> stringResource(R.string.msg_inarrestabile)
+        "🦞" -> stringResource(R.string.msg_gambero)
+        "🦅" -> stringResource(R.string.msg_fenice)
+        "👑" -> stringResource(R.string.msg_dittatore)
+        "🐺" -> stringResource(R.string.msg_predatore)
+        "🤝" -> stringResource(R.string.msg_testa_a_testa)
+        "🐌" -> stringResource(R.string.msg_lumaca)
+        "🚂" -> stringResource(R.string.msg_diesel)
+        else -> null
+    }
+
+    // 🎨 MATERIAL 3 EXPRESSIVE: La Card dei Premi Espandibile
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                isExpanded = !isExpanded
+            },
         colors = CardDefaults.cardColors(
             containerColor = playerColor.copy(alpha = 0.30f)
         ),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, playerColor.copy(alpha = 0.3f))
     ) {
-        // ====================================================================
-        // 🧠 LEZIONE TEORICA COMPOSE: LAYOUT A PESI PERCENTUALI FISSI (18% / 54% / 28%)
-        // ====================================================================
-        // Per garantire che la colonna dei testi si trovi sempre esattamente alla stessa
-        // coordinata orizzontale su qualsiasi card e risoluzione (anche quando manca il badge numerico
-        // come nel premio "Testa a testa"), manteniamo pesi percentuali fissi e costanti (18% / 54% / 28%).
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            // 1. BLOCCO ICONA EMOJI (18% di larghezza della card)
-            Box(
-                modifier = Modifier.weight(0.18f),
-                contentAlignment = Alignment.Center
+            // ====================================================================
+            // 🧠 LEZIONE TEORICA COMPOSE: LAYOUT A PESI PERCENTUALI FISSI (16% / 50% / 24%)
+            // ====================================================================
+            // Per garantire che la colonna dei testi si trovi sempre esattamente alla stessa
+            // coordinata orizzontale su qualsiasi card e risoluzione (anche quando manca il badge numerico
+            // come nel premio "Testa a testa"), manteniamo pesi percentuali fissi e costanti (16% / 50% / 24%),
+            // lasciando lo spazio necessario a destra per l'indicatore di espansione.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                AutoResizedText(
-                    text = icon,
-                    style = MaterialTheme.typography.headlineMedium
-                )
-            }
-
-            // 2. BLOCCO TESTI E DETTAGLI (54% di larghezza della card, rigorosamente allineato)
-            Column(
-                modifier = Modifier
-                    .weight(0.54f)
-                    .padding(horizontal = 6.dp)
-            ) {
-                AutoResizedText(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                AutoResizedText(
-                    text = playerName,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Black
-                )
-            }
-
-            // 3. BLOCCO BADGE PUNTEGGIO/COMBO o Spaziatore Neutro (28% di larghezza della card)
-            if (hasValue) {
-                Card(
-                    modifier = Modifier.weight(0.28f),
-                    colors = CardDefaults.cardColors(containerColor = playerColor),
-                    shape = RoundedCornerShape(10.dp)
+                // 1. BLOCCO ICONA EMOJI (16% di larghezza della card)
+                Box(
+                    modifier = Modifier.weight(0.16f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp, horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
+                    AutoResizedText(
+                        text = icon,
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                }
+
+                // 2. BLOCCO TESTI E DETTAGLI (50% di larghezza della card, rigorosamente allineato)
+                Column(
+                    modifier = Modifier
+                        .weight(0.50f)
+                        .padding(horizontal = 6.dp)
+                ) {
+                    AutoResizedText(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    AutoResizedText(
+                        text = playerName,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                // 3. BLOCCO BADGE PUNTEGGIO/COMBO o Spaziatore Neutro (24% di larghezza della card)
+                if (hasValue) {
+                    Card(
+                        modifier = Modifier.weight(0.24f),
+                        colors = CardDefaults.cardColors(containerColor = playerColor),
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        AutoResizedText(
-                            text = valueText,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AutoResizedText(
+                                text = valueText,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                } else {
+                    // Spaziatore invisibile con lo stesso peso (0.24f) per preservare l'allineamento geometrico perfetto della griglia
+                    Spacer(modifier = Modifier.weight(0.24f))
+                }
+
+                // 4. INDICATORE VISIVO ESPANSIONE CIRCOLARE: Freccetta a destra racchiusa in un cerchio discreto e coerente con la Home
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
-            } else {
-                // Spaziatore invisibile con lo stesso peso (0.28f) per preservare l'allineamento geometrico perfetto della griglia
-                Spacer(modifier = Modifier.weight(0.28f))
+            }
+
+            // 🧠 SEZIONE ESPANDIBILE: Descrizione del premio con animazione fluida
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                resolvedDescription?.let { descriptionText ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, start = 4.dp, end = 4.dp, bottom = 2.dp)
+                    ) {
+                        // Sottile separatore orizzontale
+                        HorizontalDivider(
+                            modifier = Modifier.padding(bottom = 6.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        // Descrizione corrispondente al premio ben leggibile e allineata a sinistra
+                        Text(
+                            text = descriptionText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Start
+                        )
+                    }
+                }
             }
         }
     }

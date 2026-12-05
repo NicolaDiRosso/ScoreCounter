@@ -54,10 +54,6 @@ fun MatchAnalysisOverlay(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    // Stato per la visibilità del dialogo informativo sui premi nella schermata di analisi.
-    // 🧠 REFACTORING: Spostato qui dalla Home! Appartiene solo a questa schermata.
-    var showAwardsInfoDialog by rememberSaveable { mutableStateOf(false) }
-
     // Controllo visibilità della guida alla lettura del grafico.
     var showChartInfoDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -71,8 +67,6 @@ fun MatchAnalysisOverlay(
             match = match,
             hideMatchAwards = hideMatchAwards,
             backgroundStyle = backgroundStyle,
-            showAwardsInfoDialog = showAwardsInfoDialog,
-            onShowAwardsInfoDialogChange = { showAwardsInfoDialog = it },
             showChartInfoDialog = showChartInfoDialog,
             onShowChartInfoDialogChange = { showChartInfoDialog = it },
             onClose = onClose
@@ -419,36 +413,6 @@ fun MatchAnalysisOverlay(
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
-                                        )
-                                        // 3. MOLLA LOGICA (Weight):
-                                        // Prende tutto lo spazio rimanente tra il testo e il prossimo componente,
-                                        // di fatto "spingendo" l'IconButton verso il bordo destro della Row.
-                                        Spacer(modifier = Modifier.weight(1f))
-
-                                        // 4. PULSANTE INFORMATIVO (Ancorato a destra)
-                                        IconButton(
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                showAwardsInfoDialog = true
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Info,
-                                                contentDescription = stringResource(R.string.desc_info_premi), // 🌍 I18N: Riutilizzo chiave da ResultsScreen
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-
-                                    // =========================================================
-                                    // POPUP INFORMATIVO SUI PREMI (Componente Adattivo)
-                                    // =========================================================
-                                    if (showAwardsInfoDialog) {
-                                        AwardsGuideDialog(
-                                            onDismissRequest = {
-                                                showAwardsInfoDialog = false
-                                            }
                                         )
                                     }
 
