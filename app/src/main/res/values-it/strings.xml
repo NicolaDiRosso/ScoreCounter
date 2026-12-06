@@ -552,6 +552,7 @@
     <string name="sottotitolo_dialog_nota">Aggiungi un appunto o un commento per ricordare questa partita.</string>
     <string name="hint_nota_partita">Scrivi qui una nota...</string>
     <string name="desc_cancella_nota">Cancella nota</string>
+    <string name="btn_cancella_nota">Cancella</string>
     <string name="btn_salva_nota">Salva</string>
     <string name="btn_chiudi_nota">Chiudi</string>
     <string name="label_nota_partita">Nota</string>

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -46,6 +47,7 @@ import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.settings.ChartGuideDialog
 import com.n380.scorecounter.ui.counter.AwardCard
 import com.n380.scorecounter.ui.counter.PlayerResultCard
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * ====================================================================
@@ -53,7 +55,7 @@ import com.n380.scorecounter.ui.counter.PlayerResultCard
  * ====================================================================
  * Design System a 2 Colonne Asimmetriche (coerente con HomeScreenLandscape e CreateMatchScreenLandscape):
  * - Sinistra (~40%): Titolo schermata "Analisi partita" in alto a sinistra fuori dalla card,
- *   Card con scheda riepilogativa match + Premi della Partita, e Dock ancorato "Chiudi Analisi".
+ *   Card con scheda riepilogativa match + Premi della Partita + Nota, e Dock ancorato "Chiudi Analisi".
  * - Destra (~60%): Grafico a linee a TUTTA ALTEZZA con cronologia completa.
  * ====================================================================
  */
@@ -64,6 +66,7 @@ fun MatchAnalysisOverlayLandscape(
     backgroundStyle: BackgroundStyle = BackgroundStyle.ICONS,
     showChartInfoDialog: Boolean = false,
     onShowChartInfoDialogChange: (Boolean) -> Unit = {},
+    onSaveNote: (String) -> Unit = {},
     onClose: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -76,6 +79,34 @@ fun MatchAnalysisOverlayLandscape(
     val effectiveOnShowChart: (Boolean) -> Unit = {
         internalShowChartDialog = it
         onShowChartInfoDialogChange(it)
+    }
+
+    // 🧠 STATO REATTIVO DELLA NOTA:
+    // Mantiene sincronizzata l'anteprima espandibile in tempo reale al salvataggio
+    var currentNote by rememberSaveable(match.timestamp, match.note) {
+        mutableStateOf(match.note)
+    }
+    val handleSaveNote: (String) -> Unit = { updatedNote ->
+        currentNote = updatedNote.trim().ifEmpty { null }
+        onSaveNote(updatedNote)
+    }
+
+    val leftScrollState = rememberScrollState()
+    var noteExpandScrollTrigger by remember { mutableIntStateOf(0) }
+
+    // 🧠 AUTO-SCROLL FRAME-BY-FRAME IN LANDSCAPE:
+    // Accompagna l'espansione della nota sulla colonna sinistra senza ritardi né saltelli
+    LaunchedEffect(noteExpandScrollTrigger) {
+        if (noteExpandScrollTrigger > 0) {
+            withTimeoutOrNull(340L) {
+                snapshotFlow { leftScrollState.maxValue }
+                    .collect { maxVal ->
+                        if (leftScrollState.value < maxVal) {
+                            leftScrollState.scrollTo(maxVal)
+                        }
+                    }
+            }
+        }
     }
 
     // CALCOLO PREMI STORICI
@@ -254,11 +285,11 @@ fun MatchAnalysisOverlayLandscape(
                                 }
                             }
 
-                            // Area Scorrevole Classifica e Premi Partita
+                            // Area Scorrevole Classifica, Premi Partita e Nota
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
+                                    .verticalScroll(leftScrollState),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 // --- SEZIONE: CLASSIFICA FINALE GIOCATORI ---
@@ -414,6 +445,14 @@ fun MatchAnalysisOverlayLandscape(
                                         )
                                     }
                                 }
+
+                                // --- SEZIONE: NOTA PARTITA (ESPANDIBILE E MODIFICABILE) ---
+                                Spacer(modifier = Modifier.height(4.dp))
+                                MatchNoteAnalysisSection(
+                                    note = currentNote,
+                                    onSaveNote = handleSaveNote,
+                                    onExpanded = { noteExpandScrollTrigger++ }
+                                )
                             }
                         }
                     }

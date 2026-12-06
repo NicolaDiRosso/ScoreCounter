@@ -552,6 +552,7 @@
     <string name="sottotitolo_dialog_nota">इस मैच को याद रखने के लिए एक नोट या टिप्पणी जोड़ें।</string>
     <string name="hint_nota_partita">यहाँ एक नोट लिखें...</string>
     <string name="desc_cancella_nota">नोट हटाएं</string>
+    <string name="btn_cancella_nota">साफ़ करें</string>
     <string name="btn_salva_nota">सहेजें</string>
     <string name="btn_chiudi_nota">बंद करें</string>
     <string name="label_nota_partita">नोट</string>

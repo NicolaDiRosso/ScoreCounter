@@ -552,6 +552,7 @@
     <string name="sottotitolo_dialog_nota">Add a note or comment to remember this match.</string>
     <string name="hint_nota_partita">Type a note here...</string>
     <string name="desc_cancella_nota">Clear note</string>
+    <string name="btn_cancella_nota">Clear</string>
     <string name="btn_salva_nota">Save</string>
     <string name="btn_chiudi_nota">Close</string>
     <string name="label_nota_partita">Note</string>

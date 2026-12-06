@@ -37,25 +37,38 @@ import com.n380.scorecounter.ui.settings.ChartGuideDialog
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.counter.PlayerResultCard
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * ====================================================================
  * COMPONENTE SCHERMATA: OVERLAY ANALISI PARTITA
  * ====================================================================
- * Gestisce esclusivamente la visualizzazione in primo piano del grafico
- * e dei premi di una partita passata. Estratto da HomeScreen per pulizia.
+ * Gestisce esclusivamente la visualizzazione in primo piano del grafico,
+ * dei premi e dell'eventuale nota di una partita passata. Estratto da HomeScreen per pulizia.
  */
 @Composable
 fun MatchAnalysisOverlay(
     match: MatchRecord,
     hideMatchAwards: Boolean = false,
     backgroundStyle: BackgroundStyle = BackgroundStyle.ICONS,
+    onSaveNote: (String) -> Unit = {}, // Callback per salvare la nota aggiornata nello storico
     onClose: () -> Unit // Funzione lambda chiamata quando si preme "Chiudi Analisi"
 ) {
     val haptic = LocalHapticFeedback.current
 
     // Controllo visibilità della guida alla lettura del grafico.
     var showChartInfoDialog by rememberSaveable { mutableStateOf(false) }
+
+    // 🧠 STATO REATTIVO DELLA NOTA (Ottimistico + Sopravvive alla rotazione):
+    // Anche se il chiamante passa uno snapshot statico di `MatchRecord`, manteniamo
+    // sincronizzata la nota localmente oltre a propagare il salvataggio al ViewModel.
+    var currentNote by rememberSaveable(match.timestamp, match.note) {
+        mutableStateOf(match.note)
+    }
+    val handleSaveNote: (String) -> Unit = { updatedNote ->
+        currentNote = updatedNote.trim().ifEmpty { null }
+        onSaveNote(updatedNote)
+    }
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -64,17 +77,39 @@ fun MatchAnalysisOverlay(
         // ORIENTAMENTO ORIZZONTALE (LANDSCAPE) -> DELEGATO A MatchAnalysisOverlayLandscape.kt
         // ====================================================================
         MatchAnalysisOverlayLandscape(
-            match = match,
+            match = match.copy(note = currentNote),
             hideMatchAwards = hideMatchAwards,
             backgroundStyle = backgroundStyle,
             showChartInfoDialog = showChartInfoDialog,
             onShowChartInfoDialogChange = { showChartInfoDialog = it },
+            onSaveNote = handleSaveNote,
             onClose = onClose
         )
     } else {
         // ====================================================================
         // ORIENTAMENTO VERTICALE (PORTRAIT) -> OVERLAY STANDARD
         // ====================================================================
+        val scrollState = rememberScrollState()
+        var noteExpandScrollTrigger by remember { mutableIntStateOf(0) }
+
+        // 🧠 AUTO-SCROLL FRAME-BY-FRAME SENZA MICRO-SCATTI:
+        // Invece di usare un `delay` fisso e un `animateScrollTo` con target parziale,
+        // osserviamo `snapshotFlow { scrollState.maxValue }` per tutta la durata
+        // dell'animazione di espansione (340ms): ogni singolo pixel aggiunto alla card
+        // viene seguito immediatamente nello stesso frame di rendering.
+        LaunchedEffect(noteExpandScrollTrigger) {
+            if (noteExpandScrollTrigger > 0) {
+                withTimeoutOrNull(340L) {
+                    snapshotFlow { scrollState.maxValue }
+                        .collect { maxVal ->
+                            if (scrollState.value < maxVal) {
+                                scrollState.scrollTo(maxVal)
+                            }
+                        }
+                }
+            }
+        }
+
         Surface(
             modifier = Modifier.fillMaxSize(),
             // Riportiamo il colore a solido (senza alpha) perché lo sfondo a icone
@@ -257,7 +292,7 @@ fun MatchAnalysisOverlay(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()) // Rende il contenuto del Tavolo scorrevole.
+                                    .verticalScroll(scrollState) // Rende il contenuto del Tavolo scorrevole.
                                     .padding(top = 16.dp, start = 12.dp, end = 12.dp, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp) // Spazio automatico tra i figli.
                             ) {
@@ -530,6 +565,20 @@ fun MatchAnalysisOverlay(
                                         )
                                     }
                                 }
+
+                                // ====================================================================
+                                // --- SEZIONE: NOTA PARTITA (ESPANDIBILE E MODIFICABILE) ---
+                                // ====================================================================
+                                // 🧠 POSIZIONAMENTO IN CHIUSURA:
+                                // Chiude l'analisi della partita dopo classifica, grafico e premi,
+                                // offrendo un'anteprima compatta espandibile e l'accesso diretto a MatchNoteDialog.
+                                Spacer(modifier = Modifier.height(4.dp))
+                                MatchNoteAnalysisSection(
+                                    note = currentNote,
+                                    onSaveNote = handleSaveNote,
+                                    onExpanded = { noteExpandScrollTrigger++ },
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
                             }
                         }
                     }
