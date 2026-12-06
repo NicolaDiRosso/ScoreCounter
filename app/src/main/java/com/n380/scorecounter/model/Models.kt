@@ -68,7 +68,12 @@ package com.n380.scorecounter.model
         // ---> NUOVO: Salviamo il millisecondo esatto della chiusura della partita per ricavare la Data
         val timestamp: Long = 0L,
         // Criterio di vittoria: true se vince il punteggio minore, false se vince il punteggio maggiore
-        val isLowestScoreWins: Boolean = false
+        val isLowestScoreWins: Boolean = false,
+        // 🧠 RETROCOMPATIBILITÀ GSON:
+        // Campo opzionale/nullable per la nota della partita.
+        // Assegnando il valore di default `null`, Gson deserializza correttamente i vecchi salvataggi DataStore
+        // e i file di backup JSON privi di questo campo senza generare errori o crash.
+        val note: String? = null
     )
 
     // 🧠 MODELLO DATI SERIALIZZABILE PER IL RIPRISTINO DELLA CRONOLOGIA AZIONI:

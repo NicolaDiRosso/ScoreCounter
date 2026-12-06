@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.n380.scorecounter.ui.common.triggerFireworksHaptic
@@ -141,6 +143,16 @@ fun ResultsScreen(
 
     // Variabile di Stato per controllare la visibilità del popup guida grafico
     var showChartInfoDialog by remember { mutableStateOf(false) }
+
+    // Variabile di Stato per controllare la visibilità del dialogo per la nota della partita
+    var showNoteDialog by remember { mutableStateOf(false) }
+
+    // 🧠 LETTURA REATTIVA DEL MATCH CORRENTE E DELLA NOTA SALVATA:
+    // `currentMatch` legge in modo reattivo la partita più recente in `viewModel.history`.
+    // Quando l'utente salva o modifica la nota tramite `updateMatchNote`, Compose aggiorna
+    // istantaneamente sia il colore del pulsante sia il contenuto del dialogo.
+    val currentMatch = viewModel.history.firstOrNull()
+    val currentNote = currentMatch?.note
 
     // 🧠 FIX WARNING: Estraiamo la stringa di fallback qui, nel contesto Composable corretto.
     // In questo modo evitiamo di usare context.getString() dentro l'onClick, risolvendo l'avviso dell'IDE.
@@ -417,8 +429,9 @@ fun ResultsScreen(
                                     )
                                 }
 
-                                // Criterio di vittoria (Punteggio minimo / Punteggio massimo)
+                                // Criterio di vittoria (Icona e testo localizzato adattivo)
                                 val isLowest = viewModel.isLowestScoreWins
+                                val criterionText = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo)
                                 Row(
                                     modifier = Modifier.weight(1f, fill = false),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +444,7 @@ fun ResultsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     AutoResizedText(
-                                        text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
+                                        text = criterionText,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -439,7 +452,9 @@ fun ResultsScreen(
                                 }
                             }
 
-                            // Secondo separatore verticale simmetrico prima dell'azione Condividi
+                            val hasNote = !currentNote.isNullOrBlank()
+
+                            // Separatore verticale discreto prima del gruppo pulsanti d'azione
                             Box(
                                 modifier = Modifier
                                     .width(1.dp)
@@ -447,22 +462,46 @@ fun ResultsScreen(
                                     .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             )
 
-                            // PULSANTE CONDIVIDI RISULTATI (Stondatura 14.dp concentrica con la Card da 24.dp)
-                            FilledTonalIconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
-                                    val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+                            // Gruppo pulsanti azione circolari affiancati (Nota e Condividi) senza separatore tra di essi
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                // PULSANTE NOTA PARTITA (Icon-only circolare, coordinato con Condividi)
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showNoteDialog = true
+                                    },
+                                    modifier = Modifier.size(32.dp),
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
+                                        contentDescription = stringResource(R.string.desc_icona_nota_partita),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
 
-                                    val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
-                                    val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
-                                    val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
-                                    val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+                                // PULSANTE CONDIVIDI RISULTATI (Stondatura 14.dp concentrica con la Card da 24.dp)
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                        val playersData = rankedPlayers.map { Pair(it.name, it.score) }
 
-                                    val shareText = buildMatchShareText(
-                                        context = context,
-                                        title = finalTitle,
-                                        durationSeconds = viewModel.matchDurationSeconds,
+                                        val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+
+                                        val shareText = buildMatchShareText(
+                                            context = context,
+                                            title = finalTitle,
+                                            durationSeconds = viewModel.matchDurationSeconds,
                                         timestamp = System.currentTimeMillis(),
                                         rankedPlayersData = playersData,
                                         cecchinoData = mappedCecchino,
@@ -499,6 +538,7 @@ fun ResultsScreen(
                                 )
                             }
                         }
+                    }
                     }
 
                     // ====================================================================
@@ -864,6 +904,20 @@ fun ResultsScreen(
                 }
             }
 
+
+            // DIALOGO MODALE PER L'APPUNTO DELLA PARTITA
+            if (showNoteDialog) {
+                MatchNoteDialog(
+                    initialNote = currentNote,
+                    onDismiss = { showNoteDialog = false },
+                    onSaveNote = { newText ->
+                        currentMatch?.let { match ->
+                            viewModel.updateMatchNote(match.timestamp, newText)
+                        }
+                        showNoteDialog = false
+                    }
+                )
+            }
 
             // =========================================================
             // ESECUZIONE DELL'ANIMAZIONE CORIANDOLI (Sovrapposta in alto)

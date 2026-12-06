@@ -981,6 +981,26 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * 🧠 AGGIORNAMENTO REATTIVO DELLA NOTA DELLA PARTITA:
+     * Cerca la partita nello storico tramite il suo `timestamp` univoco.
+     * Normalizza la stringa rimuovendo gli spazi bianchi con `.trim()`. Se risulta vuota, la converte in `null`.
+     * Aggiorna l'elemento nella lista reattiva `history` e salva immediatamente su DataStore.
+     */
+    fun updateMatchNote(matchTimestamp: Long, newNote: String) {
+        val trimmed = newNote.trim().ifEmpty { null }
+        val targetIndex = history.indexOfFirst { it.timestamp == matchTimestamp }
+            .takeIf { it != -1 } ?: 0
+
+        if (history.isNotEmpty() && targetIndex in history.indices) {
+            val targetMatch = history[targetIndex]
+            if (targetMatch.note != trimmed) {
+                history[targetIndex] = targetMatch.copy(note = trimmed)
+                saveAllToDataStore()
+            }
+        }
+    }
+
     // ---> FUNZIONI GESTIONE GIOCATORI RAPIDI (PREFERITI) CON COLORE OPZIONALE <---
     fun addFavorite(name: String, color: Int? = null) {
         val cleanName = name.trim()
@@ -1821,7 +1841,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveAllToDataStore() {
         viewModelScope.launch {
             val historyJson = gson.toJson(history)
-            val favsJson = gson.toJson(favoriteNames)
+            val favsJson = gson.toJson(favoritePlayers)
             val titlesJson = gson.toJson(matchTitleHistory)
             val presetsJson = gson.toJson(timerPresets.toList())
 

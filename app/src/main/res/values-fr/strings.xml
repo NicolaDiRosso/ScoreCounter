@@ -547,4 +547,13 @@
     <string name="shortcut_search_history_long">Chercher parties passées</string>
     <string name="shortcut_global_stats_short">Statistiques</string>
     <string name="shortcut_global_stats_long">Voir statistiques</string>
+
+    <string name="titolo_dialog_nota">Note</string>
+    <string name="sottotitolo_dialog_nota">Ajoutez une note ou un commentaire pour vous souvenir de cette partie.</string>
+    <string name="hint_nota_partita">Écrivez une note ici...</string>
+    <string name="desc_cancella_nota">Effacer la note</string>
+    <string name="btn_salva_nota">Enregistrer</string>
+    <string name="btn_chiudi_nota">Fermer</string>
+    <string name="label_nota_partita">Note</string>
+    <string name="desc_icona_nota_partita">Note de la partie</string>
 </resources>

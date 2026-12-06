@@ -547,4 +547,13 @@
     <string name="shortcut_search_history_long">Vergangene Spiele suchen</string>
     <string name="shortcut_global_stats_short">Statistiken</string>
     <string name="shortcut_global_stats_long">Statistiken anzeigen</string>
+
+    <string name="titolo_dialog_nota">Notiz</string>
+    <string name="sottotitolo_dialog_nota">Füge eine Notiz oder einen Kommentar zu diesem Spiel hinzu.</string>
+    <string name="hint_nota_partita">Notiz hier eingeben...</string>
+    <string name="desc_cancella_nota">Notiz löschen</string>
+    <string name="btn_salva_nota">Speichern</string>
+    <string name="btn_chiudi_nota">Schließen</string>
+    <string name="label_nota_partita">Notiz</string>
+    <string name="desc_icona_nota_partita">Spielnotiz</string>
 </resources>

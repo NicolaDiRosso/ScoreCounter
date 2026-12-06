@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -83,6 +85,11 @@ fun ResultsScreenLandscape(
     // 📸 RIFERIMENTO VIEW PER CONDIVISIONE BITMAP
     var chartView by remember { mutableStateOf<View?>(null) }
     var showChartInfoDialog by remember { mutableStateOf(false) }
+    var showNoteDialog by remember { mutableStateOf(false) }
+
+    // 🧠 LETTURA REATTIVA DEL MATCH CORRENTE E DELLA NOTA SALVATA:
+    val currentMatch = viewModel.history.firstOrNull()
+    val currentNote = currentMatch?.note
 
     val fallbackTitle = stringResource(R.string.sfida_senza_nome)
 
@@ -188,22 +195,53 @@ fun ResultsScreenLandscape(
                                     }
 
                                     val isLowest = viewModel.isLowestScoreWins
+                                    val criterionText = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo)
+                                    Icon(
+                                        imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
+                                        contentDescription = criterionText,
+                                        tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+
+                                val hasNote = !currentNote.isNullOrBlank()
+
+                                // Separatore verticale prima del pulsante Nota
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(16.dp)
+                                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                )
+
+                                // PULSANTE NOTA PARTITA:
+                                FilledTonalButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showNoteDialog = true
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
                                     Row(
-                                        modifier = Modifier.weight(1f, fill = false),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
-                                            contentDescription = null,
-                                            tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(14.dp)
+                                            imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
+                                            contentDescription = stringResource(R.string.desc_icona_nota_partita),
+                                            modifier = Modifier.size(16.dp)
                                         )
                                         AutoResizedText(
-                                            text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
+                                            text = stringResource(R.string.label_nota_partita),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
+                                            color = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -642,6 +680,20 @@ fun ResultsScreenLandscape(
             ChartGuideDialog(
                 onDismissRequest = {
                     showChartInfoDialog = false
+                }
+            )
+        }
+
+        // DIALOGO MODALE PER L'APPUNTO DELLA PARTITA
+        if (showNoteDialog) {
+            MatchNoteDialog(
+                initialNote = currentNote,
+                onDismiss = { showNoteDialog = false },
+                onSaveNote = { newText ->
+                    currentMatch?.let { match ->
+                        viewModel.updateMatchNote(match.timestamp, newText)
+                    }
+                    showNoteDialog = false
                 }
             )
         }

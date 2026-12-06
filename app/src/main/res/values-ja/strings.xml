@@ -547,4 +547,13 @@
     <string name="shortcut_search_history_long">過去の試合を検索</string>
     <string name="shortcut_global_stats_short">統計</string>
     <string name="shortcut_global_stats_long">全体の統計を表示</string>
+
+    <string name="titolo_dialog_nota">メモ</string>
+    <string name="sottotitolo_dialog_nota">この試合を記録するためのメモやコメントを追加します。</string>
+    <string name="hint_nota_partita">ここにメモを入力...</string>
+    <string name="desc_cancella_nota">メモを消去</string>
+    <string name="btn_salva_nota">保存</string>
+    <string name="btn_chiudi_nota">閉じる</string>
+    <string name="label_nota_partita">メモ</string>
+    <string name="desc_icona_nota_partita">試合のメモ</string>
 </resources>

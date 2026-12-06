@@ -547,4 +547,13 @@
     <string name="shortcut_search_history_long">Buscar partidas pasadas</string>
     <string name="shortcut_global_stats_short">Estadísticas</string>
     <string name="shortcut_global_stats_long">Ver estadísticas globales</string>
+
+    <string name="titolo_dialog_nota">Nota</string>
+    <string name="sottotitolo_dialog_nota">Añade una nota o comentario para recordar esta partida.</string>
+    <string name="hint_nota_partita">Escribe una nota aquí...</string>
+    <string name="desc_cancella_nota">Borrar nota</string>
+    <string name="btn_salva_nota">Guardar</string>
+    <string name="btn_chiudi_nota">Cerrar</string>
+    <string name="label_nota_partita">Nota</string>
+    <string name="desc_icona_nota_partita">Nota de la partida</string>
 </resources>
