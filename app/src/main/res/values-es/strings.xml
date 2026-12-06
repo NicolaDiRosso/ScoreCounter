@@ -540,4 +540,11 @@
     <string name="desc_combo_fuoco_vs">Rachas consecutivas totales en partidas compartidas</string>
     <string name="tab_log">Historial</string>
     <string name="tab_grafico">Gráfico</string>
+
+    <string name="shortcut_new_match_short">Nueva partida</string>
+    <string name="shortcut_new_match_long">Crear una nueva partida</string>
+    <string name="shortcut_search_history_short">Buscar hist.</string>
+    <string name="shortcut_search_history_long">Buscar partidas pasadas</string>
+    <string name="shortcut_global_stats_short">Estadísticas</string>
+    <string name="shortcut_global_stats_long">Ver estadísticas globales</string>
 </resources>

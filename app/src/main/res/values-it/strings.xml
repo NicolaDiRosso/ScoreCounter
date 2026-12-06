@@ -541,5 +541,12 @@
     <string name="tab_log">Storico</string>
     <string name="tab_grafico">Grafico</string>
 
+    <string name="shortcut_new_match_short">Nuova sfida</string>
+    <string name="shortcut_new_match_long">Crea una nuova sfida</string>
+    <string name="shortcut_search_history_short">Cerca storico</string>
+    <string name="shortcut_search_history_long">Cerca tra le sfide passate</string>
+    <string name="shortcut_global_stats_short">Statistiche</string>
+    <string name="shortcut_global_stats_long">Visualizza statistiche</string>
+
 </resources>
 

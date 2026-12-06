@@ -4,6 +4,7 @@ package com.n380.scorecounter
 // 1. AREA IMPORTAZIONI (Solo quelle necessarie per l'avvio!)
 // ====================================================================
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.WindowManager
@@ -53,9 +54,28 @@ val Context.dataStore by preferencesDataStore(name = "score_counter_prefs")
 // 3. MAIN ACTIVITY (Il punto d'ingresso e Vigile Urbano)
 // ====================================================================
 class MainActivity : ComponentActivity() {
+
+    // 🧠 STATO REATTIVO DELL'ACTION DELL'INTENT:
+    // Traccia l'azione dell'Intent sia all'avvio a freddo (Cold Start)
+    // sia quando l'app è già aperta in background o primo piano (Warm Start tramite onNewIntent).
+    private var shortcutActionState by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    /**
+     * 🧠 GESTIONE WARM START (App già aperta in background o primo piano):
+     * Quando l'app è già in esecuzione e l'utente seleziona una scorciatoia dal launcher,
+     * Android invoca `onNewIntent` anziché ricreare l'Activity da zero (Cold Start).
+     * Aggiorniamo l'intent dell'activity e lo stato reattivo per guidare il NavController.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        shortcutActionState = intent.action
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        shortcutActionState = intent?.action
         setContent {
             // INIZIALIZZAZIONE STRUMENTI ARCHITETTURALI
             // 🧠 SPIEGAZIONE DIDATTICA:
@@ -183,6 +203,46 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // ====================================================================
+                    // 🧠 GESTIONE DEL REINDIRIZZAMENTO DA APP SHORTCUTS (STATIC SHORTCUTS)
+                    // ====================================================================
+                    // Usiamo 'rememberSaveable' per tracciare l'azione già consumata.
+                    // Questo previene bug di navigazione ripetuta quando l'utente ruota lo schermo
+                    // o quando l'Activity viene ricreata.
+                    var consumedAction by rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    var autoFocusSearch by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+
+                    androidx.compose.runtime.LaunchedEffect(shortcutActionState, consumedAction) {
+                        val action = shortcutActionState
+                        if (action != null && action != consumedAction) {
+                            when (action) {
+                                // 1. Nuova Partita (Widget o App Shortcut)
+                                "ACTION_NEW_MATCH", "com.n380.scorecounter.ACTION_NEW_MATCH" -> {
+                                    matchViewModel.clearMatch()
+                                    navController.navigate("create") {
+                                        popUpTo("home") { inclusive = false }
+                                    }
+                                }
+                                // 2. Cerca nello storico (App Shortcut)
+                                "com.n380.scorecounter.ACTION_SEARCH_HISTORY" -> {
+                                    autoFocusSearch = true
+                                    navController.navigate("home") {
+                                        popUpTo("home") { inclusive = true }
+                                    }
+                                }
+                                // 3. Statistiche Globali (App Shortcut)
+                                "com.n380.scorecounter.ACTION_GLOBAL_STATS" -> {
+                                    navController.navigate("stats") {
+                                        popUpTo("home") { inclusive = false }
+                                    }
+                                }
+                            }
+                            consumedAction = action
+                            intent?.action = null
+                            shortcutActionState = null
+                        }
+                    }
+
                     // LIVELLO 2 (Le Stanze): Il NavHost gestisce il grafo di navigazione con animazioni predittive (Predictive Back).
                     // 🧠 INTEGRAZIONE PREDICTIVE BACK GESTURE (ANDROID 14+ / API 34+):
                     // Grazie all'attributo `android:enableOnBackInvokedCallback="true"` nel Manifest e alle transizioni
@@ -234,7 +294,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onNavigateToCounter = { navController.navigate("counter") },
                                 onNavigateToStats = { navController.navigate("stats") },
-                                onNavigateToSettings = { navController.navigate("settings") }
+                                onNavigateToSettings = { navController.navigate("settings") },
+                                autoFocusSearch = autoFocusSearch,
+                                onSearchAutoFocusConsumed = { autoFocusSearch = false }
                             )
                         }
 

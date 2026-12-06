@@ -33,6 +33,8 @@ import androidx.compose.material3.* // Componenti Material 3 (Card, Surface, Tex
 import androidx.compose.runtime.* // Gestione stato Compose (remember, mutableStateOf, getValue, setValue)
 import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
 import androidx.compose.ui.Modifier // Modificatori di dimensioni, spaziature, bordi e interazioni
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip // Ritaglio angoli arrotondati per aree cliccabili
 import androidx.compose.ui.focus.FocusManager // Gestore focus per chiudere la tastiera alla ricerca
 import androidx.compose.ui.focus.onFocusChanged // Rileva lo stato attivo della barra di ricerca
@@ -84,6 +86,7 @@ fun HistorySearchBar(
     focusManager: FocusManager,
     haptic: HapticFeedback,
     compact: Boolean = false,
+    focusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -103,6 +106,7 @@ fun HistorySearchBar(
         onValueChange = onQueryChange,
         modifier = modifier
             .fillMaxWidth()
+            .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.isFocused },
         textStyle = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(
             color = MaterialTheme.colorScheme.onSurface

@@ -39,6 +39,12 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- 🧠 COLLEGAMENTO APP SHORTCUTS STATICHE:
+                 Associa il file XML delle scorciatoie al launcher per la pressione prolungata sull'icona. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
         <receiver
             android:name=".widget.ScoreWidgetReceiver"

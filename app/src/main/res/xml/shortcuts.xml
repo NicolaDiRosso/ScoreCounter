@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ====================================================================
+    CONFIGURAZIONE APP SHORTCUTS STATICHE ANDROID (MENU LAUNCHER)
+    ====================================================================
+    🧠 SPIEGAZIONE DIDATTICA:
+    Questo file definisce le scorciatoie statiche visualizzate dal launcher
+    quando l'utente esegue una pressione prolungata (long press) sull'icona dell'app.
+
+    Caratteristiche chiave:
+    - `android:shortcutId`: identificatore univoco per il sistema operativo.
+    - `android:shortcutShortLabel`: etichetta breve (max ~12 caratteri) mostrata accanto all'icona.
+    - `android:shortcutLongLabel`: descrizione estesa (max ~25 caratteri) usata in menu piu ampi.
+    - `<intent>`: specifica l'azione univoca inviata alla `MainActivity`.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 1. SCORCIATOIA: Nuova partita -->
+    <shortcut
+        android:shortcutId="shortcut_new_match"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_match"
+        android:shortcutShortLabel="@string/shortcut_new_match_short"
+        android:shortcutLongLabel="@string/shortcut_new_match_long">
+        <intent
+            android:action="com.n380.scorecounter.ACTION_NEW_MATCH"
+            android:targetPackage="com.n380.scorecounter"
+            android:targetClass="com.n380.scorecounter.MainActivity" />
+    </shortcut>
+
+    <!-- 2. SCORCIATOIA: Cerca nello storico -->
+    <shortcut
+        android:shortcutId="shortcut_search_history"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_history_short"
+        android:shortcutLongLabel="@string/shortcut_search_history_long">
+        <intent
+            android:action="com.n380.scorecounter.ACTION_SEARCH_HISTORY"
+            android:targetPackage="com.n380.scorecounter"
+            android:targetClass="com.n380.scorecounter.MainActivity" />
+    </shortcut>
+
+    <!-- 3. SCORCIATOIA: Statistiche globali -->
+    <shortcut
+        android:shortcutId="shortcut_global_stats"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_stats"
+        android:shortcutShortLabel="@string/shortcut_global_stats_short"
+        android:shortcutLongLabel="@string/shortcut_global_stats_long">
+        <intent
+            android:action="com.n380.scorecounter.ACTION_GLOBAL_STATS"
+            android:targetPackage="com.n380.scorecounter"
+            android:targetClass="com.n380.scorecounter.MainActivity" />
+    </shortcut>
+
+</shortcuts>

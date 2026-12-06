@@ -540,4 +540,11 @@
     <string name="label_partite_giocatore_vs">%d मैच</string>
     <string name="label_una_partita_giocatore_vs">1 मैच</string>
     <string name="btn_annulla_dialog_vs">रद्द करें</string>
+
+    <string name="shortcut_new_match_short">नया मैच</string>
+    <string name="shortcut_new_match_long">नया मैच बनाएं</string>
+    <string name="shortcut_search_history_short">इतिहास खोजें</string>
+    <string name="shortcut_search_history_long">पिछले मैचों में खोजें</string>
+    <string name="shortcut_global_stats_short">आंकड़े</string>
+    <string name="shortcut_global_stats_long">वैश्विक आंकड़े देखें</string>
 </resources>

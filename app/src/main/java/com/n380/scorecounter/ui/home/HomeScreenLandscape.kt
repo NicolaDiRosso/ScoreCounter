@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -84,6 +85,7 @@ fun HomeScreenLandscape(
     coroutineScope: CoroutineScope,
     snackbarHostState: SnackbarHostState,
     showNewMatchButton: Boolean,
+    focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
     // 🧠 BOX IN OVERLAY: Permette di posizionare la SnackbarHost in basso al centro in modalità landscape
@@ -290,7 +292,8 @@ fun HomeScreenLandscape(
                     context = context,
                     coroutineScope = coroutineScope,
                     snackbarHostState = snackbarHostState,
-                    onExpandMatch = onExpandedMatchIndexChange
+                    onExpandMatch = onExpandedMatchIndexChange,
+                    focusRequester = focusRequester
                 )
             }
         }
@@ -427,7 +430,8 @@ private fun HomeHistoryGridTableContent(
     context: Context,
     coroutineScope: CoroutineScope,
     snackbarHostState: SnackbarHostState,
-    onExpandMatch: (Int) -> Unit
+    onExpandMatch: (Int) -> Unit,
+    focusRequester: FocusRequester
 ) {
     val focusManager = LocalFocusManager.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -469,6 +473,7 @@ private fun HomeHistoryGridTableContent(
                 focusManager = focusManager,
                 haptic = haptic,
                 compact = true,
+                focusRequester = focusRequester,
                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 2.dp)
             )
         }

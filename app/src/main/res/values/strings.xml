@@ -541,4 +541,11 @@
     <string name="tab_log">History</string>
     <string name="tab_grafico">Chart</string>
 
+    <string name="shortcut_new_match_short">New match</string>
+    <string name="shortcut_new_match_long">Create a new match</string>
+    <string name="shortcut_search_history_short">Search history</string>
+    <string name="shortcut_search_history_long">Search past matches</string>
+    <string name="shortcut_global_stats_short">Statistics</string>
+    <string name="shortcut_global_stats_long">View global statistics</string>
+
 </resources>

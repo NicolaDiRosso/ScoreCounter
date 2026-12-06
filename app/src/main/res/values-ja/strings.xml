@@ -540,4 +540,11 @@
     <string name="label_partite_giocatore_vs">%d 試合</string>
     <string name="label_una_partita_giocatore_vs">1 試合</string>
     <string name="btn_annulla_dialog_vs">キャンセル</string>
+
+    <string name="shortcut_new_match_short">新しい試合</string>
+    <string name="shortcut_new_match_long">新しい試合を作成</string>
+    <string name="shortcut_search_history_short">履歴を検索</string>
+    <string name="shortcut_search_history_long">過去の試合を検索</string>
+    <string name="shortcut_global_stats_short">統計</string>
+    <string name="shortcut_global_stats_long">全体の統計を表示</string>
 </resources>

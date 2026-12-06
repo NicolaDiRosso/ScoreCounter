@@ -540,4 +540,11 @@
     <string name="label_partite_giocatore_vs">%d parties</string>
     <string name="label_una_partita_giocatore_vs">1 partie</string>
     <string name="btn_annulla_dialog_vs">Annuler</string>
+
+    <string name="shortcut_new_match_short">Nouv. partie</string>
+    <string name="shortcut_new_match_long">Créer une nouvelle partie</string>
+    <string name="shortcut_search_history_short">Historique</string>
+    <string name="shortcut_search_history_long">Chercher parties passées</string>
+    <string name="shortcut_global_stats_short">Statistiques</string>
+    <string name="shortcut_global_stats_long">Voir statistiques</string>
 </resources>

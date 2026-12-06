@@ -540,4 +540,11 @@
     <string name="label_partite_giocatore_vs">%d Spiele</string>
     <string name="label_una_partita_giocatore_vs">1 Spiel</string>
     <string name="btn_annulla_dialog_vs">Abbrechen</string>
+
+    <string name="shortcut_new_match_short">Neues Spiel</string>
+    <string name="shortcut_new_match_long">Neues Spiel erstellen</string>
+    <string name="shortcut_search_history_short">Chronik suchen</string>
+    <string name="shortcut_search_history_long">Vergangene Spiele suchen</string>
+    <string name="shortcut_global_stats_short">Statistiken</string>
+    <string name="shortcut_global_stats_long">Statistiken anzeigen</string>
 </resources>

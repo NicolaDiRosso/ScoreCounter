@@ -32,6 +32,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.res.Configuration
@@ -60,11 +61,26 @@ fun HomeScreen(
     onNavigateToCreate: () -> Unit,
     onNavigateToCounter: () -> Unit,
     onNavigateToStats: () -> Unit,
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToSettings: () -> Unit = {},
+    autoFocusSearch: Boolean = false,
+    onSearchAutoFocusConsumed: () -> Unit = {}
 ) {
     // --------------------------------------------------------------------
     // COMPOSITION LOCALS E COROUTINES
     // --------------------------------------------------------------------
+    // 🧠 GESTIONE AUTO-FOCUS BARRA DI RICERCA DA SHORTCUT ("Cerca nello storico"):
+    // Il FocusRequester viene condiviso sia nel layout Portrait che Landscape per consentire
+    // alla scorciatoia da launcher di attivare il cursore ed alzare la tastiera virtuale.
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(autoFocusSearch) {
+        if (autoFocusSearch) {
+            // Breve attesa per consentire il completamento della transizione di ingresso della schermata
+            kotlinx.coroutines.delay(350)
+            focusRequester.requestFocus()
+            onSearchAutoFocusConsumed()
+        }
+    }
     // CompositionLocal è un meccanismo di Compose per passare dati impliciti attraverso l'albero della UI
     // senza doverli passare manualmente in ogni singola funzione come parametro.
     val haptic = LocalHapticFeedback.current // Fornisce l'accesso al motore di vibrazione hardware.
@@ -325,7 +341,8 @@ fun HomeScreen(
             context = context,
             coroutineScope = coroutineScope,
             snackbarHostState = snackbarHostState,
-            showNewMatchButton = showNewMatchButton
+            showNewMatchButton = showNewMatchButton,
+            focusRequester = focusRequester
         )
     } else {
         // --------------------------------------------------------------------
@@ -769,6 +786,7 @@ fun HomeScreen(
                                 focusManager = focusManager,
                                 haptic = haptic,
                                 compact = false,
+                                focusRequester = focusRequester,
                                 modifier = Modifier.padding(
                                     start = 16.dp,
                                     end = 16.dp,
