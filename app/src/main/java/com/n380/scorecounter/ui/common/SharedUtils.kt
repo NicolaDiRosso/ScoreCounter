@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -127,6 +131,93 @@ fun FadedRightEdgeWrapper(
                     )
             )
         }
+    }
+}
+
+/**
+ * ====================================================================
+ * 🧠 EFFETTO APTICO CELEBRATIVO PERSONALIZZATO ("Salita + Esplosione + Scintille")
+ * ====================================================================
+ * Funzione helper riutilizzabile che genera un feedback tattile articolato e realistico
+ * sincronizzato con lo scoppio visivo dei coriandoli/fuochi d'artificio alla fine del match.
+ *
+ * PROGETTAZIONE DEL CONCETTO APTICO:
+ * 1. Fase di salita (Build-up, ~150-200 ms): vibrazione dinamica in crescendo.
+ * 2. Esplosione (Burst, ~100 ms): colpo pieno e deciso al picco dell'animazione.
+ * 3. Scintille/Coda (Crackle, ~200 ms): micro-impulsi rapidi a intensità decrescente.
+ *
+ * ARCHITETTURA A DUE LIVELLI CON FALLBACK:
+ * - Livello 1 — HD Haptics (API 30+ / Android 11+): `VibrationEffect.Composition`
+ *   Verifica il supporto hardware per `PRIMITIVE_QUICK_RISE`, `PRIMITIVE_THUD` e `PRIMITIVE_TICK`.
+ * - Livello 2 — Fallback Waveform con ampiezze modulate (API 26+): `VibrationEffect.createWaveform`
+ *   Sfrutta il controllo d'ampiezza modulando i livelli da 0 a 255.
+ * - Livello 3 — Fallback Base: `VibrationEffect.createOneShot` (~120 ms).
+ *
+ * SICUREZZA:
+ * L'intero blocco è racchiuso in `try-catch` per evitare crash su dispositivi senza vibrazione.
+ */
+fun triggerFireworksHaptic(context: Context) {
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vibratorManager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+
+        if (vibrator == null || !vibrator.hasVibrator()) return
+
+        // --------------------------------------------------------------------
+        // LIVELLO 1: HD HAPTICS VIA VIBRATIONEFFECT.COMPOSITION (API 30+)
+        // --------------------------------------------------------------------
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val canDoPrimitives = vibrator.areAllPrimitivesSupported(
+                VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                VibrationEffect.Composition.PRIMITIVE_THUD,
+                VibrationEffect.Composition.PRIMITIVE_TICK
+            )
+            if (canDoPrimitives) {
+                val composition = VibrationEffect.startComposition()
+                    // 1. Salita (Build-up): Quick Rise al 75% di intensità (~150 ms)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.75f)
+                    // 2. Esplosione (Burst): Thud al 100% di intensità (colpo secco e pieno)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f)
+                    // 3. Scintille/Coda (Crackle): Micro-impulsi Tick a scala decrescente
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f, 20)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.20f, 30)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.10f, 40)
+                    .compose()
+
+                vibrator.vibrate(composition)
+                return
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // LIVELLO 2: FALLBACK WAVEFORM CON CONTROLLO D'AMPIEZZA (API 26+)
+        // --------------------------------------------------------------------
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (vibrator.hasAmplitudeControl()) {
+                // Sequenza temporale (ms): Inizio (0), Salita (180ms), Picco (100ms), Pausa (30ms), Scintilla 1 (50ms), Pausa (30ms), Scintilla 2 (40ms), Coda (50ms)
+                val timings = longArrayOf(0, 180, 100, 30, 50, 30, 40, 50)
+                // Modulazione ampiezza (0-255): 0 -> 120 (crescendo) -> 255 (esplosione) -> 0 -> 90 -> 0 -> 50 -> 0
+                val amplitudes = intArrayOf(0, 120, 255, 0, 90, 0, 50, 0)
+
+                val waveform = VibrationEffect.createWaveform(timings, amplitudes, -1)
+                vibrator.vibrate(waveform)
+            } else {
+                // Impulso singolo secco per dispositivi privi di modulazione d'ampiezza
+                val oneShot = VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
+                vibrator.vibrate(oneShot)
+            }
+        } else {
+            // Fallback per versioni Android antecedenti ad API 26
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(120)
+        }
+    } catch (e: Exception) {
+        // Silenziamo ogni eccezione per prevenire crash su emulatori o hardware privi di vibrazione
     }
 }
 

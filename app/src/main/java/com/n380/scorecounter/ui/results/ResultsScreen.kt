@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.n380.scorecounter.ui.common.triggerFireworksHaptic
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -100,6 +102,19 @@ fun ResultsScreen(
     // Appena entriamo in questa schermata, l'esplosione è VERA di default!
     // In questo modo, l'animazione partirà all'istante in cui compare la grafica.
     var showConfetti by remember { mutableStateOf(true) }
+
+    // 🧠 STATO UNIVOCO E ONE-SHOT PER IL FEEDBACK APTICO CELEBRATIVO:
+    // 'rememberSaveable' memorizza che la vibrazione celebrativa è già stata eseguita per questa partita.
+    // In questo modo, se l'utente ruota lo schermo (Portrait <-> Landscape) o se la UI si ricompone,
+    // l'effetto tattile NON verrà mai riprodotto una seconda volta.
+    var hasPlayedFireworksHaptic by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!hasPlayedFireworksHaptic) {
+            triggerFireworksHaptic(context)
+            hasPlayedFireworksHaptic = true
+        }
+    }
 
     val coroutineScope = rememberCoroutineScope()
     // 📸 RIFERIMENTO ALLA VISTA: Salviamo un riferimento alla View di sistema
