@@ -206,7 +206,7 @@ fun ResultsScreenLandscape(
 
                                 val hasNote = !currentNote.isNullOrBlank()
 
-                                // Separatore verticale prima del pulsante Nota
+                                // Separatore verticale prima del gruppo pulsanti d'azione
                                 Box(
                                     modifier = Modifier
                                         .width(1.dp)
@@ -214,100 +214,86 @@ fun ResultsScreenLandscape(
                                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                                 )
 
-                                // PULSANTE NOTA PARTITA:
-                                FilledTonalButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        showNoteDialog = true
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
+                                // Gruppo pulsanti azione circolari affiancati (Nota e Condividi) senza separatore tra di essi
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    // PULSANTE NOTA PARTITA (Squadrato con angoli arrotondati, coordinato con Condividi)
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            showNoteDialog = true
+                                        },
+                                        modifier = Modifier.size(34.dp),
+                                        shape = RoundedCornerShape(11.dp),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                            contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
                                     ) {
                                         Icon(
                                             imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
                                             contentDescription = stringResource(R.string.desc_icona_nota_partita),
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        AutoResizedText(
-                                            text = stringResource(R.string.label_nota_partita),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            modifier = Modifier.size(17.dp)
                                         )
                                     }
-                                }
 
-                                // Secondo separatore verticale simmetrico prima del pulsante Condividi
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(16.dp)
-                                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                                )
+                                    // PULSANTE CONDIVIDI RISULTATI (Allineato sulla riga dei metadati)
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                            val playersData = rankedPlayers.map { Pair(it.name, it.score) }
 
-                                // PULSANTE CONDIVIDI RISULTATI (Allineato sulla riga dei metadati)
-                                FilledTonalIconButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
-                                        val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+                                            val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
+                                            val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
+                                            val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
+                                            val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
 
-                                        val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
-                                        val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
-                                        val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
-                                        val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+                                            val shareText = buildMatchShareText(
+                                                context = context,
+                                                title = finalTitle,
+                                                durationSeconds = viewModel.matchDurationSeconds,
+                                                timestamp = System.currentTimeMillis(),
+                                                rankedPlayersData = playersData,
+                                                cecchinoData = mappedCecchino,
+                                                inarrestabileData = mappedInarrestabile,
+                                                gamberoData = mappedGambero,
+                                                feniceData = mappedFenice,
+                                                isLowestScoreWins = viewModel.isLowestScoreWins
+                                            )
 
-                                        val shareText = buildMatchShareText(
-                                            context = context,
-                                            title = finalTitle,
-                                            durationSeconds = viewModel.matchDurationSeconds,
-                                            timestamp = System.currentTimeMillis(),
-                                            rankedPlayersData = playersData,
-                                            cecchinoData = mappedCecchino,
-                                            inarrestabileData = mappedInarrestabile,
-                                            gamberoData = mappedGambero,
-                                            feniceData = mappedFenice,
-                                            isLowestScoreWins = viewModel.isLowestScoreWins
-                                        )
-
-                                        coroutineScope.launch {
-                                            try {
-                                                val bitmap = chartView?.drawToBitmap()
-                                                if (bitmap != null) {
-                                                    launchShareIntentWithImage(
-                                                        context,
-                                                        shareText,
-                                                        bitmap
-                                                    )
-                                                } else {
+                                            coroutineScope.launch {
+                                                try {
+                                                    val bitmap = chartView?.drawToBitmap()
+                                                    if (bitmap != null) {
+                                                        launchShareIntentWithImage(
+                                                            context,
+                                                            shareText,
+                                                            bitmap
+                                                        )
+                                                    } else {
+                                                        launchShareIntent(context, shareText)
+                                                    }
+                                                } catch (e: Exception) {
                                                     launchShareIntent(context, shareText)
                                                 }
-                                            } catch (e: Exception) {
-                                                launchShareIntent(context, shareText)
                                             }
-                                        }
-                                    },
-                                    modifier = Modifier.size(34.dp),
-                                    shape = RoundedCornerShape(11.dp),
-                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Share,
-                                        contentDescription = stringResource(R.string.desc_condividi),
-                                        modifier = Modifier.size(17.dp)
-                                    )
+                                        },
+                                        modifier = Modifier.size(34.dp),
+                                        shape = RoundedCornerShape(11.dp),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Share,
+                                            contentDescription = stringResource(R.string.desc_condividi),
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

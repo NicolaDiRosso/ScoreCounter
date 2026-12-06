@@ -467,13 +467,14 @@ fun ResultsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                // PULSANTE NOTA PARTITA (Icon-only circolare, coordinato con Condividi)
+                                // PULSANTE NOTA PARTITA (Squadrato con angoli arrotondati, coordinato con Condividi)
                                 FilledTonalIconButton(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showNoteDialog = true
                                     },
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(38.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                                         containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
                                         contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
@@ -482,7 +483,7 @@ fun ResultsScreen(
                                     Icon(
                                         imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
                                         contentDescription = stringResource(R.string.desc_icona_nota_partita),
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
 
