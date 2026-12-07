@@ -909,11 +909,14 @@ fun HomeScreen(
         ) {
             lastMatch?.let { match ->
                 // Invochiamo il nostro file esterno, passandogli i dati e
-                // dicendogli cosa fare quando l'utente preme il tasto "Chiudi".
+                // dicendogli cosa fare quando l'utente preme il tasto "Chiudi" o salva una nota.
                 MatchAnalysisOverlay(
                     match = match,
                     hideMatchAwards = viewModel.hideMatchAwards,
                     backgroundStyle = viewModel.backgroundStyle,
+                    onSaveNote = { newNote ->
+                        viewModel.updateMatchNote(match.timestamp, newNote)
+                    },
                     onClose = {
                         expandedMatchIndex =
                             -1 // 🧠 STATE: Cambiando l'indice a -1, la Home nasconde l'overlay.

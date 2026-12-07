@@ -325,6 +325,9 @@ fun HomeScreenLandscape(
                     match = match,
                     hideMatchAwards = viewModel.hideMatchAwards,
                     backgroundStyle = viewModel.backgroundStyle,
+                    onSaveNote = { newNote ->
+                        viewModel.updateMatchNote(match.timestamp, newNote)
+                    },
                     onClose = {
                         onExpandedMatchIndexChange(-1)
                     }
