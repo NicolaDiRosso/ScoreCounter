@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.model.MatchRecord
-import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.settings.BackupRestoreDialog
 import com.n380.scorecounter.ui.common.FilledActionPill
@@ -137,26 +136,11 @@ fun HomeScreen(
     var lastMatch by remember { mutableStateOf<MatchRecord?>(null) }
 
     // --------------------------------------------------------------------
-    // STATO CONDIVISO DI RICERCA E FILTRI RAPIDI (PERSISTENTE ALLA ROTAZIONE)
+    // STATE HOLDER CONDIVISO DI RICERCA E FILTRI (HistoryFilterComponents.kt)
     // --------------------------------------------------------------------
-    // Dichiarando sia `searchQuery` sia i filtri a questo livello superiore con `rememberSaveable`,
-    // il testo digitato e i filtri selezionati restano intatti quando si ruota il telefono
-    // tra Portrait e Landscape.
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filterOnlyNotes by rememberSaveable { mutableStateOf(false) }
-    var filterHighestScoreWins by rememberSaveable { mutableStateOf(false) }
-    var filterLowestScoreWins by rememberSaveable { mutableStateOf(false) }
-    var filterTiesOnly by rememberSaveable { mutableStateOf(false) }
-    var isFilterPanelOpen by rememberSaveable { mutableStateOf(false) }
-
-    // Conteggio dei filtri rapidi attualmente attivi (usato per il badge sull'icona filtro)
-    val activeFilterCount = listOf(
-        filterOnlyNotes,
-        filterHighestScoreWins,
-        filterLowestScoreWins,
-        filterTiesOnly
-    ).count { it }
-    val hasActiveFilters = activeFilterCount > 0
+    // Mantiene intatti testo digitato, apertura pannello e filtri selezionati
+    // attraverso le rotazioni tra Portrait e Landscape.
+    val filterState = rememberHistoryFilterState()
 
     // Sincronizzazione: ogni volta che expandedMatch riceve una partita, aggiorniamo la cache.
     if (expandedMatch != null) {
@@ -366,32 +350,7 @@ fun HomeScreen(
             snackbarHostState = snackbarHostState,
             showNewMatchButton = showNewMatchButton,
             focusRequester = focusRequester,
-            searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it },
-            activeFilterCount = activeFilterCount,
-            hasActiveFilters = hasActiveFilters,
-            isFilterPanelOpen = isFilterPanelOpen,
-            onToggleFilterPanel = { isFilterPanelOpen = !isFilterPanelOpen },
-            filterOnlyNotes = filterOnlyNotes,
-            onFilterOnlyNotesChange = { filterOnlyNotes = it },
-            filterHighestScoreWins = filterHighestScoreWins,
-            onFilterHighestScoreWinsChange = { selected ->
-                filterHighestScoreWins = selected
-                if (selected) filterLowestScoreWins = false
-            },
-            filterLowestScoreWins = filterLowestScoreWins,
-            onFilterLowestScoreWinsChange = { selected ->
-                filterLowestScoreWins = selected
-                if (selected) filterHighestScoreWins = false
-            },
-            filterTiesOnly = filterTiesOnly,
-            onFilterTiesOnlyChange = { filterTiesOnly = it },
-            onResetFilters = {
-                filterOnlyNotes = false
-                filterHighestScoreWins = false
-                filterLowestScoreWins = false
-                filterTiesOnly = false
-            }
+            filterState = filterState
         )
     } else {
         // --------------------------------------------------------------------
@@ -769,50 +728,8 @@ fun HomeScreen(
                     // Estrae il gestore globale del focus (che sa chi ha il cursore lampeggiante in questo momento)
                     val focusManager = LocalFocusManager.current
 
-                    // --------------------------------------------------------------------
-                    // LOGICA DI FILTRAGGIO E MEMOIZATION (CACHE) CON LOGICA AND COMBINATA
-                    // --------------------------------------------------------------------
-                    // `remember` ricalcola la lista filtrata solo al variare del testo digitato,
-                    // dello stato dei filtri attivi o delle partite presenti in ViewModel.
-                    // 🧠 FIX COMPOSE: Usiamo `viewModel.history.toList()` come chiave per `remember`
-                    // in modo che qualsiasi caricamento da DataStore o aggiornamento alla lista reattiva
-                    // (SnapshotStateList) faccia ricalcolare correttamente `filteredHistory`.
-                    val filteredHistory = remember(
-                        searchQuery,
-                        filterOnlyNotes,
-                        filterHighestScoreWins,
-                        filterLowestScoreWins,
-                        filterTiesOnly,
-                        viewModel.history.toList()
-                    ) {
-                        val trimmedQuery = searchQuery.trim()
-                        viewModel.history.filter { match ->
-                            // 1. Ricerca testuale su Titolo sfida, Nomi Giocatori e Contenuto della Nota
-                            val textMatches = if (trimmedQuery.isEmpty()) {
-                                true
-                            } else {
-                                match.title.contains(trimmedQuery, ignoreCase = true) ||
-                                        match.allPlayers.any { it.name.contains(trimmedQuery, ignoreCase = true) } ||
-                                        (!match.note.isNullOrBlank() && match.note.contains(trimmedQuery, ignoreCase = true))
-                            }
-
-                            // 2. Filtro: Solo partite con nota salvata
-                            val matchesNotesFilter = !filterOnlyNotes || !match.note.isNullOrBlank()
-
-                            // 3. Filtro: Criterio vittoria Punteggio massimo / minimo (mutuamente escludenti)
-                            val matchesCriterionFilter = when {
-                                filterHighestScoreWins -> !match.isLowestScoreWins
-                                filterLowestScoreWins -> match.isLowestScoreWins
-                                else -> true
-                            }
-
-                            // 4. Filtro: Solo partite terminate in pareggio (Ex-aequo)
-                            val matchesTiesFilter = !filterTiesOnly || (match.getWinnerNames().size > 1)
-
-                            // Combinazione logica AND: la partita viene mostrata solo se rispetta tutti i criteri attivi
-                            textMatches && matchesNotesFilter && matchesCriterionFilter && matchesTiesFilter
-                        }
-                    }
+                    // Lista filtrata reattiva delegata a `HistoryFilterState`
+                    val filteredHistory = filterState.rememberFilteredMatches(viewModel.history)
 
                     // Struttura verticale per impilare la barra di ricerca sopra la lista scorrevole.
                     // Questa Column incorpora l'INTERCETTAZIONE DEI TOCCHI A VUOTO SULLA COLUMN PADRE
@@ -832,20 +749,15 @@ fun HomeScreen(
                     ) {
 
                         // --------------------------------------------------------------------
-                        // COMPONENTE UI: BARRA DI RICERCA ESTRATTA IN MatchHistoryCardComponents.kt
+                        // BARRA DI RICERCA E FILTRI RAPIDI (HistoryFilterComponents.kt)
                         // --------------------------------------------------------------------
-                        // Appare solo se il database non è totalmente vuoto
+                        // Appaiono solo se il database non è totalmente vuoto
                         if (viewModel.history.isNotEmpty()) {
                             HistorySearchBar(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
+                                filterState = filterState,
                                 focusManager = focusManager,
                                 haptic = haptic,
                                 compact = false,
-                                activeFilterCount = activeFilterCount,
-                                hasActiveFilters = hasActiveFilters,
-                                isFilterPanelOpen = isFilterPanelOpen,
-                                onToggleFilterPanel = { isFilterPanelOpen = !isFilterPanelOpen },
                                 focusRequester = focusRequester,
                                 modifier = Modifier.padding(
                                     start = 16.dp,
@@ -855,32 +767,8 @@ fun HomeScreen(
                                 )
                             )
 
-                            // 🧠 VASSOIO TONALE DEI FILTRI RAPIDI (PORTRAIT - GRIGLIA SIMMETRICA 2x2):
-                            // Espande con animazione fluida un pannello integrato coerente con lo stile delle card,
-                            // mostrando tutti e 4 i filtri subito leggibili e attivabili senza scorrimento orizzontale.
                             HistoryFilterChipsRow(
-                                isVisible = isFilterPanelOpen,
-                                filterOnlyNotes = filterOnlyNotes,
-                                onFilterOnlyNotesChange = { filterOnlyNotes = it },
-                                filterHighestScoreWins = filterHighestScoreWins,
-                                onFilterHighestScoreWinsChange = { selected ->
-                                    filterHighestScoreWins = selected
-                                    if (selected) filterLowestScoreWins = false
-                                },
-                                filterLowestScoreWins = filterLowestScoreWins,
-                                onFilterLowestScoreWinsChange = { selected ->
-                                    filterLowestScoreWins = selected
-                                    if (selected) filterHighestScoreWins = false
-                                },
-                                filterTiesOnly = filterTiesOnly,
-                                onFilterTiesOnlyChange = { filterTiesOnly = it },
-                                hasActiveFilters = hasActiveFilters,
-                                onResetFilters = {
-                                    filterOnlyNotes = false
-                                    filterHighestScoreWins = false
-                                    filterLowestScoreWins = false
-                                    filterTiesOnly = false
-                                },
+                                filterState = filterState,
                                 haptic = haptic,
                                 compact = false
                             )
@@ -897,14 +785,7 @@ fun HomeScreen(
                             HistoryEmptyState(
                                 isSearchEmpty = true,
                                 compact = false,
-                                hasActiveFilters = hasActiveFilters,
-                                onResetFiltersAndSearch = {
-                                    searchQuery = ""
-                                    filterOnlyNotes = false
-                                    filterHighestScoreWins = false
-                                    filterLowestScoreWins = false
-                                    filterTiesOnly = false
-                                }
+                                onResetFiltersAndSearch = { filterState.resetAll() }
                             )
                         } else {
                             // ====================================================================

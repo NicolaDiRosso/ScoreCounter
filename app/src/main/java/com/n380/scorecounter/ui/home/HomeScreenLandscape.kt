@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
-import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
 import com.n380.scorecounter.ui.results.MatchAnalysisOverlayLandscape
@@ -86,21 +85,7 @@ fun HomeScreenLandscape(
     snackbarHostState: SnackbarHostState,
     showNewMatchButton: Boolean,
     focusRequester: FocusRequester,
-    searchQuery: String = "",
-    onSearchQueryChange: (String) -> Unit = {},
-    activeFilterCount: Int = 0,
-    hasActiveFilters: Boolean = false,
-    isFilterPanelOpen: Boolean = false,
-    onToggleFilterPanel: (() -> Unit)? = null,
-    filterOnlyNotes: Boolean = false,
-    onFilterOnlyNotesChange: (Boolean) -> Unit = {},
-    filterHighestScoreWins: Boolean = false,
-    onFilterHighestScoreWinsChange: (Boolean) -> Unit = {},
-    filterLowestScoreWins: Boolean = false,
-    onFilterLowestScoreWinsChange: (Boolean) -> Unit = {},
-    filterTiesOnly: Boolean = false,
-    onFilterTiesOnlyChange: (Boolean) -> Unit = {},
-    onResetFilters: () -> Unit = {},
+    filterState: HistoryFilterState = rememberHistoryFilterState(),
     modifier: Modifier = Modifier
 ) {
     // 🧠 BOX IN OVERLAY: Permette di posizionare la SnackbarHost in basso al centro in modalità landscape
@@ -309,21 +294,7 @@ fun HomeScreenLandscape(
                     snackbarHostState = snackbarHostState,
                     onExpandMatch = onExpandedMatchIndexChange,
                     focusRequester = focusRequester,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = onSearchQueryChange,
-                    activeFilterCount = activeFilterCount,
-                    hasActiveFilters = hasActiveFilters,
-                    isFilterPanelOpen = isFilterPanelOpen,
-                    onToggleFilterPanel = onToggleFilterPanel,
-                    filterOnlyNotes = filterOnlyNotes,
-                    onFilterOnlyNotesChange = onFilterOnlyNotesChange,
-                    filterHighestScoreWins = filterHighestScoreWins,
-                    onFilterHighestScoreWinsChange = onFilterHighestScoreWinsChange,
-                    filterLowestScoreWins = filterLowestScoreWins,
-                    onFilterLowestScoreWinsChange = onFilterLowestScoreWinsChange,
-                    filterTiesOnly = filterTiesOnly,
-                    onFilterTiesOnlyChange = onFilterTiesOnlyChange,
-                    onResetFilters = onResetFilters
+                    filterState = filterState
                 )
             }
         }
@@ -465,64 +436,13 @@ private fun HomeHistoryGridTableContent(
     snackbarHostState: SnackbarHostState,
     onExpandMatch: (Int) -> Unit,
     focusRequester: FocusRequester,
-    searchQuery: String = "",
-    onSearchQueryChange: (String) -> Unit = {},
-    activeFilterCount: Int = 0,
-    hasActiveFilters: Boolean = false,
-    isFilterPanelOpen: Boolean = false,
-    onToggleFilterPanel: (() -> Unit)? = null,
-    filterOnlyNotes: Boolean = false,
-    onFilterOnlyNotesChange: (Boolean) -> Unit = {},
-    filterHighestScoreWins: Boolean = false,
-    onFilterHighestScoreWinsChange: (Boolean) -> Unit = {},
-    filterLowestScoreWins: Boolean = false,
-    onFilterLowestScoreWinsChange: (Boolean) -> Unit = {},
-    filterTiesOnly: Boolean = false,
-    onFilterTiesOnlyChange: (Boolean) -> Unit = {},
-    onResetFilters: () -> Unit = {}
+    filterState: HistoryFilterState
 ) {
     val focusManager = LocalFocusManager.current
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
 
-    // 🧠 FIX COMPOSE: Usiamo `viewModel.history.toList()` come chiave per `remember`
-    // in modo che qualsiasi caricamento da DataStore o aggiornamento alla lista reattiva
-    // (SnapshotStateList) faccia ricalcolare correttamente `filteredHistory`.
-    val filteredHistory = remember(
-        searchQuery,
-        filterOnlyNotes,
-        filterHighestScoreWins,
-        filterLowestScoreWins,
-        filterTiesOnly,
-        viewModel.history.toList()
-    ) {
-        val trimmedQuery = searchQuery.trim()
-        viewModel.history.filter { match ->
-            // 1. Ricerca testuale su Titolo sfida, Nomi Giocatori e Contenuto della Nota
-            val textMatches = if (trimmedQuery.isEmpty()) {
-                true
-            } else {
-                match.title.contains(trimmedQuery, ignoreCase = true) ||
-                        match.allPlayers.any { it.name.contains(trimmedQuery, ignoreCase = true) } ||
-                        (!match.note.isNullOrBlank() && match.note.contains(trimmedQuery, ignoreCase = true))
-            }
-
-            // 2. Filtro: Solo partite con nota salvata
-            val matchesNotesFilter = !filterOnlyNotes || !match.note.isNullOrBlank()
-
-            // 3. Filtro: Criterio vittoria Punteggio massimo / minimo (mutuamente escludenti)
-            val matchesCriterionFilter = when {
-                filterHighestScoreWins -> !match.isLowestScoreWins
-                filterLowestScoreWins -> match.isLowestScoreWins
-                else -> true
-            }
-
-            // 4. Filtro: Solo partite terminate in pareggio (Ex-aequo)
-            val matchesTiesFilter = !filterTiesOnly || (match.getWinnerNames().size > 1)
-
-            // Combinazione logica AND: la partita viene mostrata solo se rispetta tutti i criteri attivi
-            textMatches && matchesNotesFilter && matchesCriterionFilter && matchesTiesFilter
-        }
-    }
+    // Lista filtrata reattiva delegata a `HistoryFilterState`
+    val filteredHistory = filterState.rememberFilteredMatches(viewModel.history)
 
     Column(
         modifier = Modifier
@@ -535,36 +455,20 @@ private fun HomeHistoryGridTableContent(
             }
     ) {
         // --------------------------------------------------------------------
-        // BARRA DI RICERCA UNIFICATA (HistorySearchBar)
+        // BARRA DI RICERCA E FILTRI UNIFICATI (HistoryFilterComponents.kt)
         // --------------------------------------------------------------------
         if (viewModel.history.isNotEmpty()) {
             HistorySearchBar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
+                filterState = filterState,
                 focusManager = focusManager,
                 haptic = haptic,
                 compact = true,
-                activeFilterCount = activeFilterCount,
-                hasActiveFilters = hasActiveFilters,
-                isFilterPanelOpen = isFilterPanelOpen,
-                onToggleFilterPanel = onToggleFilterPanel,
                 focusRequester = focusRequester,
                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 2.dp)
             )
 
-            // 🧠 VASSOIO TONALE DEI FILTRI RAPIDI (LANDSCAPE COMPATTO SU SINGOLA RIGA)
             HistoryFilterChipsRow(
-                isVisible = isFilterPanelOpen,
-                filterOnlyNotes = filterOnlyNotes,
-                onFilterOnlyNotesChange = onFilterOnlyNotesChange,
-                filterHighestScoreWins = filterHighestScoreWins,
-                onFilterHighestScoreWinsChange = onFilterHighestScoreWinsChange,
-                filterLowestScoreWins = filterLowestScoreWins,
-                onFilterLowestScoreWinsChange = onFilterLowestScoreWinsChange,
-                filterTiesOnly = filterTiesOnly,
-                onFilterTiesOnlyChange = onFilterTiesOnlyChange,
-                hasActiveFilters = hasActiveFilters,
-                onResetFilters = onResetFilters,
+                filterState = filterState,
                 haptic = haptic,
                 compact = true
             )
@@ -577,11 +481,7 @@ private fun HomeHistoryGridTableContent(
             HistoryEmptyState(
                 isSearchEmpty = true,
                 compact = true,
-                hasActiveFilters = hasActiveFilters,
-                onResetFiltersAndSearch = {
-                    onSearchQueryChange("")
-                    onResetFilters()
-                }
+                onResetFiltersAndSearch = { filterState.resetAll() }
             )
         } else {
             // 🧠 GRIGLIA ADATTIVA CALIBRATA:
