@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Schedule // Icona orologio per dat
 import androidx.compose.material.icons.filled.Search // Icona lente barra di ricerca / empty state
 import androidx.compose.material.icons.filled.Share // Icona condivisione report e immagine grafico
 import androidx.compose.material.icons.filled.Timer // Icona cronometro durata partita
+import androidx.compose.material.icons.outlined.EditNote // Icona discreta presenza nota salvata nella partita
 import androidx.compose.material3.* // Componenti Material 3 (Card, Surface, Text, Icon, OutlinedTextField)
 import androidx.compose.runtime.* // Gestione stato Compose (remember, mutableStateOf, getValue, setValue)
 import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
@@ -227,8 +228,8 @@ fun HistoryEmptyState(
  * Card unificata Material 3 Expressive per Portrait (compact = false)
  * e Landscape (compact = true).
  * - Stato chiuso: layout compatto a due righe con titolo adattivo,
- *   pillola durata con cifre tabulari, vincitore/i, badge numero giocatori
- *   e freccia rotante.
+ *   pillola durata con cifre tabulari, vincitore/i, badge nota (se presente),
+ *   badge numero giocatori e freccia rotante.
  * - Stato aperto: classifica podio modulare, mini-grafico interattivo
  *   fotografabile come Bitmap e footer con azioni tonali Condividi/Elimina.
  */
@@ -368,7 +369,7 @@ fun MatchHistoryCard(
                 }
             }
 
-            // RIGA 2: VINCITORE/I + BADGE GIOCATORI + CHEVRON ROTANTE
+            // RIGA 2: VINCITORE/I + BADGE NOTA + BADGE GIOCATORI + CHEVRON ROTANTE
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -384,6 +385,9 @@ fun MatchHistoryCard(
                 val formattedWinners = record.getWinnerFormattedNames()
                 val labelRes = if (isMultipleWinners) R.string.label_vincitori else R.string.label_vincitore
 
+                // Il blocco dei badge a destra viene misurato per primo con larghezza fissa,
+                // mentre 'weight(1f)' assegna al testo del vincitore tutto lo spazio residuo
+                // evitandone la compressione anche in presenza di nomi lunghi o pareggi.
                 Text(
                     text = stringResource(labelRes, formattedWinners),
                     style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
@@ -401,36 +405,76 @@ fun MatchHistoryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
                 ) {
-                    // Pillola discreta con il numero di partecipanti
-                    if (record.allPlayers.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(7.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    val hasNote = !record.note.isNullOrBlank()
+                    val hasPlayers = record.allPlayers.isNotEmpty()
+
+                    // Sotto-riga con IntrinsicSize.Min per uniformare al pixel l'altezza
+                    // del badge nota con quella del badge partecipanti (anche con font ingranditi).
+                    if (hasNote || hasPlayers) {
+                        Row(
+                            modifier = Modifier.height(IntrinsicSize.Min),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(
-                                    horizontal = if (compact) 5.dp else 6.dp,
-                                    vertical = 2.dp
-                                ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Group,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(if (compact) 11.dp else 13.dp)
-                                )
-                                Text(
-                                    text = "${record.allPlayers.size}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                            // Pillola discreta con icona nota (visibile solo se è presente un appunto valido)
+                            if (hasNote) {
+                                Surface(
+                                    shape = RoundedCornerShape(7.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .defaultMinSize(minHeight = if (compact) 18.dp else 20.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(
+                                            horizontal = if (compact) 5.dp else 6.dp,
+                                            vertical = 2.dp
+                                        )
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.EditNote,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(if (compact) 13.dp else 15.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Pillola discreta con il numero di partecipanti
+                            if (hasPlayers) {
+                                Surface(
+                                    shape = RoundedCornerShape(7.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                    modifier = Modifier.fillMaxHeight()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = if (compact) 5.dp else 6.dp,
+                                            vertical = 2.dp
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Group,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(if (compact) 11.dp else 13.dp)
+                                        )
+                                        Text(
+                                            text = "${record.allPlayers.size}",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
