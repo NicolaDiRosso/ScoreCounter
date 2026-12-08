@@ -38,7 +38,7 @@
     <string name="titolo_storico_sfide">Historial de desafíos</string>
     <string name="desc_informazioni_app_icon">Información de la app</string>
     <string name="desc_statistiche_globali">Estadísticas globales</string>
-    <string name="hint_cerca_sfida">Buscar desafío o jugador&#8230;</string>
+    <string name="hint_cerca_sfida">Buscar partida, jugador o nota&#8230;</string>
     <string name="desc_cerca_icon">Buscar</string>
     <string name="titolo_cronologia_vuota">Tu historial está vacío</string>
     <string name="desc_inizia_sfida">¡Comienza un desafío para guardar tu primera victoria!</string>
@@ -557,4 +557,11 @@
     <string name="btn_chiudi_nota">Cerrar</string>
     <string name="label_nota_partita">Nota</string>
     <string name="desc_icona_nota_partita">Nota de la partida</string>
+
+    <string name="desc_filtri_ricerca">Filtros de búsqueda</string>
+    <string name="label_filtro_note">Solo con notas</string>
+    <string name="label_filtro_max">Puntuación máxima</string>
+    <string name="label_filtro_min">Puntuación mínima</string>
+    <string name="label_filtro_pareggi">Empates (Ex-aequo)</string>
+    <string name="btn_azzera_filtri">Restablecer filtros</string>
 </resources>

@@ -38,7 +38,7 @@
     <string name="titolo_storico_sfide">चुनौतियों का इतिहास</string>
     <string name="desc_informazioni_app_icon">ऐप की जानकारी</string>
     <string name="desc_statistiche_globali">वैश्विक आँकड़े</string>
-    <string name="hint_cerca_sfida">चुनौती या खिलाड़ी खोजें&#8230;</string>
+    <string name="hint_cerca_sfida">मैच, खिलाड़ी या नोट खोजें&#8230;</string>
     <string name="desc_cerca_icon">खोजें</string>
     <string name="titolo_cronologia_vuota">आपका इतिहास खाली है</string>
     <string name="desc_inizia_sfida">अपनी पहली जीत को सहेजने के लिए एक चुनौती शुरू करें!</string>
@@ -557,4 +557,11 @@
     <string name="btn_chiudi_nota">बंद करें</string>
     <string name="label_nota_partita">नोट</string>
     <string name="desc_icona_nota_partita">मैच नोट</string>
+
+    <string name="desc_filtri_ricerca">खोज फ़िल्टर</string>
+    <string name="label_filtro_note">केवल नोट वाले</string>
+    <string name="label_filtro_max">अधिकतम स्कोर</string>
+    <string name="label_filtro_min">न्यूनतम स्कोर</string>
+    <string name="label_filtro_pareggi">ड्रॉ (बराबरी)</string>
+    <string name="btn_azzera_filtri">फ़िल्टर रीसेट करें</string>
 </resources>

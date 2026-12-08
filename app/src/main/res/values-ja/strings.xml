@@ -38,7 +38,7 @@
     <string name="titolo_storico_sfide">チャレンジ履歴</string>
     <string name="desc_informazioni_app_icon">アプリ情報</string>
     <string name="desc_statistiche_globali">総合統計</string>
-    <string name="hint_cerca_sfida">チャレンジまたはプレイヤーを検索&#8230;</string>
+    <string name="hint_cerca_sfida">試合、プレイヤー、メモを検索&#8230;</string>
     <string name="desc_cerca_icon">検索</string>
     <string name="titolo_cronologia_vuota">履歴はありません</string>
     <string name="desc_inizia_sfida">チャレンジを開始して、最初の勝利を記録しましょう！</string>
@@ -557,4 +557,11 @@
     <string name="btn_chiudi_nota">閉じる</string>
     <string name="label_nota_partita">メモ</string>
     <string name="desc_icona_nota_partita">試合のメモ</string>
+
+    <string name="desc_filtri_ricerca">検索フィルター</string>
+    <string name="label_filtro_note">メモ付きのみ</string>
+    <string name="label_filtro_max">最高スコア</string>
+    <string name="label_filtro_min">最低スコア</string>
+    <string name="label_filtro_pareggi">引き分け (同点)</string>
+    <string name="btn_azzera_filtri">フィルターリセット</string>
 </resources>

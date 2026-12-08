@@ -7,21 +7,34 @@ import android.content.Context // Contesto Android per Intent di condivisione e 
 import android.view.View // Riferimento alla View nativa per cattura Bitmap del grafico
 import androidx.compose.animation.AnimatedVisibility // Animazione fluida di apertura/chiusura dettagli card
 import androidx.compose.animation.animateColorAsState // Transizione cromatica del bordo card espansa
+import androidx.compose.animation.core.FastOutSlowInEasing // Easing per espansione pannello filtri
 import androidx.compose.animation.core.MutableTransitionState // Stato per rilevare il completamento dell'animazione
 import androidx.compose.animation.core.animateFloatAsState // Rotazione fluida della freccia di espansione
 import androidx.compose.animation.core.tween // Curva temporale per le micro-animazioni
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke // Bordi sottili Material 3 Expressive
 import androidx.compose.foundation.ExperimentalFoundationApi // Supporto a combinedClickable sul grafico
+import androidx.compose.foundation.background // Sfondo per il badge numerico dei filtri attivi
 import androidx.compose.foundation.combinedClickable // Tap e pressione prolungata sul mini-grafico
 import androidx.compose.foundation.layout.* // Layout di base (Box, Row, Column, Spacer, Padding, Alignment)
-import androidx.compose.foundation.shape.CircleShape // Forma circolare per il pulsante chevron
+import androidx.compose.foundation.lazy.LazyRow // Riga scorrevole orizzontale dei filtri (Portrait e Landscape)
+import androidx.compose.foundation.lazy.rememberLazyListState // Stato scorrimento per dissolvenza dinamica ai bordi
+import androidx.compose.foundation.shape.CircleShape // Forma circolare per il pulsante chevron e il badge filtri
 import androidx.compose.foundation.shape.RoundedCornerShape // Angoli arrotondati Material 3 Expressive
 import androidx.compose.foundation.text.KeyboardActions // Gestione tasto "Cerca" sulla tastiera virtuale
 import androidx.compose.foundation.text.KeyboardOptions // Configurazione ImeAction.Search
 import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Check // Icona spunta animata sulle pillole filtro selezionate
+import androidx.compose.material.icons.filled.Close // Icona azzera filtri
 import androidx.compose.material.icons.filled.Delete // Icona eliminazione partita
 import androidx.compose.material.icons.filled.EmojiEvents // Icona trofeo vincitore / primo classificato
 import androidx.compose.material.icons.filled.ExpandMore // Icona freccia espansione card
+import androidx.compose.material.icons.filled.FilterList // Icona pulsante filtri ricerca
 import androidx.compose.material.icons.filled.Group // Icona numero partecipanti nella pillola metadati
 import androidx.compose.material.icons.filled.Insights // Icona intestazione grafico andamento punti
 import androidx.compose.material.icons.filled.OpenInFull // Icona espansione grafico a schermo intero
@@ -34,12 +47,20 @@ import androidx.compose.material3.* // Componenti Material 3 (Card, Surface, Tex
 import androidx.compose.runtime.* // Gestione stato Compose (remember, mutableStateOf, getValue, setValue)
 import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
 import androidx.compose.ui.Modifier // Modificatori di dimensioni, spaziature, bordi e interazioni
+import androidx.compose.ui.draw.clip // Ritaglio angoli arrotondati per aree cliccabili
+import androidx.compose.ui.draw.drawWithContent // Maschera sfumata sui bordi scorrevoli dei filtri
+import androidx.compose.ui.focus.FocusManager // Gestore focus per chiudere la tastiera alla ricerca
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.clip // Ritaglio angoli arrotondati per aree cliccabili
-import androidx.compose.ui.focus.FocusManager // Gestore focus per chiudere la tastiera alla ricerca
 import androidx.compose.ui.focus.onFocusChanged // Rileva lo stato attivo della barra di ricerca
-import androidx.compose.ui.graphics.graphicsLayer // Rotazione GPU-accelerated dell'icona chevron
+import androidx.compose.ui.geometry.Offset // Coordinate per la sfumatura dei bordi scorrevoli
+import androidx.compose.ui.geometry.Size // Dimensioni area sfumatura dei bordi scorrevoli
+import androidx.compose.ui.graphics.BlendMode // Fusione DstIn per dissolvenza trasparente ai bordi
+import androidx.compose.ui.graphics.Brush // Gradiente lineare per sfumatura ai bordi scorrevoli
+import androidx.compose.ui.graphics.Color // Colore trasparente e primario per l'icona del filtro
+import androidx.compose.ui.graphics.CompositingStrategy // Buffer offscreen per mascheratura pulita dei filtri
+import androidx.compose.ui.graphics.graphicsLayer // Rotazione GPU-accelerated dell'icona chevron e layer offscreen
+import androidx.compose.ui.graphics.vector.ImageVector // Tipo vettoriale per le icone delle pillole filtro
 import androidx.compose.ui.hapticfeedback.HapticFeedback // Interfaccia motore vibrazione aptica
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipologie di feedback tattile
 import androidx.compose.ui.platform.ComposeView // Wrapper View per esportare il Composable in Bitmap
@@ -49,6 +70,7 @@ import androidx.compose.ui.text.input.ImeAction // Azione tastiera Search
 import androidx.compose.ui.text.style.TextAlign // Allineamento orizzontale del testo
 import androidx.compose.ui.text.style.TextOverflow // Troncamento pulito con puntini (...)
 import androidx.compose.ui.unit.dp // Unità Dp indipendente dalla densità
+import androidx.compose.ui.unit.sp // Unità Sp per il badge numerico compatto dei filtri
 import androidx.compose.ui.viewinterop.AndroidView // Ospita ComposeView dentro la gerarchia Compose
 import androidx.core.view.drawToBitmap // Estrazione Bitmap dal grafico per condivisione social
 import com.n380.scorecounter.R // Risorse XML del progetto
@@ -77,8 +99,8 @@ import java.util.Date // Conversione timestamp millisecondi in Date
  * COMPONENTE UI: BARRA DI RICERCA STORICO (HistorySearchBar)
  * ====================================================================
  * Barra di ricerca Material 3 Expressive a pillola morbida (24.dp),
- * con bordo e icona reattivi al focus, pulsante rapido di pulizia e
- * piena resilienza all'ingrandimento dei font di sistema.
+ * con bordo e icona reattivi al focus, pulsante rapido di pulizia,
+ * pulsante filtri con contatore attivo e piena resilienza ai font grandi.
  */
 @Composable
 fun HistorySearchBar(
@@ -87,6 +109,10 @@ fun HistorySearchBar(
     focusManager: FocusManager,
     haptic: HapticFeedback,
     compact: Boolean = false,
+    activeFilterCount: Int = 0,
+    hasActiveFilters: Boolean = activeFilterCount > 0,
+    isFilterPanelOpen: Boolean = false,
+    onToggleFilterPanel: (() -> Unit)? = null,
     focusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
@@ -130,15 +156,92 @@ fun HistorySearchBar(
             )
         },
         trailingIcon = {
-            if (query.isNotEmpty()) {
-                ClearInputButton(
-                    onClick = {
-                        onQueryChange("")
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    },
-                    contentDescription = stringResource(R.string.btn_cancella),
-                    modifier = Modifier.padding(end = if (compact) 6.dp else 8.dp)
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(end = if (compact) 6.dp else 8.dp)
+            ) {
+                if (query.isNotEmpty()) {
+                    ClearInputButton(
+                        onClick = {
+                            onQueryChange("")
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        },
+                        contentDescription = stringResource(R.string.btn_cancella)
+                    )
+                }
+
+                if (onToggleFilterPanel != null) {
+                    val filterContainerColor by animateColorAsState(
+                        targetValue = when {
+                            hasActiveFilters -> MaterialTheme.colorScheme.primaryContainer
+                            isFilterPanelOpen -> MaterialTheme.colorScheme.secondaryContainer
+                            else -> Color.Transparent
+                        },
+                        animationSpec = tween(200),
+                        label = "filterContainerColor"
+                    )
+
+                    val filterIconTint by animateColorAsState(
+                        targetValue = when {
+                            hasActiveFilters -> MaterialTheme.colorScheme.onPrimaryContainer
+                            isFilterPanelOpen -> MaterialTheme.colorScheme.onSecondaryContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(200),
+                        label = "filterIconTint"
+                    )
+
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleFilterPanel()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = filterContainerColor,
+                        border = if (hasActiveFilters || isFilterPanelOpen) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.size(if (compact) 32.dp else 36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.FilterList,
+                                contentDescription = stringResource(R.string.desc_filtri_ricerca),
+                                tint = filterIconTint,
+                                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+                            )
+
+                            // Badge numerico circolare che indica quanti filtri sono attivi
+                            // anche quando il pannello è chiuso per risparmiare spazio
+                            if (hasActiveFilters) {
+                                val badgeLabel = if (activeFilterCount > 0) "$activeFilterCount" else ""
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = (-1).dp, y = 1.dp)
+                                        .size(if (badgeLabel.isNotEmpty()) 13.dp else 8.dp)
+                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                ) {
+                                    if (badgeLabel.isNotEmpty()) {
+                                        Text(
+                                            text = badgeLabel,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontSize = 8.sp,
+                                            lineHeight = 8.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -161,12 +264,14 @@ fun HistorySearchBar(
  * COMPONENTE UI: EMPTY STATE STORICO (HistoryEmptyState)
  * ====================================================================
  * Gestisce sia la cronologia totalmente vuota sia l'assenza di risultati
- * di ricerca con badge icona tonale traslucido coerente col Design System.
+ * di ricerca/filtri con badge icona tonale traslucido coerente col Design System.
  */
 @Composable
 fun HistoryEmptyState(
     isSearchEmpty: Boolean,
     compact: Boolean = false,
+    hasActiveFilters: Boolean = false,
+    onResetFiltersAndSearch: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val icon = if (isSearchEmpty) Icons.Filled.Search else Icons.Filled.EmojiEvents
@@ -216,6 +321,290 @@ fun HistoryEmptyState(
                 style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+            )
+
+            // 🧠 AZIONE RAPIDA RESET NELLO STATO VUOTO DI RICERCA/FILTRI:
+            // Offre un pulsante chiaro per azzerare filtri e testo digitato con un solo tocco.
+            if (isSearchEmpty && onResetFiltersAndSearch != null) {
+                Spacer(modifier = Modifier.height(if (compact) 12.dp else 16.dp))
+                OutlinedButton(
+                    onClick = onResetFiltersAndSearch,
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.btn_azzera_filtri),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * ====================================================================
+ * COMPONENTE UI: VASSOIO FILTRI RAPIDI STORICO (HistoryFilterChipsRow)
+ * ====================================================================
+ * Fascia orizzontale scorrevole unificata per Portrait (`compact = false`)
+ * e Landscape (`compact = true`).
+ * Applica un margine interno tra la `Surface` esterna e la `LazyRow`,
+ * abbinato a una dissolvenza dinamica ai bordi (`DstIn` su layer offscreen)
+ * attiva solo sui lati effettivamente scorrevoli: in questo modo le pillole
+ * sfumano dolcemente prima di raggiungere il bordo del contenitore,
+ * eliminando l'effetto di testo tagliato a filo cornice.
+ */
+@Composable
+fun HistoryFilterChipsRow(
+    isVisible: Boolean,
+    filterOnlyNotes: Boolean,
+    onFilterOnlyNotesChange: (Boolean) -> Unit,
+    filterHighestScoreWins: Boolean,
+    onFilterHighestScoreWinsChange: (Boolean) -> Unit,
+    filterLowestScoreWins: Boolean,
+    onFilterLowestScoreWinsChange: (Boolean) -> Unit,
+    filterTiesOnly: Boolean,
+    onFilterTiesOnlyChange: (Boolean) -> Unit,
+    hasActiveFilters: Boolean,
+    onResetFilters: () -> Unit,
+    haptic: HapticFeedback,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+    val showStartFade by remember { derivedStateOf { listState.canScrollBackward } }
+    val showEndFade by remember { derivedStateOf { listState.canScrollForward } }
+
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = expandVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                fadeIn(animationSpec = tween(180)),
+        exit = shrinkVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
+                fadeOut(animationSpec = tween(150)),
+        modifier = modifier
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 10.dp else 16.dp,
+                    vertical = if (compact) 4.dp else 6.dp
+                ),
+            shape = RoundedCornerShape(if (compact) 16.dp else 20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+        ) {
+            // Il padding orizzontale sul viewport della LazyRow crea una zona cuscinetto
+            // tra i contenuti scorrevoli e il bordo arrotondato della Surface esterna;
+            // la maschera DstIn dissolve gradualmente eventuali pillole tagliate ai lati.
+            LazyRow(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (compact) 6.dp else 8.dp)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        val fadeWidthPx = (if (compact) 18.dp else 22.dp).toPx()
+                        if (showStartFade && fadeWidthPx > 0f) {
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black),
+                                    startX = 0f,
+                                    endX = fadeWidthPx
+                                ),
+                                topLeft = Offset.Zero,
+                                size = Size(fadeWidthPx, size.height),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                        if (showEndFade && fadeWidthPx > 0f) {
+                            val startX = (size.width - fadeWidthPx).coerceAtLeast(0f)
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color.Black, Color.Transparent),
+                                    startX = startX,
+                                    endX = size.width
+                                ),
+                                topLeft = Offset(startX, 0f),
+                                size = Size(size.width - startX, size.height),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                    },
+                contentPadding = PaddingValues(
+                    horizontal = if (compact) 2.dp else 4.dp,
+                    vertical = if (compact) 6.dp else 8.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item(key = "filter_notes") {
+                    HistoryExpressiveFilterPill(
+                        label = stringResource(R.string.label_filtro_note),
+                        icon = Icons.Outlined.EditNote,
+                        selected = filterOnlyNotes,
+                        compact = compact,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFilterOnlyNotesChange(!filterOnlyNotes)
+                        }
+                    )
+                }
+                item(key = "filter_max") {
+                    HistoryExpressiveFilterPill(
+                        label = stringResource(R.string.label_filtro_max),
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        selected = filterHighestScoreWins,
+                        compact = compact,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFilterHighestScoreWinsChange(!filterHighestScoreWins)
+                        }
+                    )
+                }
+                item(key = "filter_min") {
+                    HistoryExpressiveFilterPill(
+                        label = stringResource(R.string.label_filtro_min),
+                        icon = Icons.AutoMirrored.Filled.TrendingDown,
+                        selected = filterLowestScoreWins,
+                        compact = compact,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFilterLowestScoreWinsChange(!filterLowestScoreWins)
+                        }
+                    )
+                }
+                item(key = "filter_ties") {
+                    HistoryExpressiveFilterPill(
+                        label = stringResource(R.string.label_filtro_pareggi),
+                        icon = Icons.Filled.EmojiEvents,
+                        selected = filterTiesOnly,
+                        compact = compact,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFilterTiesOnlyChange(!filterTiesOnly)
+                        }
+                    )
+                }
+
+                if (hasActiveFilters) {
+                    item(key = "filter_reset") {
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onResetFilters()
+                            },
+                            shape = RoundedCornerShape(if (compact) 11.dp else 13.dp),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.30f)),
+                            modifier = Modifier.height(if (compact) 32.dp else 36.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = if (compact) 9.dp else 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(if (compact) 14.dp else 16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.btn_azzera_filtri),
+                                    style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Pillola selezionabile Material 3 Expressive per i filtri dello storico.
+ * Anima colore di sfondo, bordo e icona di spunta, mantenendo la larghezza
+ * intrinseca dell'etichetta su singola riga all'interno della fascia scorrevole.
+ */
+@Composable
+private fun HistoryExpressiveFilterPill(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    compact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+        },
+        animationSpec = tween(180),
+        label = "filterPillContainer"
+    )
+
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "filterPillContent"
+    )
+
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+        },
+        animationSpec = tween(180),
+        label = "filterPillBorder"
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(if (compact) 11.dp else 13.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.height(if (compact) 32.dp else 36.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = if (compact) 10.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp)
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Filled.Check else icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
+                modifier = Modifier.size(if (compact) 15.dp else 17.dp)
+            )
+
+            Text(
+                text = label,
+                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
+import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
 import com.n380.scorecounter.ui.results.MatchAnalysisOverlayLandscape
@@ -38,35 +38,35 @@ import kotlinx.coroutines.CoroutineScope
 import java.text.SimpleDateFormat
 
 /**
-- ====================================================================
-- SCHERMATA DIDATTICA: HomeScreenLandscape (Modalità Orizzontale Reattiva)
-- ====================================================================
-- 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (SUDDIVISI PER L'INSEGNAMENTO):
+ * ====================================================================
+ * SCHERMATA DIDATTICA: HomeScreenLandscape (Modalità Orizzontale Reattiva)
+ * ====================================================================
+ * 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (SUDDIVISI PER L'INSEGNAMENTO):
  *
-- 1. LAYOUT RESPONSIVE ED ESPANSO (DISPOSIZIONE A 2 COLONNE):
--    In orientamento Landscape (orizzontale), l'altezza dello schermo scende a ~360-400dp.
--    I layout verticali a colonna singola soffrono perché gli elementi si schiacciano.
--    Soluzione: Usiamo una `Row` per creare due pannelli affiancati:
--    - Pannello Sinistro (weight = 0.36f): Comandi principali (Titolo, Action Cards, Tasto Nuova Sfida).
--    - Pannello Destro (weight = 0.64f): Tavolo dello storico con griglia multi-colonna di partite.
+ * 1. LAYOUT RESPONSIVE ED ESPANSO (DISPOSIZIONE A 2 COLONNE):
+ *    In orientamento Landscape (orizzontale), l'altezza dello schermo scende a ~360-400dp.
+ *    I layout verticali a colonna singola soffrono perché gli elementi si schiacciano.
+ *    Soluzione: Usiamo una `Row` per creare due pannelli affiancati:
+ *    - Pannello Sinistro (weight = 0.36f): Comandi principali (Titolo, Action Cards, Tasto Nuova Sfida).
+ *    - Pannello Destro (weight = 0.64f): Tavolo dello storico con griglia multi-colonna di partite.
  *
-- 2. WINDOW INSETS & HARDWARE CUTOUT (displayCutoutPadding):
--    Gli smartphone moderni possiedono fori per la fotocamera (punch-hole) o tacche (notch)
--    posizionati a sinistra, destra o al centro.
--    Usando `Modifier.displayCutoutPadding()`, Android calcola la coordinata esatta dell'hardware
--    e sposta la UI lontano dalla lente della fotocamera su QUALSIASI dispositivo!
+ * 2. WINDOW INSETS & HARDWARE CUTOUT (displayCutoutPadding):
+ *    Gli smartphone moderni possiedono fori per la fotocamera (punch-hole) o tacche (notch)
+ *    posizionati a sinistra, destra o al centro.
+ *    Usando `Modifier.displayCutoutPadding()`, Android calcola la coordinata esatta dell'hardware
+ *    e sposta la UI lontano dalla lente della fotocamera su QUALSIASI dispositivo!
  *
-- 3. GRIGLIA CALIBRATA SMARTPHONE VS TABLET:
--    - Su Smartphone Landscape (`smallestScreenWidthDp < 600`): usiamo `GridCells.Fixed(2)`
--      per garantire sempre 2 card compatte affiancate senza mai ricadere in 1 colonna singola
--      a causa dei margini del foro fotocamera.
--    - Su Tablet Landscape (`smallestScreenWidthDp >= 600`): usiamo `GridCells.Adaptive(minSize = 210.dp)`
--      per ottenere dinamicamente 3 o più colonne in base alla diagonale del tablet!
+ * 3. GRIGLIA CALIBRATA SMARTPHONE VS TABLET:
+ *    - Su Smartphone Landscape (`smallestScreenWidthDp < 600`): usiamo `GridCells.Fixed(2)`
+ *      per garantire sempre 2 card compatte affiancate senza mai ricadere in 1 colonna singola
+ *      a causa dei margini del foro fotocamera.
+ *    - Su Tablet Landscape (`smallestScreenWidthDp >= 600`): usiamo `GridCells.Adaptive(minSize = 210.dp)`
+ *      per ottenere dinamicamente 3 o più colonne in base alla diagonale del tablet!
  *
-- 4. RIDIMENSIONAMENTO AUTOMATICO DEI TESTI (AutoResizedText):
--    I testi usano `AutoResizedText` per calcolare lo spazio in Dp disponibile. Se l'utente imposta
--    un font gigante dalle impostazioni Android, il testo riduce la sua dimensione sp per non tagliarsi.
-- ====================================================================
+ * 4. RIDIMENSIONAMENTO AUTOMATICO DEI TESTI (AutoResizedText):
+ *    I testi usano `AutoResizedText` per calcolare lo spazio in Dp disponibile. Se l'utente imposta
+ *    un font gigante dalle impostazioni Android, il testo riduce la sua dimensione sp per non tagliarsi.
+ * ====================================================================
  */
 @Composable
 fun HomeScreenLandscape(
@@ -86,6 +86,21 @@ fun HomeScreenLandscape(
     snackbarHostState: SnackbarHostState,
     showNewMatchButton: Boolean,
     focusRequester: FocusRequester,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
+    activeFilterCount: Int = 0,
+    hasActiveFilters: Boolean = false,
+    isFilterPanelOpen: Boolean = false,
+    onToggleFilterPanel: (() -> Unit)? = null,
+    filterOnlyNotes: Boolean = false,
+    onFilterOnlyNotesChange: (Boolean) -> Unit = {},
+    filterHighestScoreWins: Boolean = false,
+    onFilterHighestScoreWinsChange: (Boolean) -> Unit = {},
+    filterLowestScoreWins: Boolean = false,
+    onFilterLowestScoreWinsChange: (Boolean) -> Unit = {},
+    filterTiesOnly: Boolean = false,
+    onFilterTiesOnlyChange: (Boolean) -> Unit = {},
+    onResetFilters: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // 🧠 BOX IN OVERLAY: Permette di posizionare la SnackbarHost in basso al centro in modalità landscape
@@ -293,7 +308,22 @@ fun HomeScreenLandscape(
                     coroutineScope = coroutineScope,
                     snackbarHostState = snackbarHostState,
                     onExpandMatch = onExpandedMatchIndexChange,
-                    focusRequester = focusRequester
+                    focusRequester = focusRequester,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = onSearchQueryChange,
+                    activeFilterCount = activeFilterCount,
+                    hasActiveFilters = hasActiveFilters,
+                    isFilterPanelOpen = isFilterPanelOpen,
+                    onToggleFilterPanel = onToggleFilterPanel,
+                    filterOnlyNotes = filterOnlyNotes,
+                    onFilterOnlyNotesChange = onFilterOnlyNotesChange,
+                    filterHighestScoreWins = filterHighestScoreWins,
+                    onFilterHighestScoreWinsChange = onFilterHighestScoreWinsChange,
+                    filterLowestScoreWins = filterLowestScoreWins,
+                    onFilterLowestScoreWinsChange = onFilterLowestScoreWinsChange,
+                    filterTiesOnly = filterTiesOnly,
+                    onFilterTiesOnlyChange = onFilterTiesOnlyChange,
+                    onResetFilters = onResetFilters
                 )
             }
         }
@@ -338,12 +368,12 @@ fun HomeScreenLandscape(
 }
 
 /**
-- ====================================================================
-- COMPONENTE DIDATTICO: HomeLandscapeActionCard
-- ====================================================================
-- Una Card d'azione orizzontale elegante che mostra una pillola con l'icona
-- a sinistra, affiancata da Titolo e Sottotitolo adattivi a destra.
-- ====================================================================
+ * ====================================================================
+ * COMPONENTE DIDATTICO: HomeLandscapeActionCard
+ * ====================================================================
+ * Una Card d'azione orizzontale elegante che mostra una pillola con l'icona
+ * a sinistra, affiancata da Titolo e Sottotitolo adattivi a destra.
+ * ====================================================================
  */
 @Composable
 private fun HomeLandscapeActionCard(
@@ -415,15 +445,15 @@ private fun HomeLandscapeActionCard(
 }
 
 /**
-- ====================================================================
-- COMPONENTE DIDATTICO: HomeHistoryGridTableContent
-- ====================================================================
-- 🧠 TEORIA GRIGLIE COMPOSE (LazyVerticalGrid: Smartphone vs Tablet):
-- `smallestScreenWidthDp >= 600` è lo standard ufficiale Android per distinguere
-- un Tablet da uno Smartphone indipendentemente dall'orientamento.
-- - Smartphone Landscape: `GridCells.Fixed(2)` affianca sempre 2 card compatte.
-- - Tablet Landscape: `GridCells.Adaptive(minSize = 210.dp)` genera 3 o 4 colonne.
-- ====================================================================
+ * ====================================================================
+ * COMPONENTE DIDATTICO: HomeHistoryGridTableContent
+ * ====================================================================
+ * 🧠 TEORIA GRIGLIE COMPOSE (LazyVerticalGrid: Smartphone vs Tablet):
+ * `smallestScreenWidthDp >= 600` è lo standard ufficiale Android per distinguere
+ * un Tablet da uno Smartphone indipendentemente dall'orientamento.
+ * - Smartphone Landscape: `GridCells.Fixed(2)` affianca sempre 2 card compatte.
+ * - Tablet Landscape: `GridCells.Adaptive(minSize = 210.dp)` genera 3 o 4 colonne.
+ * ====================================================================
  */
 @Composable
 private fun HomeHistoryGridTableContent(
@@ -434,25 +464,63 @@ private fun HomeHistoryGridTableContent(
     coroutineScope: CoroutineScope,
     snackbarHostState: SnackbarHostState,
     onExpandMatch: (Int) -> Unit,
-    focusRequester: FocusRequester
+    focusRequester: FocusRequester,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
+    activeFilterCount: Int = 0,
+    hasActiveFilters: Boolean = false,
+    isFilterPanelOpen: Boolean = false,
+    onToggleFilterPanel: (() -> Unit)? = null,
+    filterOnlyNotes: Boolean = false,
+    onFilterOnlyNotesChange: (Boolean) -> Unit = {},
+    filterHighestScoreWins: Boolean = false,
+    onFilterHighestScoreWinsChange: (Boolean) -> Unit = {},
+    filterLowestScoreWins: Boolean = false,
+    onFilterLowestScoreWinsChange: (Boolean) -> Unit = {},
+    filterTiesOnly: Boolean = false,
+    onFilterTiesOnlyChange: (Boolean) -> Unit = {},
+    onResetFilters: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
-    var searchQuery by rememberSaveable { mutableStateOf("") }
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
 
-    // 🧠 TEORIA MEMOIZATION / CACHE (remember):
-    // Ricalcola la lista filtrata solo quando cambia searchQuery o viewModel.history, risparmiando cicli CPU durante lo scroll.
-    val filteredHistory = remember(searchQuery, viewModel.history) {
-        if (searchQuery.isBlank()) {
-            viewModel.history
-        } else {
-            viewModel.history.filter { match ->
-                val titleMatches = match.title.contains(searchQuery, ignoreCase = true)
-                val playerMatches = match.allPlayers.any { player ->
-                    player.name.contains(searchQuery, ignoreCase = true)
-                }
-                titleMatches || playerMatches
+    // 🧠 FIX COMPOSE: Usiamo `viewModel.history.toList()` come chiave per `remember`
+    // in modo che qualsiasi caricamento da DataStore o aggiornamento alla lista reattiva
+    // (SnapshotStateList) faccia ricalcolare correttamente `filteredHistory`.
+    val filteredHistory = remember(
+        searchQuery,
+        filterOnlyNotes,
+        filterHighestScoreWins,
+        filterLowestScoreWins,
+        filterTiesOnly,
+        viewModel.history.toList()
+    ) {
+        val trimmedQuery = searchQuery.trim()
+        viewModel.history.filter { match ->
+            // 1. Ricerca testuale su Titolo sfida, Nomi Giocatori e Contenuto della Nota
+            val textMatches = if (trimmedQuery.isEmpty()) {
+                true
+            } else {
+                match.title.contains(trimmedQuery, ignoreCase = true) ||
+                        match.allPlayers.any { it.name.contains(trimmedQuery, ignoreCase = true) } ||
+                        (!match.note.isNullOrBlank() && match.note.contains(trimmedQuery, ignoreCase = true))
             }
+
+            // 2. Filtro: Solo partite con nota salvata
+            val matchesNotesFilter = !filterOnlyNotes || !match.note.isNullOrBlank()
+
+            // 3. Filtro: Criterio vittoria Punteggio massimo / minimo (mutuamente escludenti)
+            val matchesCriterionFilter = when {
+                filterHighestScoreWins -> !match.isLowestScoreWins
+                filterLowestScoreWins -> match.isLowestScoreWins
+                else -> true
+            }
+
+            // 4. Filtro: Solo partite terminate in pareggio (Ex-aequo)
+            val matchesTiesFilter = !filterTiesOnly || (match.getWinnerNames().size > 1)
+
+            // Combinazione logica AND: la partita viene mostrata solo se rispetta tutti i criteri attivi
+            textMatches && matchesNotesFilter && matchesCriterionFilter && matchesTiesFilter
         }
     }
 
@@ -472,12 +540,33 @@ private fun HomeHistoryGridTableContent(
         if (viewModel.history.isNotEmpty()) {
             HistorySearchBar(
                 query = searchQuery,
-                onQueryChange = { searchQuery = it },
+                onQueryChange = onSearchQueryChange,
                 focusManager = focusManager,
                 haptic = haptic,
                 compact = true,
+                activeFilterCount = activeFilterCount,
+                hasActiveFilters = hasActiveFilters,
+                isFilterPanelOpen = isFilterPanelOpen,
+                onToggleFilterPanel = onToggleFilterPanel,
                 focusRequester = focusRequester,
                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 2.dp)
+            )
+
+            // 🧠 VASSOIO TONALE DEI FILTRI RAPIDI (LANDSCAPE COMPATTO SU SINGOLA RIGA)
+            HistoryFilterChipsRow(
+                isVisible = isFilterPanelOpen,
+                filterOnlyNotes = filterOnlyNotes,
+                onFilterOnlyNotesChange = onFilterOnlyNotesChange,
+                filterHighestScoreWins = filterHighestScoreWins,
+                onFilterHighestScoreWinsChange = onFilterHighestScoreWinsChange,
+                filterLowestScoreWins = filterLowestScoreWins,
+                onFilterLowestScoreWinsChange = onFilterLowestScoreWinsChange,
+                filterTiesOnly = filterTiesOnly,
+                onFilterTiesOnlyChange = onFilterTiesOnlyChange,
+                hasActiveFilters = hasActiveFilters,
+                onResetFilters = onResetFilters,
+                haptic = haptic,
+                compact = true
             )
         }
 
@@ -485,7 +574,15 @@ private fun HomeHistoryGridTableContent(
         if (viewModel.history.isEmpty()) {
             HistoryEmptyState(isSearchEmpty = false, compact = true)
         } else if (filteredHistory.isEmpty()) {
-            HistoryEmptyState(isSearchEmpty = true, compact = true)
+            HistoryEmptyState(
+                isSearchEmpty = true,
+                compact = true,
+                hasActiveFilters = hasActiveFilters,
+                onResetFiltersAndSearch = {
+                    onSearchQueryChange("")
+                    onResetFilters()
+                }
+            )
         } else {
             // 🧠 GRIGLIA ADATTIVA CALIBRATA:
             // Su Tablet crea dinamicamente 3+ colonne; su Smartphone fissa 2 colonne

@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.model.MatchRecord
+import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.settings.BackupRestoreDialog
 import com.n380.scorecounter.ui.common.FilledActionPill
@@ -134,6 +135,28 @@ fun HomeScreen(
     // Variabile di cache (Memoria Fantasma). Usa solo 'remember' perché deve sopravvivere solo
     // per pochi millisecondi durante l'animazione di uscita, non serve salvarla nel disco.
     var lastMatch by remember { mutableStateOf<MatchRecord?>(null) }
+
+    // --------------------------------------------------------------------
+    // STATO CONDIVISO DI RICERCA E FILTRI RAPIDI (PERSISTENTE ALLA ROTAZIONE)
+    // --------------------------------------------------------------------
+    // Dichiarando sia `searchQuery` sia i filtri a questo livello superiore con `rememberSaveable`,
+    // il testo digitato e i filtri selezionati restano intatti quando si ruota il telefono
+    // tra Portrait e Landscape.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filterOnlyNotes by rememberSaveable { mutableStateOf(false) }
+    var filterHighestScoreWins by rememberSaveable { mutableStateOf(false) }
+    var filterLowestScoreWins by rememberSaveable { mutableStateOf(false) }
+    var filterTiesOnly by rememberSaveable { mutableStateOf(false) }
+    var isFilterPanelOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Conteggio dei filtri rapidi attualmente attivi (usato per il badge sull'icona filtro)
+    val activeFilterCount = listOf(
+        filterOnlyNotes,
+        filterHighestScoreWins,
+        filterLowestScoreWins,
+        filterTiesOnly
+    ).count { it }
+    val hasActiveFilters = activeFilterCount > 0
 
     // Sincronizzazione: ogni volta che expandedMatch riceve una partita, aggiorniamo la cache.
     if (expandedMatch != null) {
@@ -342,7 +365,33 @@ fun HomeScreen(
             coroutineScope = coroutineScope,
             snackbarHostState = snackbarHostState,
             showNewMatchButton = showNewMatchButton,
-            focusRequester = focusRequester
+            focusRequester = focusRequester,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            activeFilterCount = activeFilterCount,
+            hasActiveFilters = hasActiveFilters,
+            isFilterPanelOpen = isFilterPanelOpen,
+            onToggleFilterPanel = { isFilterPanelOpen = !isFilterPanelOpen },
+            filterOnlyNotes = filterOnlyNotes,
+            onFilterOnlyNotesChange = { filterOnlyNotes = it },
+            filterHighestScoreWins = filterHighestScoreWins,
+            onFilterHighestScoreWinsChange = { selected ->
+                filterHighestScoreWins = selected
+                if (selected) filterLowestScoreWins = false
+            },
+            filterLowestScoreWins = filterLowestScoreWins,
+            onFilterLowestScoreWinsChange = { selected ->
+                filterLowestScoreWins = selected
+                if (selected) filterHighestScoreWins = false
+            },
+            filterTiesOnly = filterTiesOnly,
+            onFilterTiesOnlyChange = { filterTiesOnly = it },
+            onResetFilters = {
+                filterOnlyNotes = false
+                filterHighestScoreWins = false
+                filterLowestScoreWins = false
+                filterTiesOnly = false
+            }
         )
     } else {
         // --------------------------------------------------------------------
@@ -721,40 +770,47 @@ fun HomeScreen(
                     val focusManager = LocalFocusManager.current
 
                     // --------------------------------------------------------------------
-                    // MOTORE DI RICERCA: GESTIONE DELLO STATO (UI STATE)
+                    // LOGICA DI FILTRAGGIO E MEMOIZATION (CACHE) CON LOGICA AND COMBINATA
                     // --------------------------------------------------------------------
-                    // Dichiarazione dello stato locale per l'input di testo della barra di ricerca.
-                    // - 'by': È un delegato Kotlin. Estrae direttamente la stringa dal wrapper MutableState.
-                    // - 'rememberSaveable': Salva il dato nel 'Bundle' nativo di Android. Se l'utente
-                    //   ruota lo schermo, la stringa digitata non viene distrutta.
-                    // - 'mutableStateOf("")': Crea un "nodo osservabile". Quando cambia, Compose ridisegna.
-                    var searchQuery by rememberSaveable { mutableStateOf("") }
-
-                    // --------------------------------------------------------------------
-                    // LOGICA DI FILTRAGGIO E MEMOIZATION (CACHE)
-                    // --------------------------------------------------------------------
-                    // 'remember(chiave1, chiave2)' ordina a Compose di eseguire il calcolo
-                    // SOLO se cambia 'searchQuery' o 'viewModel.history'.
-                    // Risparmia tantissima CPU evitando ricalcoli inutili durante lo scorrimento (Memoization).
-                    val filteredHistory = remember(searchQuery, viewModel.history) {
-                        if (searchQuery.isBlank()) {
-                            // Nessuna ricerca = mostra tutto il database
-                            viewModel.history
-                        } else {
-                            // Filtro attivo: analizziamo ogni partita
-                            viewModel.history.filter { match ->
-                                // 1. Titolo della partita contiene la stringa? (ignoreCase = ignora maiuscole)
-                                val titleMatches =
-                                    match.title.contains(searchQuery, ignoreCase = true)
-
-                                // 2. Almeno un giocatore ha un nome che contiene la stringa?
-                                val playerMatches = match.allPlayers.any { player ->
-                                    player.name.contains(searchQuery, ignoreCase = true)
-                                }
-
-                                // Se una delle due è vera, il match viene tenuto nella lista visibile
-                                titleMatches || playerMatches
+                    // `remember` ricalcola la lista filtrata solo al variare del testo digitato,
+                    // dello stato dei filtri attivi o delle partite presenti in ViewModel.
+                    // 🧠 FIX COMPOSE: Usiamo `viewModel.history.toList()` come chiave per `remember`
+                    // in modo che qualsiasi caricamento da DataStore o aggiornamento alla lista reattiva
+                    // (SnapshotStateList) faccia ricalcolare correttamente `filteredHistory`.
+                    val filteredHistory = remember(
+                        searchQuery,
+                        filterOnlyNotes,
+                        filterHighestScoreWins,
+                        filterLowestScoreWins,
+                        filterTiesOnly,
+                        viewModel.history.toList()
+                    ) {
+                        val trimmedQuery = searchQuery.trim()
+                        viewModel.history.filter { match ->
+                            // 1. Ricerca testuale su Titolo sfida, Nomi Giocatori e Contenuto della Nota
+                            val textMatches = if (trimmedQuery.isEmpty()) {
+                                true
+                            } else {
+                                match.title.contains(trimmedQuery, ignoreCase = true) ||
+                                        match.allPlayers.any { it.name.contains(trimmedQuery, ignoreCase = true) } ||
+                                        (!match.note.isNullOrBlank() && match.note.contains(trimmedQuery, ignoreCase = true))
                             }
+
+                            // 2. Filtro: Solo partite con nota salvata
+                            val matchesNotesFilter = !filterOnlyNotes || !match.note.isNullOrBlank()
+
+                            // 3. Filtro: Criterio vittoria Punteggio massimo / minimo (mutuamente escludenti)
+                            val matchesCriterionFilter = when {
+                                filterHighestScoreWins -> !match.isLowestScoreWins
+                                filterLowestScoreWins -> match.isLowestScoreWins
+                                else -> true
+                            }
+
+                            // 4. Filtro: Solo partite terminate in pareggio (Ex-aequo)
+                            val matchesTiesFilter = !filterTiesOnly || (match.getWinnerNames().size > 1)
+
+                            // Combinazione logica AND: la partita viene mostrata solo se rispetta tutti i criteri attivi
+                            textMatches && matchesNotesFilter && matchesCriterionFilter && matchesTiesFilter
                         }
                     }
 
@@ -786,6 +842,10 @@ fun HomeScreen(
                                 focusManager = focusManager,
                                 haptic = haptic,
                                 compact = false,
+                                activeFilterCount = activeFilterCount,
+                                hasActiveFilters = hasActiveFilters,
+                                isFilterPanelOpen = isFilterPanelOpen,
+                                onToggleFilterPanel = { isFilterPanelOpen = !isFilterPanelOpen },
                                 focusRequester = focusRequester,
                                 modifier = Modifier.padding(
                                     start = 16.dp,
@@ -793,6 +853,36 @@ fun HomeScreen(
                                     top = 16.dp,
                                     bottom = 4.dp
                                 )
+                            )
+
+                            // 🧠 VASSOIO TONALE DEI FILTRI RAPIDI (PORTRAIT - GRIGLIA SIMMETRICA 2x2):
+                            // Espande con animazione fluida un pannello integrato coerente con lo stile delle card,
+                            // mostrando tutti e 4 i filtri subito leggibili e attivabili senza scorrimento orizzontale.
+                            HistoryFilterChipsRow(
+                                isVisible = isFilterPanelOpen,
+                                filterOnlyNotes = filterOnlyNotes,
+                                onFilterOnlyNotesChange = { filterOnlyNotes = it },
+                                filterHighestScoreWins = filterHighestScoreWins,
+                                onFilterHighestScoreWinsChange = { selected ->
+                                    filterHighestScoreWins = selected
+                                    if (selected) filterLowestScoreWins = false
+                                },
+                                filterLowestScoreWins = filterLowestScoreWins,
+                                onFilterLowestScoreWinsChange = { selected ->
+                                    filterLowestScoreWins = selected
+                                    if (selected) filterHighestScoreWins = false
+                                },
+                                filterTiesOnly = filterTiesOnly,
+                                onFilterTiesOnlyChange = { filterTiesOnly = it },
+                                hasActiveFilters = hasActiveFilters,
+                                onResetFilters = {
+                                    filterOnlyNotes = false
+                                    filterHighestScoreWins = false
+                                    filterLowestScoreWins = false
+                                    filterTiesOnly = false
+                                },
+                                haptic = haptic,
+                                compact = false
                             )
                         }
 
@@ -803,8 +893,19 @@ fun HomeScreen(
                             // CASO 1: EMPTY STATE ASSOLUTO (Database Totalmente Vuoto)
                             HistoryEmptyState(isSearchEmpty = false, compact = false)
                         } else if (filteredHistory.isEmpty()) {
-                            // CASO 2: EMPTY STATE RELATIVO (Nessun Risultato di Ricerca)
-                            HistoryEmptyState(isSearchEmpty = true, compact = false)
+                            // CASO 2: EMPTY STATE RELATIVO (Nessun Risultato per Filtri o Ricerca)
+                            HistoryEmptyState(
+                                isSearchEmpty = true,
+                                compact = false,
+                                hasActiveFilters = hasActiveFilters,
+                                onResetFiltersAndSearch = {
+                                    searchQuery = ""
+                                    filterOnlyNotes = false
+                                    filterHighestScoreWins = false
+                                    filterLowestScoreWins = false
+                                    filterTiesOnly = false
+                                }
+                            )
                         } else {
                             // ====================================================================
                             // CASO 3: RENDERING DELLA LISTA (Dati Presenti e/o Filtrati)

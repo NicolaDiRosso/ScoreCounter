@@ -38,7 +38,7 @@
     <string name="titolo_storico_sfide">Match history</string>
     <string name="desc_informazioni_app_icon">App information</string>
     <string name="desc_statistiche_globali">Global statistics</string>
-    <string name="hint_cerca_sfida">Search match or player&#8230;</string>
+    <string name="hint_cerca_sfida">Search match, player or note&#8230;</string>
     <string name="desc_cerca_icon">Search</string>
     <string name="titolo_cronologia_vuota">Your history is empty</string>
     <string name="desc_inizia_sfida">Start a challenge to save your first victory!</string>
@@ -557,5 +557,12 @@
     <string name="btn_chiudi_nota">Close</string>
     <string name="label_nota_partita">Note</string>
     <string name="desc_icona_nota_partita">Match note</string>
+
+    <string name="desc_filtri_ricerca">Search filters</string>
+    <string name="label_filtro_note">With notes only</string>
+    <string name="label_filtro_max">Highest score</string>
+    <string name="label_filtro_min">Lowest score</string>
+    <string name="label_filtro_pareggi">Ties (Ex-aequo)</string>
+    <string name="btn_azzera_filtri">Reset filters</string>
 
 </resources>
