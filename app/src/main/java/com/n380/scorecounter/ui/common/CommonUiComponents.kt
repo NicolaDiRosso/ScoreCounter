@@ -1,24 +1,12 @@
 package com.n380.scorecounter.ui.common
 
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.net.Uri
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,14 +22,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush // Serve per la sfumatura laterale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,48 +36,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
-import com.n380.scorecounter.R // 🌍 I18N: Import fondamentale per accedere agli ID del dizionario
-import com.n380.scorecounter.model.calculateRankings
-import java.io.File
-import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.*
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.random.Random
-
-// ====================================================================
-// FUNZIONE DI SUPPORTO: Formatta i secondi per la visualizzazione UI
-// ====================================================================
-// 🧠 LOGICA FORMATTAZIONE DURATA PARTITA:
-// - Sotto 1 ora (totalSeconds < 3600): Mantiene il formato "MM:SS" con padding a due cifre
-//   così da mostrare lo scorrimento dei secondi nelle sfide brevi (es. "45:12", "09:05").
-// - Da 1 ora in poi (totalSeconds >= 3600): Converte la durata nel formato compatto
-//   ore e minuti "${hours}h ${minutes}m" (es. "1h 58m", "2h 00m").
-// Nota: 'totalSeconds' (o durationSeconds) nel ViewModel, nei modelli e nel database
-// resta SEMPRE salvato rigorosamente in SECONDI per non alterare calcoli o salvataggi.
-fun formatTime(totalSeconds: Long): String {
-    return if (totalSeconds >= 3600) {
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        "${hours}h ${minutes.toString().padStart(2, '0')}m"
-    } else {
-        val m = totalSeconds / 60
-        val s = totalSeconds % 60
-        "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
-    }
-}
-
-// 🧠 LEZIONE TEORICA I18N: Formattazione Universale
-// Non "forziamo" più la lingua italiana fissa (Locale.ITALIAN). Usiamo `Locale.getDefault()`.
-// Il telefono capirà da solo se l'utente è americano, e stamperà la data come piace a lui!
-// FUNZIONE DI SUPPORTO: Formatta i millisecondi in una Data (Es. 8 Nov 2026)
-fun formatDate(timestamp: Long): String {
-    if (timestamp == 0L) return ""
-    val sdf = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
-    return sdf.format(Date(timestamp))
-}
 
 // ====================================================================
 // 🧠 COMPONENTE WRAPPER: SFUMATURA LATERALE (Faded Right Edge)
@@ -134,171 +78,8 @@ fun FadedRightEdgeWrapper(
     }
 }
 
-/**
- * ====================================================================
- * 🧠 EFFETTO APTICO CELEBRATIVO PERSONALIZZATO ("Salita + Esplosione + Scintille")
- * ====================================================================
- * Funzione helper riutilizzabile che genera un feedback tattile articolato e realistico
- * sincronizzato con lo scoppio visivo dei coriandoli/fuochi d'artificio alla fine del match.
- *
- * PROGETTAZIONE DEL CONCETTO APTICO:
- * 1. Fase di salita (Build-up, ~150-200 ms): vibrazione dinamica in crescendo.
- * 2. Esplosione (Burst, ~100 ms): colpo pieno e deciso al picco dell'animazione.
- * 3. Scintille/Coda (Crackle, ~200 ms): micro-impulsi rapidi a intensità decrescente.
- *
- * ARCHITETTURA A DUE LIVELLI CON FALLBACK:
- * - Livello 1 — HD Haptics (API 30+ / Android 11+): `VibrationEffect.Composition`
- *   Verifica il supporto hardware per `PRIMITIVE_QUICK_RISE`, `PRIMITIVE_THUD` e `PRIMITIVE_TICK`.
- * - Livello 2 — Fallback Waveform con ampiezze modulate (API 26+): `VibrationEffect.createWaveform`
- *   Sfrutta il controllo d'ampiezza modulando i livelli da 0 a 255.
- * - Livello 3 — Fallback Base: `VibrationEffect.createOneShot` (~120 ms).
- *
- * SICUREZZA:
- * L'intero blocco è racchiuso in `try-catch` per evitare crash su dispositivi senza vibrazione.
- */
-fun triggerFireworksHaptic(context: Context) {
-    try {
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            vibratorManager?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
-
-        if (vibrator == null || !vibrator.hasVibrator()) return
-
-        // --------------------------------------------------------------------
-        // LIVELLO 1: HD HAPTICS VIA VIBRATIONEFFECT.COMPOSITION (API 30+)
-        // --------------------------------------------------------------------
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val canDoPrimitives = vibrator.areAllPrimitivesSupported(
-                VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
-                VibrationEffect.Composition.PRIMITIVE_THUD,
-                VibrationEffect.Composition.PRIMITIVE_TICK
-            )
-            if (canDoPrimitives) {
-                val composition = VibrationEffect.startComposition()
-                    // 1. Salita (Build-up): Quick Rise al 75% di intensità (~150 ms)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.75f)
-                    // 2. Esplosione (Burst): Thud al 100% di intensità (colpo secco e pieno)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f)
-                    // 3. Scintille/Coda (Crackle): Micro-impulsi Tick a scala decrescente
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f, 20)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.20f, 30)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.10f, 40)
-                    .compose()
-
-                vibrator.vibrate(composition)
-                return
-            }
-        }
-
-        // --------------------------------------------------------------------
-        // LIVELLO 2: FALLBACK WAVEFORM CON CONTROLLO D'AMPIEZZA (API 26+)
-        // --------------------------------------------------------------------
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (vibrator.hasAmplitudeControl()) {
-                // Sequenza temporale (ms): Inizio (0), Salita (180ms), Picco (100ms), Pausa (30ms), Scintilla 1 (50ms), Pausa (30ms), Scintilla 2 (40ms), Coda (50ms)
-                val timings = longArrayOf(0, 180, 100, 30, 50, 30, 40, 50)
-                // Modulazione ampiezza (0-255): 0 -> 120 (crescendo) -> 255 (esplosione) -> 0 -> 90 -> 0 -> 50 -> 0
-                val amplitudes = intArrayOf(0, 120, 255, 0, 90, 0, 50, 0)
-
-                val waveform = VibrationEffect.createWaveform(timings, amplitudes, -1)
-                vibrator.vibrate(waveform)
-            } else {
-                // Impulso singolo secco per dispositivi privi di modulazione d'ampiezza
-                val oneShot = VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
-                vibrator.vibrate(oneShot)
-            }
-        } else {
-            // Fallback per versioni Android antecedenti ad API 26
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(120)
-        }
-    } catch (e: Exception) {
-        // Silenziamo ogni eccezione per prevenire crash su emulatori o hardware privi di vibrazione
-    }
-}
-
-// ====================================================================
-// IL MOTORE GRAFICO DEI CORIANDOLI
-// ====================================================================
-@Composable
-fun ConfettiExplosion(colors: List<Color>, onAnimationFinished: () -> Unit) {
-    // Animatable: Il "timer/percentuale" dell'animazione. Parte da 0.0f (0%) e arriverà a 1.0f (100%).
-    val animationProgress = remember { Animatable(0f) }
-
-    // LaunchedEffect fa partire il codice interno asincrono solo UNA VOLTA appena la funzione appare sullo schermo del telefono.
-    LaunchedEffect(Unit) {
-        animationProgress.animateTo(
-            targetValue = 1f, // L'obiettivo è arrivare a 1
-            // tween: Stabilisce che ci vorranno esattamente 1200 millisecondi (1.2 secondi) di orologio reale.
-            // FastOutSlowInEasing fa sì che l'animazione parta "col botto" scattante in modo realistico e poi rallenti dolcemente cadendo.
-            animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing)
-        )
-        // Quando la funzione animateTo ha finito di viaggiare verso l'1 (l'animazione è morta), diciamo all'app madre che abbiamo terminato!
-        onAnimationFinished()
-    }
-
-    // Generazione della FISICA VETTORIALE dei coriandoli.
-    // Il "remember" ci garantisce che generiamo i 60 pallini casuali solo una singola volta all'inizio della scena,
-    // e non 60 volte al secondo per ogni frame video (cosa che distruggerebbe il processore fondendo il telefono)!
-    val particles = remember {
-        List(60) { // Creiamo 60 elementi (coriandoli fisici)
-            // 1. Direzione (Angolo Geometrico): Calcoliamo un angolo casuale da 0 a 360°.
-            // Nella matematica di Kotlin si usa il "Radiante" e non il grado centigrado. L'angolo giro completo (360°) equivale a 2 volte il Pi Greco.
-            val angle = Random.nextDouble(0.0, 2 * Math.PI)
-
-            // 2. Velocità Esplosiva: Una velocità sparata a caso tra 600 e 1800 per dare l'effetto di un'esplosione caotica e irregolare (non circolare perfetta).
-            val speed = Random.nextFloat() * 1200f + 600f
-
-            // 3. Colore Decorativo: Peschiamo un colore a caso dalla lista che ci hanno passato dai Material Colors poco fa!
-            val color = colors.random()
-
-            // Restituiamo in modo raggruppato una "Triple", ovvero un super-oggetto contenente queste tre specifiche caratteristiche vitali.
-            Triple(angle, speed, color)
-        }
-    }
-
-    // Canvas: La tela digitale trasparente (nuda e cruda) che occupa tutto l'intero schermo in primo piano, usata per il rendering super-veloce in 2D.
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        // Identifichiamo la coordinata del punto esatto centrale dello schermo, dividendone semplicemente larghezza e altezza a metà.
-        val center = Offset(size.width / 2, size.height / 2)
-
-        // Progress avanzerà continuamente nel tempo, frame dopo frame (0.1, 0.2, ... 1.0)
-        val progress = animationProgress.value
-
-        // Per OGNUNO dei 60 pallini memorizzati (coriandoli), disegniamo e aggiorniamo la sua posizione esatta in questo preciso millisecondo logico.
-        particles.forEach { (angle, speed, color) ->
-            // Distanza viaggiata dal centro = velocità di base moltiplicata per il tempo percentuale trascorso.
-            val distance = speed * progress
-
-            // Gravità Terrestre: Un numero finto che cresce in modo esponenziale per far "cadere" la Y del pallino verso il basso simulando il suo peso!
-            val gravity = progress * progress * 800f
-
-            // Calcolo effettivo della posizione (X e Y cartesiane):
-            // - il Coseno trigonometrico di un angolo calcola la distanza e lo spostamento orizzontale (X)
-            // - il Seno trigonometrico dell'angolo calcola la distanza logica verticale (Y) aggiungendo anche il peso in basso della gravità.
-            val x = center.x + (cos(angle) * distance).toFloat()
-            val y = center.y + (sin(angle) * distance).toFloat() + gravity
-
-            // Trasparenza visiva o sfumatura (Alpha): 1.0 è solido e opaco, 0.0 è invisibile e trasparente come il vetro.
-            // Sottraendo matematicamente 'progress' a 1, i coriandoli svaniranno gradualmente come fumo man mano che il tempo passa alla fine dell'esplosione.
-            val alpha = (1f - progress).coerceIn(0f, 1f)
-
-            // Finiti i calcoli, diciamo fisicamente alla tela in C++ (Canvas) di dipingere un cerchio solido con quelle esatte coordinate appena trovate.
-            drawCircle(
-                color = color.copy(alpha = alpha),
-                radius = 18f, // Raggio: La grandezza totale misurata in pixel fisici del nostro coriandolo
-                center = Offset(x, y)
-            )
-        }
-    }
-}
-
 // ======================================================================================
-//  TonalActionPill (Bottone per micro-azioni come quello "GESTISCI" di gestisci giocatori rapidi)
+// TonalActionPill (Bottone per micro-azioni come quello "GESTISCI" di gestisci giocatori rapidi)
 // ======================================================================================
 /**
  * Crea un pulsante "Tonal" (sfondo semi-trasparente e bordo leggero).
@@ -416,7 +197,6 @@ fun ClearInputButton(
 // ====================================================================
 // COMPONENTE: SELETTORE COLORI (ColorPicker)
 // ====================================================================
-
 /**
  * playerPalette: Una lista fissa di colori vibranti in stile Material 3 Expressive.
  * Questi colori sono stati scelti per garantire un ottimo contrasto visivo tra i giocatori.
@@ -426,204 +206,6 @@ val playerPalette = listOf(
     Color(0xFF1E88E5), Color(0xFF039BE5), Color(0xFF00ACC1), Color(0xFF00897B),
     Color(0xFF43A047), Color(0xFFC0AC29), Color(0xFFFB8C00), Color(0xFFF4511E)
 )
-
-// ====================================================================
-// MOTORE DI GENERAZIONE TESTO CONDIVISIONE (BUILDER ASTRATTO)
-// ====================================================================
-/**
- * 🧠 LEZIONE TEORICA I18N: Dependency Injection e Funzioni di Business
- * Questa NON è una funzione @Composable, quindi non possiamo usare il comodo stringResource() qui dentro.
- * Ma abbiamo bisogno delle frasi tradotte (es. "Risultati", "Durata", ecc.) per inviare il testo corretto!
- *
- * SOLUZIONE (Dependency Injection):
- * Modifichiamo l'intestazione della funzione richiedendo il 'Context' di Android come parametro obbligatorio.
- * Così, chiunque invocherà questa funzione (es. la ResultsScreen), dovrà passargli il context in modo
- * che questa funzione possa "aprire il dizionario" dall'esterno usando 'context.getString(R.string...)'.
- *
- * (Inoltre, per non impazzire con i segnaposto misti tra stringhe costruite e dizionario,
- * abbiamo optato per spezzettare le etichette principali).
- */
-fun buildMatchShareText(
-    context: Context, // 🌍 I18N: Parametro aggiunto per l'accesso ai file di sistema!
-    title: String,
-    durationSeconds: Long,
-    timestamp: Long,
-    rankedPlayersData: List<Pair<String, Int>>,
-    cecchinoData: Pair<String, Int>?,
-    inarrestabileData: Pair<String, Int>?,
-    gamberoData: Pair<String, Int>?,
-    feniceData: Pair<String, Int>?,
-    isLowestScoreWins: Boolean = false
-): String {
-    return buildString {
-        // Appende il titolo della sfida
-        appendLine("🏆 ${context.getString(R.string.share_title_prefix)} $title")
-
-        // Inclusione esplicita del criterio di vittoria se la partita usava la modalità punteggio più basso
-        if (isLowestScoreWins) {
-            appendLine("🎯 ${context.getString(R.string.label_criterio_basso)}")
-        }
-
-        // Logica condizionale per l'inclusione del tempo di gioco
-        if (durationSeconds > 0) {
-            appendLine("⏱️ ${context.getString(R.string.share_duration_prefix)} ${formatTime(durationSeconds)}")
-        }
-
-        if (timestamp > 0L) {
-            appendLine("📅 ${context.getString(R.string.share_date_prefix)} ${formatDate(timestamp)}")
-        }
-
-        appendLine() // Separatore visivo dell'intestazione
-
-        // 🧠 GESTIONE EX-AEQUO (PAREGGIO) NELLA CONDIVISIONE TESTUALE:
-        // Calcoliamo la posizione con la logica standard competition ranking (1, 1, 3...).
-        // Se due giocatori sono al 1° posto a pari merito, entrambi ricevono la medaglia d'oro 🥇 1°,
-        // e il giocatore successivo riceve la posizione 3° (🥉 3°), evitando assegnazioni arbitrarie.
-        val rankedWithPositions = calculateRankings(rankedPlayersData) { it.second }
-        rankedWithPositions.forEach { (playerPair, rank) ->
-            val (name, score) = playerPair
-            val medal = when (rank) {
-                1 -> "🥇 1°"
-                2 -> "🥈 2°"
-                3 -> "🥉 3°"
-                else -> "- $rank°"
-            }
-            appendLine("$medal $name - $score ${context.getString(R.string.share_points_suffix)}")
-        }
-
-        // GESTIONE PREMI
-        if (cecchinoData != null || inarrestabileData != null || gamberoData != null || feniceData != null) {
-            appendLine("\n🏅 ${context.getString(R.string.share_awards_title)}")
-
-            cecchinoData?.let { (name, value) ->
-                appendLine("  🎯 ${context.getString(R.string.premio_cecchino)}: $name")
-                appendLine("        (+$value ${context.getString(R.string.share_sniper_detail)})")
-            }
-
-            inarrestabileData?.let { (name, value) ->
-                appendLine("  🔥 ${context.getString(R.string.premio_inarrestabile)}: $name")
-                appendLine("         ($value ${context.getString(R.string.share_fire_detail)})")
-            }
-
-            gamberoData?.let { (name, value) ->
-                appendLine("  🦞 ${context.getString(R.string.premio_gambero)}: $name")
-                appendLine("        (-$value ${context.getString(R.string.share_crab_detail)})")
-            }
-
-            feniceData?.let { (name, value) ->
-                appendLine("  🦅 ${context.getString(R.string.premio_fenice)}: $name")
-                appendLine("         (${context.getString(R.string.share_phoenix_detail_start)} +$value ${context.getString(R.string.share_phoenix_detail_end)})")
-            }
-        }
-
-        appendLine("\n${context.getString(R.string.share_footer_generated)}")
-        append(context.getString(R.string.testo_copyright))
-    }
-}
-
-// ====================================================================
-// GESTORE INTENT DI SISTEMA (OS COMMUNICATION)
-// ====================================================================
-/**
- * Isola l'implementazione specifica di Android (Context e Intent).
- * Mantenere la logica di UI separata dalla logica di Sistema Operativo
- * è un pilastro della Clean Architecture.
- */
-fun launchShareIntent(context: Context, shareText: String) {
-    val sendIntent = Intent().apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_TEXT, shareText)
-        type = "text/plain"
-    }
-    // 🌍 I18N: Usa context.getString invece di un testo fisso come "Condividi Classifica"
-    val shareIntent = Intent.createChooser(sendIntent, context.getString(R.string.share_intent_chooser))
-    context.startActivity(shareIntent)
-}
-
-/**
- * Esegue la condivisione combinata di Testo + Immagine (Bitmap).
- * 1. Salva il Bitmap nella cache temporanea.
- * 2. Ottiene un Uri sicuro tramite FileProvider.
- * 3. Lancia l'Intent ACTION_SEND.
- */
-fun launchShareIntentWithImage(context: Context, shareText: String, bitmap: Bitmap) {
-    try {
-        // A. PREPARAZIONE CARTELLA CACHE
-        // Creiamo una sottocartella "images" nella cache dell'app
-        val cachePath = File(context.cacheDir, "images")
-        cachePath.mkdirs() // Crea la cartella se non esiste
-
-        // B. SALVATAGGIO FISICO DEL FILE
-        // Usiamo un nome fisso "chart_share.png" che verrà sovrascritto ad ogni invio per non occupare spazio
-        val file = File(cachePath, "chart_share.png")
-        val stream = FileOutputStream(file)
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-        stream.close()
-
-        // C. GENERAZIONE URI SICURO (L'AUTORIZZAZIONE)
-        // Utilizziamo l'authority definita nel Manifest (com.n380.scorecounter.fileprovider)
-        val contentUri: Uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file
-        )
-
-        // D. CREAZIONE E LANCIO INTENT
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_TEXT, shareText) // Il testo del report
-            putExtra(Intent.EXTRA_STREAM, contentUri) // L'immagine del grafico
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) // Permette all'app ricevente di leggere l'Uri
-        }
-
-        // Lancio del selettore di sistema
-        val chooser = Intent.createChooser(shareIntent, context.getString(R.string.share_intent_chooser))
-        context.startActivity(chooser)
-
-    } catch (e: Exception) {
-        e.printStackTrace()
-        // Fallback: se il salvataggio immagine fallisce, invia almeno il testo
-        launchShareIntent(context, shareText)
-    }
-}
-
-/**
- * Condivide il file di backup JSON tramite Intent nativo di Android (FileProvider).
- * 🧠 SPIEGAZIONE DIDATTICA:
- * 1. Salva la stringa JSON formattata in un file temporaneo `.json` nella cache dell'app.
- * 2. Genera un Content URI sicuro tramite FileProvider.
- * 3. Lancia l'Intent ACTION_SEND concedendo i permessi di lettura temporanei all'app ricevente (es. WhatsApp, Email, Drive).
- */
-fun shareBackupJsonFile(context: Context, jsonString: String, fileName: String) {
-    try {
-        val cachePath = File(context.cacheDir, "backups")
-        cachePath.mkdirs()
-        val file = File(cachePath, fileName)
-        FileOutputStream(file).use { out ->
-            out.write(jsonString.toByteArray(Charsets.UTF_8))
-        }
-
-        val contentUri: Uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file
-        )
-
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, contentUri)
-            putExtra(Intent.EXTRA_SUBJECT, fileName)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-
-        val chooser = Intent.createChooser(shareIntent, context.getString(R.string.share_intent_chooser))
-        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
-    } catch (e: Exception) {
-        e.printStackTrace()
-        Toast.makeText(context, context.getString(R.string.msg_backup_errore), Toast.LENGTH_SHORT).show()
-    }
-}
 
 // ====================================================================
 // COMPONENTE CUSTOM: TESTO AUTO-ADATTIVO (Architettura Reattiva Iterativa)

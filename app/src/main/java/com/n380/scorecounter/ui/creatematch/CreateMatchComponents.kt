@@ -141,7 +141,7 @@ fun MatchSectionCard(
  * ====================================================================
  * PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
  * ====================================================================
- * 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da SharedUtils.kt
+ * 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da CommonUiComponents.kt
  * (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
  * forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
  */
