@@ -498,19 +498,30 @@ fun ResultsScreen(
                                         val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
                                         val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
                                         val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedDittatore = dittatoreStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedPredatore = predatoreStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedTestaATesta = testaATestaStat?.let { Pair(it.first.name, it.second.name) }
+                                        val mappedLumaca = lumacaStat?.let { Pair(it.first.name, it.second) }
+                                        val mappedDiesel = dieselStat?.let { Pair(it.first.name, it.second) }
 
                                         val shareText = buildMatchShareText(
                                             context = context,
                                             title = finalTitle,
                                             durationSeconds = viewModel.matchDurationSeconds,
-                                        timestamp = System.currentTimeMillis(),
-                                        rankedPlayersData = playersData,
-                                        cecchinoData = mappedCecchino,
-                                        inarrestabileData = mappedInarrestabile,
-                                        gamberoData = mappedGambero,
-                                        feniceData = mappedFenice,
-                                        isLowestScoreWins = viewModel.isLowestScoreWins
-                                    )
+                                            timestamp = System.currentTimeMillis(),
+                                            rankedPlayersData = playersData,
+                                            cecchinoData = mappedCecchino,
+                                            inarrestabileData = mappedInarrestabile,
+                                            gamberoData = mappedGambero,
+                                            feniceData = mappedFenice,
+                                            dittatoreData = mappedDittatore,
+                                            predatoreData = mappedPredatore,
+                                            testaATestaData = mappedTestaATesta,
+                                            lumacaData = mappedLumaca,
+                                            dieselData = mappedDiesel,
+                                            isLowestScoreWins = viewModel.isLowestScoreWins,
+                                            note = currentNote
+                                        )
 
                                     coroutineScope.launch {
                                         try {

@@ -76,6 +76,11 @@ fun buildMatchShareText(
     inarrestabileData: Pair<String, Int>?,
     gamberoData: Pair<String, Int>?,
     feniceData: Pair<String, Int>?,
+    dittatoreData: Pair<String, Int>?,
+    predatoreData: Pair<String, Int>?,
+    testaATestaData: Pair<String, String>?,
+    lumacaData: Pair<String, Int>?,
+    dieselData: Pair<String, Int>?,
     isLowestScoreWins: Boolean = false,
     note: String? = null
 ): String {
@@ -117,8 +122,12 @@ fun buildMatchShareText(
             appendLine("$prefix *$name* — $score $pointsSuffix")
         }
 
-        // 3. Premi speciali su righe singole ben allineate (senza spazi manuali fragili)
-        if (cecchinoData != null || inarrestabileData != null || gamberoData != null || feniceData != null) {
+        // 3. Tutti i 9 premi speciali supportati
+        val hasAnyAward = cecchinoData != null || inarrestabileData != null || gamberoData != null ||
+                          feniceData != null || dittatoreData != null || predatoreData != null ||
+                          testaATestaData != null || lumacaData != null || dieselData != null
+
+        if (hasAnyAward) {
             appendLine()
             appendLine("🏅 *${context.getString(R.string.share_awards_title)}*")
 
@@ -137,6 +146,26 @@ fun buildMatchShareText(
             feniceData?.let { (name, value) ->
                 appendLine("🦅 *${context.getString(R.string.premio_fenice)}:* $name (${context.getString(R.string.share_phoenix_detail_start)} +$value ${context.getString(R.string.share_phoenix_detail_end)})")
             }
+
+            dittatoreData?.let { (name, value) ->
+                appendLine("👑 *${context.getString(R.string.premio_dittatore)}:* $name (${context.getString(R.string.label_turni, value)})")
+            }
+
+            predatoreData?.let { (name, value) ->
+                appendLine("🐺 *${context.getString(R.string.premio_predatore)}:* $name (${context.getString(R.string.label_sorpassi, value)})")
+            }
+
+            testaATestaData?.let { (p1Name, p2Name) ->
+                appendLine("🤝 *${context.getString(R.string.premio_testa_a_testa)}:* $p1Name & $p2Name")
+            }
+
+            lumacaData?.let { (name, value) ->
+                appendLine("🐌 *${context.getString(R.string.premio_lumaca)}:* $name (${context.getString(R.string.label_variazioni, value)})")
+            }
+
+            dieselData?.let { (name, value) ->
+                appendLine("🚂 *${context.getString(R.string.premio_diesel)}:* $name ($value%)")
+            }
         }
 
         // 4. Nota della partita (se presente)
@@ -147,7 +176,7 @@ fun buildMatchShareText(
 
         // 5. Firma sobria
         appendLine()
-        appendLine("🎮 _${context.getString(R.string.share_footer_generated)}_")
+        appendLine("${context.getString(R.string.share_footer_generated)}_")
         append(context.getString(R.string.testo_copyright))
     }
 }

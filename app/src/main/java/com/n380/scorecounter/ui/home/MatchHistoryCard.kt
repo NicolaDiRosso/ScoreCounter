@@ -45,9 +45,14 @@ import androidx.core.view.drawToBitmap // Estrazione Bitmap dal grafico per cond
 import com.n380.scorecounter.R // Risorse XML del progetto
 import com.n380.scorecounter.model.MatchRecord // Modello dati della singola partita salvata
 import com.n380.scorecounter.model.getHistoricalCecchino // Calcolo premio storico Cecchino
+import com.n380.scorecounter.model.getHistoricalDiesel
+import com.n380.scorecounter.model.getHistoricalDittatore
 import com.n380.scorecounter.model.getHistoricalFenice // Calcolo premio storico Fenice
 import com.n380.scorecounter.model.getHistoricalGambero // Calcolo premio storico Gambero
 import com.n380.scorecounter.model.getHistoricalInarrestabile // Calcolo premio storico Inarrestabile
+import com.n380.scorecounter.model.getHistoricalLumaca
+import com.n380.scorecounter.model.getHistoricalPredatore
+import com.n380.scorecounter.model.getHistoricalTestaATesta
 import com.n380.scorecounter.model.getRankedPlayers // Calcolo classifica con gestione ex-aequo
 import com.n380.scorecounter.model.getWinnerFormattedNames // Formattazione nomi vincitori
 import com.n380.scorecounter.model.getWinnerNames // Lista nomi vincitori
@@ -699,6 +704,11 @@ fun MatchHistoryCard(
                                     val mappedInarrestabile = record.getHistoricalInarrestabile()?.let { Pair(it.first.name, it.second) }
                                     val mappedGambero = record.getHistoricalGambero()?.let { Pair(it.first.name, it.second) }
                                     val mappedFenice = record.getHistoricalFenice()?.let { Pair(it.first.name, it.second) }
+                                    val mappedDittatore = record.getHistoricalDittatore()?.let { Pair(it.first.name, it.second) }
+                                    val mappedPredatore = record.getHistoricalPredatore()?.let { Pair(it.first.name, it.second) }
+                                    val mappedTestaATesta = record.getHistoricalTestaATesta()?.let { Pair(it.first.name, it.second.name) }
+                                    val mappedLumaca = record.getHistoricalLumaca()?.let { Pair(it.first.name, it.second) }
+                                    val mappedDiesel = record.getHistoricalDiesel()?.let { Pair(it.first.name, it.second) }
 
                                     val shareText = buildMatchShareText(
                                         context = context,
@@ -709,7 +719,14 @@ fun MatchHistoryCard(
                                         cecchinoData = mappedCecchino,
                                         inarrestabileData = mappedInarrestabile,
                                         gamberoData = mappedGambero,
-                                        feniceData = mappedFenice
+                                        feniceData = mappedFenice,
+                                        dittatoreData = mappedDittatore,
+                                        predatoreData = mappedPredatore,
+                                        testaATestaData = mappedTestaATesta,
+                                        lumacaData = mappedLumaca,
+                                        dieselData = mappedDiesel,
+                                        isLowestScoreWins = record.isLowestScoreWins,
+                                        note = record.note
                                     )
 
                                     coroutineScope.launch {
