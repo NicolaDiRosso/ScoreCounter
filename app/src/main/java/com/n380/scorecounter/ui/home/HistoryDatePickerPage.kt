@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -94,7 +95,8 @@ fun ScoreCounterDatePickerPage(
     latestDataMillis: Long? = null
 ) {
     val haptic = LocalHapticFeedback.current
-    val locale = Locale.getDefault()
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) { Locale.getDefault() }
 
     // ====================================================================
     // 1. INIZIALIZZAZIONE DATE E CALCOLO DEI LIMITI CONSENTITI (BOUNDS)
