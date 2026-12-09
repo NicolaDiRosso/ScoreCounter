@@ -1,6 +1,6 @@
-    package com.n380.scorecounter.ui.home
+package com.n380.scorecounter.ui.home
 
-    import android.content.Context
+import android.content.Context
     import android.text.format.DateFormat
     import androidx.activity.compose.BackHandler
     import androidx.annotation.StringRes
@@ -950,7 +950,7 @@
                                             onBack = {
                                                 currentPage = FilterSheetPage.MAIN_FILTERS
                                             },
-                                            onConfirmTime = { hour, minute ->
+                                            onConfirmTime = { hour: Int, minute: Int ->
                                                 filterState.setStartTime(hour, minute)
                                                 currentPage = FilterSheetPage.MAIN_FILTERS
                                             }
@@ -982,7 +982,7 @@
                                             onBack = {
                                                 currentPage = FilterSheetPage.MAIN_FILTERS
                                             },
-                                            onConfirmTime = { hour, minute ->
+                                            onConfirmTime = { hour: Int, minute: Int ->
                                                 filterState.setEndTime(hour, minute)
                                                 currentPage = FilterSheetPage.MAIN_FILTERS
                                             }

@@ -4,6 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,11 +28,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +47,9 @@ import androidx.compose.ui.unit.sp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.ui.common.AutoResizedText
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * ====================================================================
@@ -48,7 +57,8 @@ import java.util.Locale
  * ====================================================================
  * - Digitazione diretta da tastiera toccando i riquadri di Ore o Minuti,
  *   con passaggio automatico dalle ore ai minuti e validazione 00..23 / 00..59.
- * - Pulsanti ▲ / ▼ per regolazione rapida ±1.
+ * - Pulsanti ▲ / ▼ per regolazione rapida ±1 con pressione prolungata
+ *   ad accelerazione progressiva.
  * - Layout adattivo: verticale in portrait/tablet, split affiancato
  *   in landscape su smartphone.
  */
@@ -113,7 +123,6 @@ fun ScoreCounterTimePickerPage(
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     minuteFocusRequester.requestFocus()
                 } else {
-                    // Ignora la seconda cifra se supera 23 (es. 29) mantenendo la prima cifra valida
                     val validFirst = digits.take(1)
                     hourInputText = validFirst
                     hour = validFirst.toInt()
@@ -299,22 +308,16 @@ fun ScoreCounterTimePickerPage(
                                 isHourFocused = focused
                                 if (focused) {
                                     hourBeforeFocus = hour
-                                    hourInputText = ""
-                                } else {
-                                    hourInputText = ""
                                 }
+                                hourInputText = ""
                             },
                             onInputChanged = handleHourInput,
                             onIncrement = {
-                                focusManager.clearFocus()
                                 hourInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 hour = (hour + 1) % 24
                             },
                             onDecrement = {
-                                focusManager.clearFocus()
                                 hourInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 hour = (hour + 23) % 24
                             },
                             stepperHeight = 30.dp,
@@ -324,12 +327,11 @@ fun ScoreCounterTimePickerPage(
                             modifier = Modifier.weight(1f)
                         )
 
-                        Text(
-                            text = ":",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                        TimeColonSeparator(
+                            stepperHeight = 30.dp,
+                            valueBoxHeight = 52.dp,
+                            textStyle = MaterialTheme.typography.headlineMedium,
+                            horizontalPadding = 8.dp
                         )
 
                         EditableTimeUnitColumn(
@@ -344,22 +346,16 @@ fun ScoreCounterTimePickerPage(
                                 isMinuteFocused = focused
                                 if (focused) {
                                     minuteBeforeFocus = minute
-                                    minuteInputText = ""
-                                } else {
-                                    minuteInputText = ""
                                 }
+                                minuteInputText = ""
                             },
                             onInputChanged = handleMinuteInput,
                             onIncrement = {
-                                focusManager.clearFocus()
                                 minuteInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 minute = (minute + 1) % 60
                             },
                             onDecrement = {
-                                focusManager.clearFocus()
                                 minuteInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 minute = (minute + 59) % 60
                             },
                             stepperHeight = 30.dp,
@@ -422,22 +418,16 @@ fun ScoreCounterTimePickerPage(
                                 isHourFocused = focused
                                 if (focused) {
                                     hourBeforeFocus = hour
-                                    hourInputText = ""
-                                } else {
-                                    hourInputText = ""
                                 }
+                                hourInputText = ""
                             },
                             onInputChanged = handleHourInput,
                             onIncrement = {
-                                focusManager.clearFocus()
                                 hourInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 hour = (hour + 1) % 24
                             },
                             onDecrement = {
-                                focusManager.clearFocus()
                                 hourInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 hour = (hour + 23) % 24
                             },
                             stepperHeight = 38.dp,
@@ -447,12 +437,11 @@ fun ScoreCounterTimePickerPage(
                             modifier = Modifier.weight(1f)
                         )
 
-                        Text(
-                            text = ":",
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp)
+                        TimeColonSeparator(
+                            stepperHeight = 38.dp,
+                            valueBoxHeight = 68.dp,
+                            textStyle = MaterialTheme.typography.displaySmall,
+                            horizontalPadding = 12.dp
                         )
 
                         EditableTimeUnitColumn(
@@ -467,22 +456,16 @@ fun ScoreCounterTimePickerPage(
                                 isMinuteFocused = focused
                                 if (focused) {
                                     minuteBeforeFocus = minute
-                                    minuteInputText = ""
-                                } else {
-                                    minuteInputText = ""
                                 }
+                                minuteInputText = ""
                             },
                             onInputChanged = handleMinuteInput,
                             onIncrement = {
-                                focusManager.clearFocus()
                                 minuteInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 minute = (minute + 1) % 60
                             },
                             onDecrement = {
-                                focusManager.clearFocus()
                                 minuteInputText = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 minute = (minute + 59) % 60
                             },
                             stepperHeight = 38.dp,
@@ -560,6 +543,51 @@ fun ScoreCounterTimePickerPage(
     }
 }
 
+/**
+ * Separatore ":" strutturalmente allineato al riquadro numerico centrale
+ * in qualsiasi orientamento (portrait/landscape) e scala font.
+ */
+@Composable
+private fun TimeColonSeparator(
+    stepperHeight: Dp,
+    valueBoxHeight: Dp,
+    textStyle: TextStyle,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = horizontalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // Spazio equivalente all'etichetta ("Ore" / "Minuti")
+        Text(
+            text = "",
+            style = MaterialTheme.typography.labelSmall
+        )
+
+        // Spazio equivalente allo stepper superiore
+        Spacer(modifier = Modifier.height(stepperHeight))
+
+        // Box con la stessa identica altezza del riquadro numerico
+        Box(
+            modifier = Modifier.height(valueBoxHeight),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = ":",
+                style = textStyle,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Spazio equivalente allo stepper inferiore
+        Spacer(modifier = Modifier.height(stepperHeight))
+    }
+}
+
 @Composable
 private fun EditableTimeUnitColumn(
     label: String,
@@ -579,6 +607,8 @@ private fun EditableTimeUnitColumn(
     haptic: HapticFeedback,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
+
     val boxContainerColor by animateColorAsState(
         targetValue = if (isFocused) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
@@ -630,24 +660,17 @@ private fun EditableTimeUnitColumn(
         )
 
         // Pulsante +1
-        Surface(
-            onClick = onIncrement,
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(stepperHeight)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.desc_aumenta_unita_tempo, label),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
+        RepeatableTimeStepButton(
+            icon = Icons.Filled.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.desc_aumenta_unita_tempo, label),
+            onPressStart = {
+                focusManager.clearFocus()
+            },
+            onStep = onIncrement,
+            height = stepperHeight,
+            haptic = haptic,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         // Riquadro centrale digitabile da tastiera
         Surface(
@@ -728,23 +751,118 @@ private fun EditableTimeUnitColumn(
         }
 
         // Pulsante -1
-        Surface(
-            onClick = onDecrement,
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(stepperHeight)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.desc_riduci_unita_tempo, label),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
+        RepeatableTimeStepButton(
+            icon = Icons.Filled.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.desc_riduci_unita_tempo, label),
+            onPressStart = {
+                focusManager.clearFocus()
+            },
+            onStep = onDecrement,
+            height = stepperHeight,
+            haptic = haptic,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * ====================================================================
+ * COMPONENTE UI: RepeatableTimeStepButton
+ * ====================================================================
+ * Pulsante con supporto a tocco singolo (Confirm) e pressione prolungata
+ * con accelerazione progressiva e singolo tick aptico pulito (TextHandleMove).
+ */
+@Composable
+private fun RepeatableTimeStepButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onPressStart: () -> Unit,
+    onStep: () -> Unit,
+    height: Dp,
+    haptic: HapticFeedback,
+    modifier: Modifier = Modifier
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val currentOnPressStart by rememberUpdatedState(onPressStart)
+    val currentOnStep by rememberUpdatedState(onStep)
+
+    var isPressed by remember { mutableStateOf(false) }
+
+    val containerColor by animateColorAsState(
+        targetValue = if (isPressed) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = tween(durationMillis = 120),
+        label = "stepButtonContainerColor"
+    )
+
+    val borderColor by animateColorAsState(
+        targetValue = if (isPressed) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)
+        },
+        animationSpec = tween(durationMillis = 120),
+        label = "stepButtonBorderColor"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+            .height(height)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    isPressed = true
+                    currentOnPressStart()
+
+                    var isAutoRepeating = false
+
+                    val repeatJob = coroutineScope.launch {
+                        delay(450L)
+                        isAutoRepeating = true
+
+                        currentOnStep()
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+
+                        var currentDelay = 200L
+                        val minDelay = 60L
+                        val stepReduction = 15L
+
+                        while (isActive) {
+                            delay(currentDelay)
+                            currentOnStep()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+
+                            if (currentDelay > minDelay) {
+                                currentDelay = (currentDelay - stepReduction).coerceAtLeast(minDelay)
+                            }
+                        }
+                    }
+
+                    waitForUpOrCancellation()
+
+                    repeatJob.cancel()
+                    isPressed = false
+
+                    if (!isAutoRepeating) {
+                        currentOnStep()
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    }
+                }
             }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
