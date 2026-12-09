@@ -4,7 +4,6 @@ package com.n380.scorecounter.ui.home
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
 import android.content.Context // Contesto Android per Intent di condivisione e risorse string
-import android.view.View // Riferimento alla View nativa per cattura Bitmap del grafico
 import androidx.compose.animation.AnimatedVisibility // Animazione fluida di apertura/chiusura dettagli card
 import androidx.compose.animation.animateColorAsState // Transizione cromatica del bordo card espansa
 import androidx.compose.animation.core.MutableTransitionState // Stato per rilevare il completamento dell'animazione
@@ -35,13 +34,10 @@ import androidx.compose.ui.draw.clip // Ritaglio angoli arrotondati per aree cli
 import androidx.compose.ui.graphics.graphicsLayer // Rotazione GPU-accelerated dell'icona chevron
 import androidx.compose.ui.hapticfeedback.HapticFeedback // Interfaccia motore vibrazione aptica
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipologie di feedback tattile
-import androidx.compose.ui.platform.ComposeView // Wrapper View per esportare il Composable in Bitmap
 import androidx.compose.ui.res.stringResource // Lettura stringhe localizzate da strings.xml
 import androidx.compose.ui.text.font.FontWeight // Pesi tipografici (Medium, SemiBold, Bold, ExtraBold)
 import androidx.compose.ui.text.style.TextOverflow // Troncamento pulito con puntini (...)
 import androidx.compose.ui.unit.dp // Unità Dp indipendente dalla densità
-import androidx.compose.ui.viewinterop.AndroidView // Ospita ComposeView dentro la gerarchia Compose
-import androidx.core.view.drawToBitmap // Estrazione Bitmap dal grafico per condivisione social
 import com.n380.scorecounter.R // Risorse XML del progetto
 import com.n380.scorecounter.model.MatchRecord // Modello dati della singola partita salvata
 import com.n380.scorecounter.model.getHistoricalCecchino // Calcolo premio storico Cecchino
@@ -60,8 +56,7 @@ import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.buildMatchShareText
 import com.n380.scorecounter.ui.common.formatDate
 import com.n380.scorecounter.ui.common.formatTime
-import com.n380.scorecounter.ui.common.launchShareIntent
-import com.n380.scorecounter.ui.common.launchShareIntentWithImage
+import com.n380.scorecounter.ui.common.shareMatchReport
 import kotlinx.coroutines.CoroutineScope // Scope coroutine per lancio Snackbar e condivisione
 import kotlinx.coroutines.launch // Avvio coroutine asincrone
 import java.text.SimpleDateFormat // Formattazione orario partita
@@ -100,10 +95,6 @@ fun MatchHistoryCard(
     // i pulsanti d'azione durante l'apertura/chiusura della card ed evitare tocchi accidentali.
     val expandedState = remember { MutableTransitionState(false) }
     val expanded = expandedState.targetState
-
-    // 📸 RIFERIMENTO ALLA VISTA: Salviamo un riferimento alla View di sistema
-    // per poter "fotografare" il grafico di questa specifica card.
-    var chartViewByCard by remember { mutableStateOf<View?>(null) }
 
     // Animazione fluida del bordo quando la card viene espansa
     val cardBorderColor by animateColorAsState(
@@ -600,41 +591,16 @@ fun MatchHistoryCard(
                                     }
                                 }
 
-                                // 🧠 TEORIA ANDROID VIEW WRAPPER PER CATTURA BITMAP:
-                                // Avvolgiamo ScoreChart in una ComposeView salvandone il riferimento in chartViewByCard
-                                // così da poter fotografare il grafico come immagine quando l'utente preme Condividi.
                                 val chartHeight = if (compact) 100.dp else 120.dp
                                 val chartTopPadding = if (compact) 4.dp else 8.dp
 
-                                AndroidView(
-                                    factory = { ctx ->
-                                        ComposeView(ctx).apply {
-                                            chartViewByCard = this
-                                            setContent {
-                                                ScoreChart(
-                                                    players = record.allPlayers,
-                                                    showExpandButton = false, // 🧠 UNICITÀ PULSANTE ESPANSIONE: Disattiva l'icona interna di espansione fullscreen in ScoreChart per eliminare la duplicazione visiva nelle card della HomeScreen
-                                                    modifier = Modifier
-                                                        .height(chartHeight)
-                                                        .fillMaxWidth()
-                                                        .padding(top = chartTopPadding)
-                                                )
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    update = { view ->
-                                        (view as ComposeView).setContent {
-                                            ScoreChart(
-                                                players = record.allPlayers,
-                                                showExpandButton = false, // 🧠 UNICITÀ PULSANTE ESPANSIONE: Disattiva l'icona interna di espansione fullscreen in ScoreChart per eliminare la duplicazione visiva nelle card della HomeScreen
-                                                modifier = Modifier
-                                                    .height(chartHeight)
-                                                    .fillMaxWidth()
-                                                    .padding(top = chartTopPadding)
-                                            )
-                                        }
-                                    }
+                                ScoreChart(
+                                    players = record.allPlayers,
+                                    showExpandButton = false, // 🧠 UNICITÀ PULSANTE ESPANSIONE: Disattiva l'icona interna di espansione fullscreen in ScoreChart per eliminare la duplicazione visiva nelle card della HomeScreen
+                                    modifier = Modifier
+                                        .height(chartHeight)
+                                        .fillMaxWidth()
+                                        .padding(top = chartTopPadding)
                                 )
                             }
                         }
@@ -730,20 +696,11 @@ fun MatchHistoryCard(
                                     )
 
                                     coroutineScope.launch {
-                                        try {
-                                            val bitmap = chartViewByCard?.drawToBitmap()
-                                            if (bitmap != null) {
-                                                launchShareIntentWithImage(
-                                                    context,
-                                                    shareText,
-                                                    bitmap
-                                                )
-                                            } else {
-                                                launchShareIntent(context, shareText)
-                                            }
-                                        } catch (_: Exception) {
-                                            launchShareIntent(context, shareText)
-                                        }
+                                        shareMatchReport(
+                                            context = context,
+                                            record = record,
+                                            shareText = shareText
+                                        )
                                     }
                                 },
                                 shape = RoundedCornerShape(actionBtnRadius),

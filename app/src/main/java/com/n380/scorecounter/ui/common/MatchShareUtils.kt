@@ -166,7 +166,12 @@ fun buildMatchShareText(
             }
 
             lumacaData?.let { (name, value) ->
-                appendLine("🐌 *${context.getString(R.string.premio_lumaca)}:* $name (${context.getString(R.string.label_variazioni, value)})")
+                val variationsText = if (value == 1) {
+                    context.getString(R.string.label_una_variazione)
+                } else {
+                    context.getString(R.string.label_variazioni, value)
+                }
+                appendLine("🐌 *${context.getString(R.string.premio_lumaca)}:* $name ($variationsText)")
             }
 
             dieselData?.let { (name, value) ->

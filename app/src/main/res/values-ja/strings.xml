@@ -248,6 +248,7 @@
     <string name="label_turni">%d ターン</string>
     <string name="label_sorpassi">%d 回追い抜き</string>
     <string name="label_variazioni">%d 回変動</string>
+    <string name="label_una_variazione">1 回変動</string>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 

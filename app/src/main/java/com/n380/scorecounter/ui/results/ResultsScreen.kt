@@ -36,9 +36,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.ComposeView
-import androidx.core.view.drawToBitmap
 import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso agli ID
 import com.n380.scorecounter.model.PlayerRecord
 import com.n380.scorecounter.model.calculateRankings
@@ -49,11 +46,9 @@ import com.n380.scorecounter.ui.counter.PlayerResultCard
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.buildMatchShareText
 import com.n380.scorecounter.ui.common.formatTime
-import com.n380.scorecounter.ui.common.launchShareIntent
-import com.n380.scorecounter.ui.common.launchShareIntentWithImage
+import com.n380.scorecounter.ui.common.shareMatchReport
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.launch
-import android.view.View
 import com.n380.scorecounter.ui.settings.ChartGuideDialog
 
 // ====================================================================
@@ -119,9 +114,6 @@ fun ResultsScreen(
     }
 
     val coroutineScope = rememberCoroutineScope()
-    // 📸 RIFERIMENTO ALLA VISTA: Salviamo un riferimento alla View di sistema
-    // per poter "fotografare" il grafico quando premiamo condividi.
-    var chartView by remember { mutableStateOf<View?>(null) }
 
     // ====================================================================
     // PREVENZIONE DOPPIO CLICK (Debounce)
@@ -492,7 +484,17 @@ fun ResultsScreen(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                        val shareTimestamp = currentMatch?.timestamp ?: System.currentTimeMillis()
                                         val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+                                        val playersForShare = viewModel.players.map {
+                                            PlayerRecord(
+                                                name = it.name,
+                                                score = it.score,
+                                                scoreHistory = it.scoreHistory.toList(),
+                                                fireComboCount = it.fireComboCount,
+                                                color = it.color
+                                            )
+                                        }
 
                                         val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
                                         val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
@@ -508,7 +510,7 @@ fun ResultsScreen(
                                             context = context,
                                             title = finalTitle,
                                             durationSeconds = viewModel.matchDurationSeconds,
-                                            timestamp = System.currentTimeMillis(),
+                                            timestamp = shareTimestamp,
                                             rankedPlayersData = playersData,
                                             cecchinoData = mappedCecchino,
                                             inarrestabileData = mappedInarrestabile,
@@ -523,19 +525,17 @@ fun ResultsScreen(
                                             note = currentNote
                                         )
 
-                                    coroutineScope.launch {
-                                        try {
-                                            val bitmap = chartView?.drawToBitmap()
-                                            if (bitmap != null) {
-                                                launchShareIntentWithImage(context, shareText, bitmap)
-                                            } else {
-                                                launchShareIntent(context, shareText)
-                                            }
-                                        } catch (e: Exception) {
-                                            launchShareIntent(context, shareText)
+                                        coroutineScope.launch {
+                                            shareMatchReport(
+                                                context = context,
+                                                title = finalTitle,
+                                                players = playersForShare,
+                                                durationSeconds = viewModel.matchDurationSeconds,
+                                                timestamp = shareTimestamp,
+                                                shareText = shareText
+                                            )
                                         }
-                                    }
-                                },
+                                    },
                                 modifier = Modifier.size(38.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -671,38 +671,12 @@ fun ResultsScreen(
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
-                                        // 📸 ANDROID VIEW WRAPPER: Usiamo un ponte tra Compose e il sistema View classico.
-                                        // Questo ci permette di ottenere un riferimento fisico (chartView) che Android
-                                        // sa come fotografare (drawToBitmap).
-                                        AndroidView(
-                                            factory = { ctx ->
-                                                ComposeView(ctx).apply {
-                                                    // Salviamo il riferimento alla vista appena creata
-                                                    chartView = this
-                                                    setContent {
-                                                        ScoreChart(
-                                                            players = recordsForChart,
-                                                            isDetailed = true,
-                                                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA
-                                                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
-                                                            modifier = Modifier.fillMaxSize().padding(12.dp)
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
-                                            update = { view ->
-                                                // Se i dati cambiano, aggiorniamo il contenuto interno della vista
-                                                (view as ComposeView).setContent {
-                                                    ScoreChart(
-                                                        players = recordsForChart,
-                                                        isDetailed = true,
-                                                        showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA
-                                                        durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
-                                                        modifier = Modifier.fillMaxSize().padding(12.dp)
-                                                    )
-                                                }
-                                            }
+                                        ScoreChart(
+                                            players = recordsForChart,
+                                            isDetailed = true,
+                                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA
+                                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
+                                            modifier = Modifier.fillMaxSize().padding(12.dp)
                                         )
                                     }
                                 }

@@ -248,6 +248,7 @@
     <string name="label_turni">%d tours</string>
     <string name="label_sorpassi">%d dépassements</string>
     <string name="label_variazioni">%d variations</string>
+    <string name="label_una_variazione">1 variation</string>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 

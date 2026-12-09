@@ -248,6 +248,7 @@
     <string name="label_turni">%d turnos</string>
     <string name="label_sorpassi">%d adelantamientos</string>
     <string name="label_variazioni">%d variaciones</string>
+    <string name="label_una_variazione">1 variación</string>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s y %2$s</string>
 

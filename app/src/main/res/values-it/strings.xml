@@ -248,6 +248,7 @@
     <string name="label_turni">%d turni</string>
     <string name="label_sorpassi">%d sorpassi</string>
     <string name="label_variazioni">%d variazioni</string>
+    <string name="label_una_variazione">1 variazione</string>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s e %2$s</string>
 

@@ -1,6 +1,5 @@
 package com.n380.scorecounter.ui.results
 
-import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -24,14 +23,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.drawToBitmap
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.model.PlayerRecord
@@ -41,8 +37,7 @@ import com.n380.scorecounter.ui.common.ConfettiExplosion
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.buildMatchShareText
 import com.n380.scorecounter.ui.common.formatTime
-import com.n380.scorecounter.ui.common.launchShareIntent
-import com.n380.scorecounter.ui.common.launchShareIntentWithImage
+import com.n380.scorecounter.ui.common.shareMatchReport
 import com.n380.scorecounter.ui.counter.AwardCard
 import com.n380.scorecounter.ui.counter.PlayerResultCard
 import com.n380.scorecounter.ui.settings.ChartGuideDialog
@@ -81,9 +76,6 @@ fun ResultsScreenLandscape(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-
-    // 📸 RIFERIMENTO VIEW PER CONDIVISIONE BITMAP
-    var chartView by remember { mutableStateOf<View?>(null) }
     var showChartInfoDialog by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
 
@@ -244,7 +236,17 @@ fun ResultsScreenLandscape(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                            val shareTimestamp = currentMatch?.timestamp ?: System.currentTimeMillis()
                                             val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+                                            val playersForShare = viewModel.players.map {
+                                                PlayerRecord(
+                                                    name = it.name,
+                                                    score = it.score,
+                                                    scoreHistory = it.scoreHistory.toList(),
+                                                    fireComboCount = it.fireComboCount,
+                                                    color = it.color
+                                                )
+                                            }
 
                                             val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
                                             val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
@@ -260,7 +262,7 @@ fun ResultsScreenLandscape(
                                                 context = context,
                                                 title = finalTitle,
                                                 durationSeconds = viewModel.matchDurationSeconds,
-                                                timestamp = System.currentTimeMillis(),
+                                                timestamp = shareTimestamp,
                                                 rankedPlayersData = playersData,
                                                 cecchinoData = mappedCecchino,
                                                 inarrestabileData = mappedInarrestabile,
@@ -276,20 +278,14 @@ fun ResultsScreenLandscape(
                                             )
 
                                             coroutineScope.launch {
-                                                try {
-                                                    val bitmap = chartView?.drawToBitmap()
-                                                    if (bitmap != null) {
-                                                        launchShareIntentWithImage(
-                                                            context,
-                                                            shareText,
-                                                            bitmap
-                                                        )
-                                                    } else {
-                                                        launchShareIntent(context, shareText)
-                                                    }
-                                                } catch (e: Exception) {
-                                                    launchShareIntent(context, shareText)
-                                                }
+                                                shareMatchReport(
+                                                    context = context,
+                                                    title = finalTitle,
+                                                    players = playersForShare,
+                                                    durationSeconds = viewModel.matchDurationSeconds,
+                                                    timestamp = shareTimestamp,
+                                                    shareText = shareText
+                                                )
                                             }
                                         },
                                         modifier = Modifier.size(34.dp),
@@ -453,39 +449,18 @@ fun ResultsScreenLandscape(
                         PlayerRecord(it.name, it.score, it.scoreHistory.toList(), it.fireComboCount, it.color)
                     }
 
-                    // CONTAINER DEL GRAFICO CON FOTOCAMERA BITMAP (Altezza estesa a 270.dp per massima leggibilità della curva in landscape)
+                    // CONTAINER DEL GRAFICO (Altezza estesa a 270.dp per massima leggibilità della curva in landscape)
                     Card(
                         modifier = Modifier.fillMaxWidth().height(270.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        AndroidView(
-                            factory = { ctx ->
-                                ComposeView(ctx).apply {
-                                    chartView = this
-                                    setContent {
-                                        ScoreChart(
-                                            players = recordsForChart,
-                                            isDetailed = true,
-                                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
-                                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
-                                            modifier = Modifier.fillMaxSize().padding(12.dp)
-                                        )
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                            update = { view ->
-                                (view as ComposeView).setContent {
-                                    ScoreChart(
-                                        players = recordsForChart,
-                                        isDetailed = true,
-                                        showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
-                                        durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
-                                        modifier = Modifier.fillMaxSize().padding(12.dp)
-                                    )
-                                }
-                            }
+                        ScoreChart(
+                            players = recordsForChart,
+                            isDetailed = true,
+                            showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
+                            durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
+                            modifier = Modifier.fillMaxSize().padding(12.dp)
                         )
                     }
 
