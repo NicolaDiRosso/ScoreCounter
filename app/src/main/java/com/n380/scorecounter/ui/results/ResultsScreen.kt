@@ -1,5 +1,6 @@
 package com.n380.scorecounter.ui.results
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -454,29 +455,64 @@ fun ResultsScreen(
                                     .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             )
 
-                            // Gruppo pulsanti azione circolari affiancati (Nota e Condividi) senza separatore tra di essi
+                            // Gruppo pulsanti azione affiancati (Nota e Condividi) senza separatore tra di essi
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                // PULSANTE NOTA PARTITA (Squadrato con angoli arrotondati, coordinato con Condividi)
-                                FilledTonalIconButton(
+                                // 🧠 GERARCHIA CROMATICA E RIQUADRO DEL PULSANTE NOTA (Material 3 Expressive):
+                                // - Nota assente (vuota): riquadro `secondaryContainer` ben definito con bordo `outline.copy(alpha = 0.35f)`
+                                //   ed icona tracciata `Outlined.EditNote`. Il pulsante è chiaramente identificabile come bottone attivo.
+                                // - Nota presente (salvata): riquadro primario pieno `primary` con icona piena `Filled.EditNote`.
+                                val noteContainerColor by animateColorAsState(
+                                    targetValue = if (hasNote) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    },
+                                    animationSpec = tween(durationMillis = 220),
+                                    label = "noteContainerColor"
+                                )
+
+                                val noteContentColor by animateColorAsState(
+                                    targetValue = if (hasNote) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    },
+                                    animationSpec = tween(durationMillis = 220),
+                                    label = "noteContentColor"
+                                )
+
+                                val noteBorderColor by animateColorAsState(
+                                    targetValue = if (hasNote) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                    },
+                                    animationSpec = tween(durationMillis = 220),
+                                    label = "noteBorderColor"
+                                )
+
+                                // PULSANTE NOTA PARTITA (Squadrato con riquadro visibile 14.dp, coordinato con Condividi)
+                                Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showNoteDialog = true
                                     },
                                     modifier = Modifier.size(38.dp),
                                     shape = RoundedCornerShape(14.dp),
-                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = if (hasNote) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = if (hasNote) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
+                                    color = noteContainerColor,
+                                    border = BorderStroke(1.dp, noteBorderColor)
                                 ) {
-                                    Icon(
-                                        imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
-                                        contentDescription = stringResource(R.string.desc_icona_nota_partita),
-                                        modifier = Modifier.size(19.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
+                                            contentDescription = stringResource(R.string.desc_icona_nota_partita),
+                                            tint = noteContentColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
 
                                 val activeColorScheme = MaterialTheme.colorScheme
