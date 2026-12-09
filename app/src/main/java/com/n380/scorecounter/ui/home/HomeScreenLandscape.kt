@@ -470,7 +470,8 @@ private fun HomeHistoryGridTableContent(
             HistoryFilterChipsRow(
                 filterState = filterState,
                 haptic = haptic,
-                compact = true
+                compact = true,
+                matchingCount = filteredHistory.size
             )
         }
 

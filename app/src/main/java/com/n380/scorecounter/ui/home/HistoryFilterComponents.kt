@@ -1024,7 +1024,10 @@
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.FilterList,
@@ -1033,32 +1036,31 @@
                         modifier = Modifier.size(if (isLandscapeCompact) 22.dp else 26.dp)
                     )
 
-                    Column {
-                        Text(
-                            text = stringResource(R.string.titolo_filtri_storico),
-                            style = if (isLandscapeCompact) {
-                                MaterialTheme.typography.titleMedium
-                            } else {
-                                MaterialTheme.typography.titleLarge
-                            },
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (!isLandscapeCompact) {
-                            Text(
-                                text = if (filterState.hasActiveFilters) {
-                                    val count = filterState.activeFilterCount
-                                    if (count == 1) {
-                                        stringResource(R.string.label_un_filtro_attivo)
-                                    } else {
-                                        stringResource(R.string.label_filtri_attivi, count)
-                                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AutoResizedText(
+                                text = stringResource(R.string.titolo_filtri_storico),
+                                style = if (isLandscapeCompact) {
+                                    MaterialTheme.typography.titleMedium
                                 } else {
-                                    stringResource(R.string.desc_filtri_storico)
+                                    MaterialTheme.typography.titleLarge
                                 },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+
+                            if (isLandscapeCompact && matchingCount != null) {
+                                FilterMatchingCountText(matchingCount = matchingCount)
+                            }
+                        }
+
+                        if (!isLandscapeCompact && matchingCount != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            FilterMatchingCountText(matchingCount = matchingCount)
                         }
                     }
                 }
@@ -1196,20 +1198,56 @@
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    val confirmLabel = when (matchingCount) {
-                        null -> stringResource(R.string.btn_applica_filtri)
-                        0 -> stringResource(R.string.btn_mostra_zero_sfide)
-                        1 -> stringResource(R.string.btn_mostra_una_sfida)
-                        else -> stringResource(R.string.btn_mostra_sfide, matchingCount)
-                    }
                     AutoResizedText(
-                        text = confirmLabel,
+                        text = stringResource(R.string.btn_applica),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun FilterMatchingCountText(
+        matchingCount: Int,
+        modifier: Modifier = Modifier
+    ) {
+        val contentColor by animateColorAsState(
+            targetValue = if (matchingCount == 0) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            animationSpec = tween(180),
+            label = "matchingTextContent"
+        )
+
+        val labelText = when (matchingCount) {
+            0 -> stringResource(R.string.btn_mostra_zero_sfide)
+            1 -> stringResource(R.string.btn_mostra_una_sfida)
+            else -> stringResource(R.string.btn_mostra_sfide, matchingCount)
+        }
+
+        AnimatedContent(
+            targetState = labelText,
+            transitionSpec = {
+                fadeIn(tween(150)).togetherWith(fadeOut(tween(100)))
+            },
+            label = "matchingCountLabel",
+            modifier = modifier
+        ) { currentLabel ->
+            Text(
+                text = currentLabel,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFeatureSettings = "tnum"
+                ),
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 

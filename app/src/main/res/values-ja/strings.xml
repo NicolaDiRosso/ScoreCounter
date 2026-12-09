@@ -59,10 +59,7 @@
     <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
     <!-- ==================================================================== -->
     <string name="titolo_filtri_storico">履歴をフィルター</string>
-    <string name="label_un_filtro_attivo">1個の有効なフィルター</string>
-    <string name="label_filtri_attivi">%d個の有効なフィルター</string>
-    <string name="desc_filtri_storico">期間と特徴を組み合わせる</string>
-    <string name="btn_applica_filtri">フィルターを適用</string>
+
     <string name="btn_mostra_zero_sfide">0件の試合が見つかりませんでした</string>
     <string name="btn_mostra_una_sfida">1件の試合を表示</string>
     <string name="btn_mostra_sfide">%d件の試合を表示</string>

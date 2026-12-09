@@ -770,7 +770,8 @@ fun HomeScreen(
                             HistoryFilterChipsRow(
                                 filterState = filterState,
                                 haptic = haptic,
-                                compact = false
+                                compact = false,
+                                matchingCount = filteredHistory.size
                             )
                         }
 
