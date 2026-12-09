@@ -6,22 +6,30 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -35,36 +43,22 @@ import com.n380.scorecounter.R
 import com.n380.scorecounter.model.MatchRecord
 import com.n380.scorecounter.model.PlayerRecord
 import com.n380.scorecounter.model.calculateRankings
+import com.n380.scorecounter.ui.theme.ScoreCounterTheme
+import com.n380.scorecounter.ui.theme.Typography
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // ====================================================================
-// PALETTE DEDICATA ALLA CARD GRAFICA CONDIVISA (ALTO CONTRASTO)
-// ====================================================================
-private val ShareCardDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF93C5FD),
-    onPrimary = Color(0xFF0F172A),
-    primaryContainer = Color(0xFF1E3A8A),
-    onPrimaryContainer = Color(0xFFDBEAFE),
-    secondary = Color(0xFFA5B4FC),
-    surface = Color(0xFF131C31),
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFFCBD5E1),
-    outline = Color(0xFF475569)
-)
-
-// ====================================================================
 // MOTORE DI GENERAZIONE TESTO CONDIVISIONE (WHATSAPP / TELEGRAM / TXT)
 // ====================================================================
 /**
- * 🧠 LEZIONE TEORICA I18N: Dependency Injection e Funzioni di Business
- * Questa NON è una funzione @Composable, quindi non possiamo usare stringResource() qui dentro.
- * Riceve il `Context` di Android per leggere le stringhe localizzate da `strings.xml`
- * e formatta il riepilogo della partita in stile compatto e moderno (Proposta A),
- * evitando righe spezzate su WhatsApp/Telegram e restando leggibile anche in `.txt`.
+- 🧠 LEZIONE TEORICA I18N: Dependency Injection e Funzioni di Business
+- Questa NON è una funzione @Composable, quindi non possiamo usare stringResource() qui dentro.
+- Riceve il `Context` di Android per leggere le stringhe localizzate da `strings.xml`
+- e formatta il riepilogo della partita in stile compatto e moderno (Proposta A),
+- evitando righe spezzate su WhatsApp/Telegram e restando leggibile anche in `.txt`.
  */
 fun buildMatchShareText(
     context: Context,
@@ -195,14 +189,13 @@ fun buildMatchShareText(
 }
 
 // ====================================================================
-// CARD GRAFICA PER L'ESPORTAZIONE DEL GRAFICO (TITOLO + SCORECHART)
+// CARD GRAFICA PER L'ESPORTAZIONE DEL GRAFICO (TITOLO + SCORECHART + LEGENDA)
 // ====================================================================
 /**
- * Composable dedicato al rendering offscreen dell'immagine condivisa:
- * mostra il titolo della sfida in alto e il solo grafico `ScoreChart`
- * (senza la barra dei partecipanti, già elencati nella classifica testuale)
- * con margini laterali ampi affinché gli assi ("Inizio", "Metà", "Fine")
- * siano nitidi e mai tagliati sui bordi.
+- Composable dedicato al rendering offscreen dell'immagine condivisa:
+- sincronizza automaticamente la palette Material 3 attiva nell'app (Chiaro/Scuro + Material You),
+- mostra il titolo della sfida, il grafico `ScoreChart` e una griglia compatta a 2 colonne con
+- i partecipanti (colore linea, posizione, nome e punteggio) in stile coerente con le card dell'app.
  */
 @Composable
 fun MatchShareChartCard(
@@ -210,32 +203,41 @@ fun MatchShareChartCard(
     players: List<PlayerRecord>,
     durationSeconds: Long = 0L,
     timestamp: Long = 0L,
+    isLowestScoreWins: Boolean = false,
+    colorScheme: ColorScheme? = null,
     modifier: Modifier = Modifier
 ) {
-    MaterialTheme(colorScheme = ShareCardDarkColorScheme) {
+    val content: @Composable () -> Unit = {
+        val sortedPlayers = if (isLowestScoreWins) {
+            players.sortedBy { it.score }
+        } else {
+            players.sortedByDescending { it.score }
+        }
+        val rankedPlayers = calculateRankings(sortedPlayers) { it.score }
+
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF0B1120),
-                            Color(0xFF111C35)
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                         )
                     )
                 )
-                .padding(18.dp)
+                .padding(16.dp)
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF16223B),
-                border = BorderStroke(1.dp, Color(0xFF334155))
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Riga superiore: badge sezione + durata/data compatte
@@ -246,13 +248,16 @@ fun MatchShareChartCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF93C5FD).copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, Color(0xFF93C5FD).copy(alpha = 0.28f))
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                            )
                         ) {
                             Text(
                                 text = stringResource(R.string.titolo_andamento_punteggi),
-                                color = Color(0xFF93C5FD),
-                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -267,8 +272,10 @@ fun MatchShareChartCard(
                         if (subMeta.isNotEmpty()) {
                             Text(
                                 text = subMeta,
-                                color = Color(0xFF94A3B8),
-                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1
                             )
@@ -278,30 +285,60 @@ fun MatchShareChartCard(
                     // Titolo della sfida in grande evidenza
                     Text(
                         text = title,
-                        color = Color(0xFFF8FAFC),
-                        fontSize = 21.sp,
-                        lineHeight = 26.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    // Contenitore del solo grafico (showLegend = false) con padding laterale extra per proteggere "Fine"
+                    // Contenitore del grafico (showLegend = false perché usiamo la griglia dedicata sotto)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF0F172A),
-                        border = BorderStroke(1.dp, Color(0xFF1E293B))
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
                     ) {
                         ScoreChart(
                             players = players,
                             showExpandButton = false,
                             showLegend = false,
+                            durationSeconds = durationSeconds,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(200.dp)
                                 .padding(horizontal = 20.dp, vertical = 14.dp)
                         )
+                    }
+
+                    // Griglia compatta a 2 colonne con i partecipanti (colore linea, posizione, nome, punteggio)
+                    if (rankedPlayers.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rankedPlayers.chunked(2).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(IntrinsicSize.Max),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowItems.forEach { (player, position) ->
+                                        ShareParticipantLegendCard(
+                                            player = player,
+                                            position = position,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        )
+                                    }
+                                    if (rowItems.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // Watermark discreto in basso a destra
@@ -311,12 +348,161 @@ fun MatchShareChartCard(
                     ) {
                         Text(
                             text = stringResource(R.string.app_name),
-                            color = Color(0xFF64748B),
-                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
+            }
+        }
+    }
+
+    if (colorScheme != null) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    } else {
+        ScoreCounterTheme(content = content)
+    }
+}
+
+/**
+- Card compatta partecipante per la legenda dell'immagine condivisa:
+- richiama l'estetica di `PlayerResultCard` (barra laterale colorata + sfondo tenue)
+- e della legenda di `ScoreChart` (swatch colore della linea), con badge podio
+- Oro / Argento / Bronzo e supporto fino a 2 righe per i nomi più lunghi.
+ */
+@Composable
+private fun ShareParticipantLegendCard(
+    player: PlayerRecord,
+    position: Int,
+    modifier: Modifier = Modifier
+) {
+    val playerColor = Color(player.color)
+    val isWinner = position == 1
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    // Gerarchia cromatica pulita per podio (Oro, Argento, Bronzo) e badge neutro per 4°+
+    val (badgeBg, badgeBorder, badgeTextColor) = when (position) {
+        1 -> Triple(
+            Color(0xFFFFB300).copy(alpha = if (isDarkSurface) 0.22f else 0.18f),
+            Color(0xFFFFB300).copy(alpha = if (isDarkSurface) 0.55f else 0.65f),
+            if (isDarkSurface) Color(0xFFFFD54F) else Color(0xFF9A6700)
+        )
+        2 -> Triple(
+            Color(0xFF94A3B8).copy(alpha = if (isDarkSurface) 0.22f else 0.18f),
+            Color(0xFF94A3B8).copy(alpha = if (isDarkSurface) 0.50f else 0.55f),
+            if (isDarkSurface) Color(0xFFE2E8F0) else Color(0xFF334155)
+        )
+        3 -> Triple(
+            Color(0xFFCD7F32).copy(alpha = if (isDarkSurface) 0.22f else 0.16f),
+            Color(0xFFCD7F32).copy(alpha = if (isDarkSurface) 0.50f else 0.55f),
+            if (isDarkSurface) Color(0xFFFDBA74) else Color(0xFF9A3412)
+        )
+        else -> Triple(
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    val trophyTint = if (isDarkSurface) Color(0xFFFFCA28) else Color(0xFFD97706)
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isWinner) 1.5.dp else 1.dp,
+            color = playerColor.copy(alpha = if (isWinner) 0.70f else 0.35f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(playerColor.copy(alpha = if (isWinner) 0.15f else 0.08f))
+                .drawBehind {
+                    drawRect(
+                        color = playerColor,
+                        size = Size(width = 6.dp.toPx(), height = size.height)
+                    )
+                }
+                .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(7.dp),
+                    color = badgeBg,
+                    border = BorderStroke(1.dp, badgeBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        if (isWinner) {
+                            Icon(
+                                imageVector = Icons.Filled.EmojiEvents,
+                                contentDescription = null,
+                                tint = trophyTint,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                        Text(
+                            text = "$position°",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = badgeTextColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.label_punti, player.score),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(playerColor)
+                )
+                AutoResizedText(
+                    text = player.name,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        lineHeight = 17.sp
+                    ),
+                    fontWeight = if (isWinner) FontWeight.ExtraBold else FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -332,16 +518,18 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * Renderizza offscreen `MatchShareChartCard` (Titolo sfida + Grafico ottimizzato)
- * producendo una `Bitmap` nitida senza tagli sugli assi, indipendente dalle dimensioni
- * della card sullo schermo.
+- Renderizza offscreen `MatchShareChartCard` (Titolo sfida + Grafico ottimizzato + Legenda)
+- producendo una `Bitmap` nitida senza tagli sugli assi né limiti di altezza schermo,
+- indipendente dalle dimensioni dello schermo del dispositivo.
  */
 suspend fun captureMatchChartBitmap(
     context: Context,
     title: String,
     players: List<PlayerRecord>,
     durationSeconds: Long = 0L,
-    timestamp: Long = 0L
+    timestamp: Long = 0L,
+    isLowestScoreWins: Boolean = false,
+    colorScheme: ColorScheme? = null
 ): Bitmap? {
     val hasValidChart = players.any { (it.scoreHistory ?: emptyList()).size > 1 }
     if (!hasValidChart) return null
@@ -360,7 +548,9 @@ suspend fun captureMatchChartBitmap(
                 title = title,
                 players = players,
                 durationSeconds = durationSeconds,
-                timestamp = timestamp
+                timestamp = timestamp,
+                isLowestScoreWins = isLowestScoreWins,
+                colorScheme = colorScheme
             )
         }
     }
@@ -371,11 +561,20 @@ suspend fun captureMatchChartBitmap(
     )
 
     return try {
-        // Attende due frame Compose per completare composizione, misura e sub-layout del grafico
-        withFrameNanos { }
-        withFrameNanos { }
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(targetWidthPx, View.MeasureSpec.EXACTLY)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
 
-        if (composeView.width > 0 && composeView.height > 0) {
+        // Attende il primo frame Compose e misura senza vincoli di altezza dello schermo
+        withFrameNanos { }
+        composeView.measure(widthSpec, heightSpec)
+        composeView.layout(0, 0, composeView.measuredWidth, composeView.measuredHeight)
+
+        // Secondo frame per completare eventuali sub-layout (es. grafico) e riallineare l'altezza finale
+        withFrameNanos { }
+        composeView.measure(widthSpec, heightSpec)
+        composeView.layout(0, 0, composeView.measuredWidth, composeView.measuredHeight)
+
+        if (composeView.measuredWidth > 0 && composeView.measuredHeight > 0) {
             composeView.drawToBitmap()
         } else {
             null
@@ -388,14 +587,15 @@ suspend fun captureMatchChartBitmap(
 }
 
 /**
- * Punto di ingresso unico per condividere una partita salvata (`MatchRecord`):
- * genera automaticamente l'immagine con Titolo + Grafico ottimizzato (se disponibile)
- * e la allega al report testuale tramite il selettore di sistema Android.
+- Punto di ingresso unico per condividere una partita salvata (`MatchRecord`):
+- genera automaticamente l'immagine con Titolo + Grafico ottimizzato (se disponibile)
+- e la allega al report testuale tramite il selettore di sistema Android.
  */
 suspend fun shareMatchReport(
     context: Context,
     record: MatchRecord,
-    shareText: String
+    shareText: String,
+    colorScheme: ColorScheme? = null
 ) {
     shareMatchReport(
         context = context,
@@ -403,13 +603,15 @@ suspend fun shareMatchReport(
         players = record.allPlayers,
         durationSeconds = record.durationSeconds,
         timestamp = record.timestamp,
-        shareText = shareText
+        shareText = shareText,
+        isLowestScoreWins = record.isLowestScoreWins,
+        colorScheme = colorScheme
     )
 }
 
 /**
- * Overload diretto per schermate che dispongono dei singoli campi della partita
- * (es. `ResultsScreen` a fine partita).
+- Overload diretto per schermate che dispongono dei singoli campi della partita
+- (es. `ResultsScreen` a fine partita).
  */
 suspend fun shareMatchReport(
     context: Context,
@@ -417,7 +619,9 @@ suspend fun shareMatchReport(
     players: List<PlayerRecord>,
     durationSeconds: Long = 0L,
     timestamp: Long = 0L,
-    shareText: String
+    shareText: String,
+    isLowestScoreWins: Boolean = false,
+    colorScheme: ColorScheme? = null
 ) {
     // 🧠 DISPATCHER SWITCHING:
     // 1. Il rendering e cattura della ComposeView deve essere eseguito sul Main/UI Thread
@@ -427,7 +631,9 @@ suspend fun shareMatchReport(
             title = title,
             players = players,
             durationSeconds = durationSeconds,
-            timestamp = timestamp
+            timestamp = timestamp,
+            isLowestScoreWins = isLowestScoreWins,
+            colorScheme = colorScheme
         )
     }
 
@@ -445,9 +651,9 @@ suspend fun shareMatchReport(
 // GESTORE INTENT DI SISTEMA (OS COMMUNICATION)
 // ====================================================================
 /**
- * Isola l'implementazione specifica di Android (Context e Intent).
- * Mantenere la logica di UI separata dalla logica di Sistema Operativo
- * è un pilastro della Clean Architecture.
+- Isola l'implementazione specifica di Android (Context e Intent).
+- Mantenere la logica di UI separata dalla logica di Sistema Operativo
+- è un pilastro della Clean Architecture.
  */
 fun launchShareIntent(context: Context, shareText: String) {
     val sendIntent = Intent().apply {
@@ -461,10 +667,10 @@ fun launchShareIntent(context: Context, shareText: String) {
 }
 
 /**
- * Esegue la condivisione combinata di Testo + Immagine (Bitmap).
- * 1. Salva il Bitmap nella cache temporanea.
- * 2. Ottiene un Uri sicuro tramite FileProvider.
- * 3. Lancia l'Intent ACTION_SEND.
+- Esegue la condivisione combinata di Testo + Immagine (Bitmap).
+- 1. Salva il Bitmap nella cache temporanea.
+- 2. Ottiene un Uri sicuro tramite FileProvider.
+- 3. Lancia l'Intent ACTION_SEND.
  */
 fun launchShareIntentWithImage(context: Context, shareText: String, bitmap: Bitmap) {
     try {

@@ -479,6 +479,8 @@ fun ResultsScreen(
                                     )
                                 }
 
+                                val activeColorScheme = MaterialTheme.colorScheme
+
                                 // PULSANTE CONDIVIDI RISULTATI (Stondatura 14.dp concentrica con la Card da 24.dp)
                                 FilledTonalIconButton(
                                     onClick = {
@@ -532,7 +534,9 @@ fun ResultsScreen(
                                                 players = playersForShare,
                                                 durationSeconds = viewModel.matchDurationSeconds,
                                                 timestamp = shareTimestamp,
-                                                shareText = shareText
+                                                shareText = shareText,
+                                                isLowestScoreWins = viewModel.isLowestScoreWins,
+                                                colorScheme = activeColorScheme
                                             )
                                         }
                                     },

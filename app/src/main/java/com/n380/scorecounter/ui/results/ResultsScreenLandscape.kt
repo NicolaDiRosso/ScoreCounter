@@ -231,6 +231,8 @@ fun ResultsScreenLandscape(
                                         )
                                     }
 
+                                    val activeColorScheme = MaterialTheme.colorScheme
+
                                     // PULSANTE CONDIVIDI RISULTATI (Allineato sulla riga dei metadati)
                                     FilledTonalIconButton(
                                         onClick = {
@@ -284,7 +286,9 @@ fun ResultsScreenLandscape(
                                                     players = playersForShare,
                                                     durationSeconds = viewModel.matchDurationSeconds,
                                                     timestamp = shareTimestamp,
-                                                    shareText = shareText
+                                                    shareText = shareText,
+                                                    isLowestScoreWins = viewModel.isLowestScoreWins,
+                                                    colorScheme = activeColorScheme
                                                 )
                                             }
                                         },

@@ -654,6 +654,7 @@ fun MatchHistoryCard(
                         // (expandedState.isIdle && expandedState.currentState). Durante l'apertura o la chiusura della card,
                         // i tocchi accidentali sui pulsanti Condividi ed Elimina vengono ignorati per prevenire cancellazioni o condivisioni non intenzionali.
                         val isActionsEnabled = expandedState.isIdle && expandedState.currentState
+                        val activeColorScheme = MaterialTheme.colorScheme
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -699,7 +700,8 @@ fun MatchHistoryCard(
                                         shareMatchReport(
                                             context = context,
                                             record = record,
-                                            shareText = shareText
+                                            shareText = shareText,
+                                            colorScheme = activeColorScheme
                                         )
                                     }
                                 },

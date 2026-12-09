@@ -217,7 +217,8 @@ fun AutoResizedText(
     style: TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = style.color,
     fontWeight: FontWeight? = style.fontWeight,
-    textAlign: TextAlign? = style.textAlign
+    textAlign: TextAlign? = style.textAlign,
+    maxLines: Int = 1
 ) {
     // 🧠 SICUREZZA DIMENSIONE FONT (PROTEZIONE ANTI-CRASH):
     // Se `style.fontSize` non è specificato (Unspecified), impostiamo una dimensione base di 16.sp
@@ -252,8 +253,8 @@ fun AutoResizedText(
         style = resizedStyle,
         color = color,
         fontWeight = fontWeight,
-        softWrap = false,
-        maxLines = 1,
+        softWrap = maxLines > 1,
+        maxLines = maxLines,
         onTextLayout = { result ->
             if (result.hasVisualOverflow) {
                 if (resizedStyle.fontSize.isSpecified && resizedStyle.fontSize.value > 8f) {
