@@ -57,6 +57,44 @@
     <string name="testo_copyright">© 2026 Creato da NicolA380✈️\nTutti i diritti sono riservati.</string>
 
     <!-- ==================================================================== -->
+    <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
+    <!-- ==================================================================== -->
+    <string name="titolo_filtri_storico">Filtra storico sfide</string>
+    <string name="label_un_filtro_attivo">1 filtro attivo</string>
+    <string name="label_filtri_attivi">%d filtri attivi</string>
+    <string name="desc_filtri_storico">Combina periodo e caratteristiche</string>
+    <string name="btn_applica_filtri">Applica filtri</string>
+    <string name="btn_mostra_zero_sfide">0 sfide trovate</string>
+    <string name="btn_mostra_una_sfida">Mostra 1 sfida</string>
+    <string name="btn_mostra_sfide">Mostra %d sfide</string>
+
+    <string name="titolo_sezione_periodo">Periodo</string>
+    <string name="btn_azzera_date">Azzera date</string>
+    <string name="preset_periodo_sempre">Sempre</string>
+    <string name="preset_periodo_oggi">Oggi</string>
+    <string name="preset_periodo_ultimi_7_giorni">Ultimi 7 giorni</string>
+    <string name="preset_periodo_questo_mese">Questo mese</string>
+    <string name="preset_periodo_personalizzato">Personalizzato</string>
+    <string name="label_periodo_dal">Dal</string>
+    <string name="label_periodo_al">Al</string>
+    <string name="hint_scegli_data">Scegli data</string>
+    <string name="hint_scegli_ora">Scegli ora</string>
+
+    <string name="titolo_sezione_caratteristiche">Caratteristiche sfida</string>
+
+    <string name="titolo_dialog_data_inizio">Data inizio</string>
+    <string name="titolo_dialog_data_fine">Data fine</string>
+    <string name="titolo_dialog_ora_inizio">Ora inizio</string>
+    <string name="titolo_dialog_ora_fine">Ora fine</string>
+    <string name="desc_mese_precedente">Mese precedente</string>
+    <string name="desc_mese_successivo">Mese successivo</string>
+    <string name="btn_conferma">Conferma</string>
+    <string name="label_ore">Ore</string>
+    <string name="label_minuti">Minuti</string>
+    <string name="desc_aumenta_unita_tempo">Aumenta %s</string>
+    <string name="desc_riduci_unita_tempo">Riduci %s</string>
+
+    <!-- ==================================================================== -->
     <!-- CONDIVISIONE RISULTATI: ShareUtils                                   -->
     <!-- ==================================================================== -->
     <string name="label_chart_inizio">Inizio</string>

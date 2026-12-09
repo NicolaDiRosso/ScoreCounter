@@ -54,6 +54,44 @@
     <string name="label_data_ora_partita">%2$s को %1$s बजे</string>
     <string name="msg_partita_eliminata">मैच हटा दिया गया</string>
     <string name="btn_annulla_undo">पूर्ववत करें</string>
+
+    <!-- ==================================================================== -->
+    <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
+    <!-- ==================================================================== -->
+    <string name="titolo_filtri_storico">इतिहास फ़िल्टर करें</string>
+    <string name="label_un_filtro_attivo">1 सक्रिय फ़िल्टर</string>
+    <string name="label_filtri_attivi">%d सक्रिय फ़िल्टर</string>
+    <string name="desc_filtri_storico">अवधि और विशेषताएं संयोजित करें</string>
+    <string name="btn_applica_filtri">फ़िल्टर लागू करें</string>
+    <string name="btn_mostra_zero_sfide">0 मैच मिले</string>
+    <string name="btn_mostra_una_sfida">1 मैच दिखाएं</string>
+    <string name="btn_mostra_sfide">%d मैच दिखाएं</string>
+
+    <string name="titolo_sezione_periodo">समय अवधि</string>
+    <string name="btn_azzera_date">दिनांक साफ़ करें</string>
+    <string name="preset_periodo_sempre">सभी</string>
+    <string name="preset_periodo_oggi">आज</string>
+    <string name="preset_periodo_ultimi_7_giorni">पिछले 7 दिन</string>
+    <string name="preset_periodo_questo_mese">इस महीने</string>
+    <string name="preset_periodo_personalizzato">कस्टम</string>
+    <string name="label_periodo_dal">से</string>
+    <string name="label_periodo_al">तक</string>
+    <string name="hint_scegli_data">दिनांक चुनें</string>
+    <string name="hint_scegli_ora">समय चुनें</string>
+
+    <string name="titolo_sezione_caratteristiche">मैच की विशेषताएं</string>
+
+    <string name="titolo_dialog_data_inizio">प्रारंभ तिथि</string>
+    <string name="titolo_dialog_data_fine">समाप्ति तिथि</string>
+    <string name="titolo_dialog_ora_inizio">प्रारंभ समय</string>
+    <string name="titolo_dialog_ora_fine">समाप्ति समय</string>
+    <string name="desc_mese_precedente">पिछला महीना</string>
+    <string name="desc_mese_successivo">अगला महीना</string>
+    <string name="btn_conferma">पुष्टि करें</string>
+    <string name="label_ore">घंटे</string>
+    <string name="label_minuti">मिनट</string>
+    <string name="desc_aumenta_unita_tempo">%s बढ़ाएँ</string>
+    <string name="desc_riduci_unita_tempo">%s घटाएँ</string>
     <string name="testo_copyright">© 2026 NicolA380✈️ द्वारा निर्मित\nसर्वाधिकार सुरक्षित।</string>
 
     <!-- ==================================================================== -->

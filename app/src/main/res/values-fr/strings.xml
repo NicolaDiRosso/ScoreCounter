@@ -54,6 +54,44 @@
     <string name="label_data_ora_partita">À %1$s le %2$s</string>
     <string name="msg_partita_eliminata">Partie supprimée</string>
     <string name="btn_annulla_undo">ANNULER</string>
+
+    <!-- ==================================================================== -->
+    <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
+    <!-- ==================================================================== -->
+    <string name="titolo_filtri_storico">Filtrer l\'historique</string>
+    <string name="label_un_filtro_attivo">1 filtre actif</string>
+    <string name="label_filtri_attivi">%d filtres actifs</string>
+    <string name="desc_filtri_storico">Combiner période et caractéristiques</string>
+    <string name="btn_applica_filtri">Appliquer les filtres</string>
+    <string name="btn_mostra_zero_sfide">0 parties trouvées</string>
+    <string name="btn_mostra_una_sfida">Afficher 1 partie</string>
+    <string name="btn_mostra_sfide">Afficher %d parties</string>
+
+    <string name="titolo_sezione_periodo">Période</string>
+    <string name="btn_azzera_date">Effacer les dates</string>
+    <string name="preset_periodo_sempre">Tous</string>
+    <string name="preset_periodo_oggi">Aujourd\'hui</string>
+    <string name="preset_periodo_ultimi_7_giorni">7 derniers jours</string>
+    <string name="preset_periodo_questo_mese">Ce mois-ci</string>
+    <string name="preset_periodo_personalizzato">Personnalisé</string>
+    <string name="label_periodo_dal">Du</string>
+    <string name="label_periodo_al">Au</string>
+    <string name="hint_scegli_data">Choisir la date</string>
+    <string name="hint_scegli_ora">Choisir l\'heure</string>
+
+    <string name="titolo_sezione_caratteristiche">Caractéristiques de la partie</string>
+
+    <string name="titolo_dialog_data_inizio">Date de début</string>
+    <string name="titolo_dialog_data_fine">Date de fin</string>
+    <string name="titolo_dialog_ora_inizio">Heure de début</string>
+    <string name="titolo_dialog_ora_fine">Heure de fin</string>
+    <string name="desc_mese_precedente">Mois précédent</string>
+    <string name="desc_mese_successivo">Mois suivant</string>
+    <string name="btn_conferma">Confirmer</string>
+    <string name="label_ore">Heures</string>
+    <string name="label_minuti">Minutes</string>
+    <string name="desc_aumenta_unita_tempo">Augmenter %s</string>
+    <string name="desc_riduci_unita_tempo">Réduire %s</string>
     <string name="testo_copyright">© 2026 Créé par NicolA380✈️\nTous droits réservés.</string>
 
     <!-- ==================================================================== -->

@@ -57,6 +57,44 @@
     <string name="testo_copyright">© 2026 Created by NicolA380✈️\nAll rights reserved.</string>
 
     <!-- ==================================================================== -->
+    <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
+    <!-- ==================================================================== -->
+    <string name="titolo_filtri_storico">Filter match history</string>
+    <string name="label_un_filtro_attivo">1 active filter</string>
+    <string name="label_filtri_attivi">%d active filters</string>
+    <string name="desc_filtri_storico">Combine time period and match traits</string>
+    <string name="btn_applica_filtri">Apply filters</string>
+    <string name="btn_mostra_zero_sfide">0 matches found</string>
+    <string name="btn_mostra_una_sfida">Show 1 match</string>
+    <string name="btn_mostra_sfide">Show %d matches</string>
+
+    <string name="titolo_sezione_periodo">Time period</string>
+    <string name="btn_azzera_date">Clear dates</string>
+    <string name="preset_periodo_sempre">All time</string>
+    <string name="preset_periodo_oggi">Today</string>
+    <string name="preset_periodo_ultimi_7_giorni">Last 7 days</string>
+    <string name="preset_periodo_questo_mese">This month</string>
+    <string name="preset_periodo_personalizzato">Custom</string>
+    <string name="label_periodo_dal">From</string>
+    <string name="label_periodo_al">To</string>
+    <string name="hint_scegli_data">Select date</string>
+    <string name="hint_scegli_ora">Select time</string>
+
+    <string name="titolo_sezione_caratteristiche">Match characteristics</string>
+
+    <string name="titolo_dialog_data_inizio">Start date</string>
+    <string name="titolo_dialog_data_fine">End date</string>
+    <string name="titolo_dialog_ora_inizio">Start time</string>
+    <string name="titolo_dialog_ora_fine">End time</string>
+    <string name="desc_mese_precedente">Previous month</string>
+    <string name="desc_mese_successivo">Next month</string>
+    <string name="btn_conferma">Confirm</string>
+    <string name="label_ore">Hours</string>
+    <string name="label_minuti">Minutes</string>
+    <string name="desc_aumenta_unita_tempo">Increase %s</string>
+    <string name="desc_riduci_unita_tempo">Decrease %s</string>
+
+    <!-- ==================================================================== -->
     <!-- CONDIVISIONE RISULTATI: ShareUtils                                   -->
     <!-- ==================================================================== -->
     <string name="label_chart_inizio">Start</string>

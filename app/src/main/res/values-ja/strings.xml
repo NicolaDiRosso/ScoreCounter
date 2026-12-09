@@ -54,6 +54,44 @@
     <string name="label_data_ora_partita">%2$s の %1$s</string>
     <string name="msg_partita_eliminata">試合を削除しました</string>
     <string name="btn_annulla_undo">元に戻す</string>
+
+    <!-- ==================================================================== -->
+    <!-- FILTRI STORICO SFIDE: HistoryFilterComponents & HistoryDateTimeDialogs -->
+    <!-- ==================================================================== -->
+    <string name="titolo_filtri_storico">履歴をフィルター</string>
+    <string name="label_un_filtro_attivo">1個の有効なフィルター</string>
+    <string name="label_filtri_attivi">%d個の有効なフィルター</string>
+    <string name="desc_filtri_storico">期間と特徴を組み合わせる</string>
+    <string name="btn_applica_filtri">フィルターを適用</string>
+    <string name="btn_mostra_zero_sfide">0件の試合が見つかりませんでした</string>
+    <string name="btn_mostra_una_sfida">1件の試合を表示</string>
+    <string name="btn_mostra_sfide">%d件の試合を表示</string>
+
+    <string name="titolo_sezione_periodo">期間</string>
+    <string name="btn_azzera_date">日付をクリア</string>
+    <string name="preset_periodo_sempre">すべて</string>
+    <string name="preset_periodo_oggi">今日</string>
+    <string name="preset_periodo_ultimi_7_giorni">過去7日間</string>
+    <string name="preset_periodo_questo_mese">今月</string>
+    <string name="preset_periodo_personalizzato">カスタム</string>
+    <string name="label_periodo_dal">開始</string>
+    <string name="label_periodo_al">終了</string>
+    <string name="hint_scegli_data">日付を選択</string>
+    <string name="hint_scegli_ora">時刻を選択</string>
+
+    <string name="titolo_sezione_caratteristiche">試合の特徴</string>
+
+    <string name="titolo_dialog_data_inizio">開始日</string>
+    <string name="titolo_dialog_data_fine">終了日</string>
+    <string name="titolo_dialog_ora_inizio">開始時刻</string>
+    <string name="titolo_dialog_ora_fine">終了時刻</string>
+    <string name="desc_mese_precedente">前の月</string>
+    <string name="desc_mese_successivo">次の月</string>
+    <string name="btn_conferma">確認</string>
+    <string name="label_ore">時間</string>
+    <string name="label_minuti">分</string>
+    <string name="desc_aumenta_unita_tempo">%sを増やす</string>
+    <string name="desc_riduci_unita_tempo">%sを減らす</string>
     <string name="testo_copyright">© 2026 Created by NicolA380✈️\nAll rights reserved.</string>
 
     <!-- ==================================================================== -->
