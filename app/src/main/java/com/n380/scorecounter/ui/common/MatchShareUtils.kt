@@ -63,8 +63,8 @@ private val ShareCardDarkColorScheme = darkColorScheme(
  * 🧠 LEZIONE TEORICA I18N: Dependency Injection e Funzioni di Business
  * Questa NON è una funzione @Composable, quindi non possiamo usare stringResource() qui dentro.
  * Riceve il `Context` di Android per leggere le stringhe localizzate da `strings.xml`
- * e formatta il riepilogo della partita con sintassi pulita e leggibile sia su
- * WhatsApp/Telegram (grassetti `*...*` e corsivi `_..._`) sia in un semplice file `.txt`.
+ * e formatta il riepilogo della partita in stile compatto e moderno (Proposta A),
+ * evitando righe spezzate su WhatsApp/Telegram e restando leggibile anche in `.txt`.
  */
 fun buildMatchShareText(
     context: Context,
@@ -85,20 +85,20 @@ fun buildMatchShareText(
     note: String? = null
 ): String {
     return buildString {
-        // 1. Intestazione sfida
-        appendLine("🏆 *${context.getString(R.string.share_title_prefix)} $title*")
+        // 1. Intestazione sfida compatta (titolo diretto senza prefissi ridondanti)
+        appendLine("🏆 *${title.trim()}*")
 
         if (isLowestScoreWins) {
             appendLine("🎯 _${context.getString(R.string.label_criterio_basso)}_")
         }
 
-        // Metadati durata e data compattati su un'unica riga pulita
+        // Metadati durata e data su una singola riga compatta (zero a capo accidentali)
         val metaParts = buildList {
             if (durationSeconds > 0) {
-                add("⏱️ ${context.getString(R.string.share_duration_prefix)} ${formatTime(durationSeconds)}")
+                add("⏱️ ${formatTime(durationSeconds)}")
             }
             if (timestamp > 0L) {
-                add("📅 ${context.getString(R.string.share_date_prefix)} ${formatDate(timestamp)}")
+                add("📅 ${formatDate(timestamp)}")
             }
         }
         if (metaParts.isNotEmpty()) {
@@ -108,43 +108,49 @@ fun buildMatchShareText(
         appendLine()
 
         // 2. Classifica con gestione Ex-Aequo (standard competition ranking: 1, 1, 3...)
-        // Usa il trattino lungo (—) per evitare confusione con i punteggi negativi (es. "— -15 pt")
+        // Podio in grassetto con medaglie, posizioni successive pulite e ordinate
         val pointsSuffix = context.getString(R.string.share_points_suffix)
         val rankedWithPositions = calculateRankings(rankedPlayersData) { it.second }
         rankedWithPositions.forEach { (playerPair, rank) ->
             val (name, score) = playerPair
-            val prefix = when (rank) {
-                1 -> "🥇"
-                2 -> "🥈"
-                3 -> "🥉"
-                else -> "▪️ *$rank°*"
+            val row = when (rank) {
+                1 -> "🥇 *$name* — $score $pointsSuffix"
+                2 -> "🥈 *$name* — $score $pointsSuffix"
+                3 -> "🥉 *$name* — $score $pointsSuffix"
+                else -> "$rank° $name — $score $pointsSuffix"
             }
-            appendLine("$prefix *$name* — $score $pointsSuffix")
+            appendLine(row)
         }
 
-        // 3. Tutti i 9 premi speciali supportati
+        // 3. Tutti i 9 premi speciali in formato compatto su singola riga
         val hasAnyAward = cecchinoData != null || inarrestabileData != null || gamberoData != null ||
-                          feniceData != null || dittatoreData != null || predatoreData != null ||
-                          testaATestaData != null || lumacaData != null || dieselData != null
+                feniceData != null || dittatoreData != null || predatoreData != null ||
+                testaATestaData != null || lumacaData != null || dieselData != null
 
         if (hasAnyAward) {
+            // Normalizza l'etichetta localizzata evitando tutto-maiuscolo e due punti ridondanti
+            val cleanAwardsHeader = context.getString(R.string.share_awards_title)
+                .trimEnd(':')
+                .lowercase()
+                .replaceFirstChar { it.titlecase() }
+
             appendLine()
-            appendLine("🏅 *${context.getString(R.string.share_awards_title)}*")
+            appendLine("*$cleanAwardsHeader*")
 
             cecchinoData?.let { (name, value) ->
-                appendLine("🎯 *${context.getString(R.string.premio_cecchino)}:* $name (+$value ${context.getString(R.string.share_sniper_detail)})")
+                appendLine("🎯 *${context.getString(R.string.premio_cecchino)}:* $name (+$value $pointsSuffix)")
             }
 
             inarrestabileData?.let { (name, value) ->
-                appendLine("🔥 *${context.getString(R.string.premio_inarrestabile)}:* $name ($value ${context.getString(R.string.share_fire_detail)})")
+                appendLine("🔥 *${context.getString(R.string.premio_inarrestabile)}:* $name ($value combo)")
             }
 
             gamberoData?.let { (name, value) ->
-                appendLine("🦞 *${context.getString(R.string.premio_gambero)}:* $name (-$value ${context.getString(R.string.share_crab_detail)})")
+                appendLine("🦞 *${context.getString(R.string.premio_gambero)}:* $name (-$value $pointsSuffix)")
             }
 
             feniceData?.let { (name, value) ->
-                appendLine("🦅 *${context.getString(R.string.premio_fenice)}:* $name (${context.getString(R.string.share_phoenix_detail_start)} +$value ${context.getString(R.string.share_phoenix_detail_end)})")
+                appendLine("🦅 *${context.getString(R.string.premio_fenice)}:* $name (+$value $pointsSuffix)")
             }
 
             dittatoreData?.let { (name, value) ->
@@ -174,10 +180,12 @@ fun buildMatchShareText(
             appendLine("📝 _${note.trim()}_")
         }
 
-        // 5. Firma sobria
+        // 5. Firma sobria e pulita su singola riga
+        val cleanFooter = context.getString(R.string.share_footer_generated)
+            .replace("🎮", "")
+            .trim()
         appendLine()
-        appendLine("${context.getString(R.string.share_footer_generated)}_")
-        append(context.getString(R.string.testo_copyright))
+        append("_${cleanFooter}_")
     }
 }
 
@@ -186,9 +194,10 @@ fun buildMatchShareText(
 // ====================================================================
 /**
  * Composable dedicato al rendering offscreen dell'immagine condivisa:
- * mostra il titolo della sfida in alto e il grafico `ScoreChart` con
- * margini sicuri affinché gli assi ("Inizio", "Metà", "Fine") e le pillole
- * giocatore siano nitidi e mai tagliati sui bordi.
+ * mostra il titolo della sfida in alto e il solo grafico `ScoreChart`
+ * (senza la barra dei partecipanti, già elencati nella classifica testuale)
+ * con margini laterali ampi affinché gli assi ("Inizio", "Metà", "Fine")
+ * siano nitidi e mai tagliati sui bordi.
  */
 @Composable
 fun MatchShareChartCard(
@@ -272,7 +281,7 @@ fun MatchShareChartCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    // Contenitore del grafico con padding laterale extra per proteggere l'etichetta "Fine"
+                    // Contenitore del solo grafico (showLegend = false) con padding laterale extra per proteggere "Fine"
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -282,10 +291,11 @@ fun MatchShareChartCard(
                         ScoreChart(
                             players = players,
                             showExpandButton = false,
+                            showLegend = false,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(210.dp)
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                                .height(200.dp)
+                                .padding(horizontal = 20.dp, vertical = 14.dp)
                         )
                     }
 

@@ -72,7 +72,8 @@ fun ScoreChart(
     isDetailed: Boolean = false,
     durationSeconds: Long = 0L,
     showTimeZoom: Boolean = true,
-    showExpandButton: Boolean = true
+    showExpandButton: Boolean = true,
+    showLegend: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -102,6 +103,7 @@ fun ScoreChart(
         isDetailed = isDetailed,
         durationSeconds = durationSeconds,
         showTimeZoom = showTimeZoom,
+        showLegend = showLegend,
         useSharedFullscreenState = false,
         topRightAction = if (showExpandButton) {
             {
@@ -176,6 +178,7 @@ internal fun ScoreChartContent(
     isDetailed: Boolean = false,
     durationSeconds: Long = 0L,
     showTimeZoom: Boolean = true,
+    showLegend: Boolean = true,
     useSharedFullscreenState: Boolean = false,
     topRightAction: (@Composable () -> Unit)? = null
 ) {
@@ -553,62 +556,65 @@ internal fun ScoreChartContent(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = if (isDetailed) 4.dp else 2.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            validPlayers.forEach { player ->
-                val isHidden = hiddenPlayers.contains(player.name)
+        // Legenda interattiva dei partecipanti (disattivabile per l'export grafico statico)
+        if (showLegend) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (isDetailed) 4.dp else 2.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                validPlayers.forEach { player ->
+                    val isHidden = hiddenPlayers.contains(player.name)
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(end = 10.dp, bottom = 4.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            if (isHidden) Color.Transparent
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            updateHiddenPlayers(
-                                if (isHidden) {
-                                    hiddenPlayers - player.name
-                                } else {
-                                    hiddenPlayers + player.name
-                                }
-                            )
-                        }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Box(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .size(if (isDetailed) 14.dp else 10.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(player.color))
-                            .let { modificatore ->
-                                if (isHidden) modificatore.alpha(0.4f) else modificatore
+                            .padding(end = 10.dp, bottom = 4.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                if (isHidden) Color.Transparent
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                updateHiddenPlayers(
+                                    if (isHidden) {
+                                        hiddenPlayers - player.name
+                                    } else {
+                                        hiddenPlayers + player.name
+                                    }
+                                )
                             }
-                    )
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (isDetailed) 14.dp else 10.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(player.color))
+                                .let { modificatore ->
+                                    if (isHidden) modificatore.alpha(0.4f) else modificatore
+                                }
+                        )
 
-                    Text(
-                        text = player.name,
-                        style = if (isDetailed) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 6.dp),
-                        color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.primary,
-                        textDecoration = if (isHidden) TextDecoration.LineThrough else null
-                    )
+                        Text(
+                            text = player.name,
+                            style = if (isDetailed) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 6.dp),
+                            color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                            else MaterialTheme.colorScheme.primary,
+                            textDecoration = if (isHidden) TextDecoration.LineThrough else null
+                        )
+                    }
                 }
             }
         }

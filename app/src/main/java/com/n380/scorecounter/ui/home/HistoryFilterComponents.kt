@@ -276,7 +276,9 @@
                     imageVector = Icons.Filled.Search,
                     contentDescription = stringResource(R.string.desc_cerca_icon),
                     tint = iconTint,
-                    modifier = Modifier.size(if (compact) 20.dp else 22.dp)
+                    modifier = Modifier
+                        .size(if (compact) 20.dp else 22.dp)
+                        .offset(x = 6.dp)
                 )
             },
             trailingIcon = {
