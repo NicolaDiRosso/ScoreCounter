@@ -550,13 +550,13 @@
     <string name="label_una_sfida_insieme">1 partie ensemble</string>
     <string name="label_pareggi_vs">%d matchs nuls</string>
     <string name="label_un_pareggio_vs">1 match nul</string>
-    <string name="titolo_media_punti_vs">📊 Score moyen</string>
-    <string name="titolo_vittorie_tavolo_vs">🏆 Victoires</string>
+    <string name="titolo_media_punti_vs">Score moyen</string>
+    <string name="titolo_vittorie_tavolo_vs">Victoires</string>
     <string name="desc_vittorie_tavolo_vs">1ère place globale dans les parties partagées</string>
-    <string name="titolo_scarto_massimo_vs">⚡ Plus grand écart</string>
+    <string name="titolo_scarto_massimo_vs">Plus grand écart</string>
     <string name="label_ottenuto_da_in">Par %1$s dans \'%2$s\'</string>
     <string name="msg_nessuno_scarto_vs">Seulement des nuls pour l\'instant</string>
-    <string name="titolo_combo_fuoco_vs">🔥 Combos On Fire</string>
+    <string name="titolo_combo_fuoco_vs">Combos On Fire</string>
     <string name="titolo_premi_condivisi_vs">🏅 Récompenses partagées</string>
     <string name="msg_nessun_premio_vs">Aucune récompense gagnée dans les parties partagées.</string>
     <string name="titolo_vs_pochi_giocatori">Au moins 2 joueurs requis</string>

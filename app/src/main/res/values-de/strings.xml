@@ -550,13 +550,13 @@
     <string name="label_una_sfida_insieme">1 gemeinsames Spiel</string>
     <string name="label_pareggi_vs">%d Unentschieden</string>
     <string name="label_un_pareggio_vs">1 Unentschieden</string>
-    <string name="titolo_media_punti_vs">📊 Durchschnittspunktzahl</string>
-    <string name="titolo_vittorie_tavolo_vs">🏆 Spielsiege</string>
+    <string name="titolo_media_punti_vs">Durchschnittspunktzahl</string>
+    <string name="titolo_vittorie_tavolo_vs">Spielsiege</string>
     <string name="desc_vittorie_tavolo_vs">1. Platz insgesamt in gemeinsamen Spielen</string>
-    <string name="titolo_scarto_massimo_vs">⚡ Größter Abstand</string>
+    <string name="titolo_scarto_massimo_vs">Größter Abstand</string>
     <string name="label_ottenuto_da_in">Von %1$s in \'%2$s\'</string>
     <string name="msg_nessuno_scarto_vs">Bisher nur Unentschieden</string>
-    <string name="titolo_combo_fuoco_vs">🔥 On-Fire-Combos</string>
+    <string name="titolo_combo_fuoco_vs">On-Fire-Combos</string>
     <string name="titolo_premi_condivisi_vs">🏅 Auszeichnungen in gemeinsamen Spielen</string>
     <string name="msg_nessun_premio_vs">Noch keine Auszeichnungen in gemeinsamen Spielen erhalten.</string>
     <string name="titolo_vs_pochi_giocatori">Mindestens 2 Spieler erforderlich</string>

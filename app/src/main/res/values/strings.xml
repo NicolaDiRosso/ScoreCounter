@@ -558,13 +558,13 @@
     <string name="label_una_sfida_insieme">1 shared match</string>
     <string name="label_pareggi_vs">%d draws</string>
     <string name="label_un_pareggio_vs">1 draw</string>
-    <string name="titolo_media_punti_vs">📊 Average score</string>
-    <string name="titolo_vittorie_tavolo_vs">🏆 Match wins</string>
+    <string name="titolo_media_punti_vs">Average score</string>
+    <string name="titolo_vittorie_tavolo_vs">Match wins</string>
     <string name="desc_vittorie_tavolo_vs">1st place overall in shared matches</string>
-    <string name="titolo_scarto_massimo_vs">⚡ Biggest margin</string>
+    <string name="titolo_scarto_massimo_vs">Biggest margin</string>
     <string name="label_ottenuto_da_in">By %1$s in \'%2$s\'</string>
     <string name="msg_nessuno_scarto_vs">Only draws so far</string>
-    <string name="titolo_combo_fuoco_vs">🔥 On Fire combos</string>
+    <string name="titolo_combo_fuoco_vs">On Fire combos</string>
     <string name="titolo_premi_condivisi_vs">🏅 Awards in shared matches</string>
     <string name="msg_nessun_premio_vs">No awards earned in shared matches yet.</string>
     <string name="titolo_vs_pochi_giocatori">At least 2 players needed</string>

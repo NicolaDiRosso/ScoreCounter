@@ -550,13 +550,13 @@
     <string name="label_una_sfida_insieme">1 共通の試合</string>
     <string name="label_pareggi_vs">%d 引き分け</string>
     <string name="label_un_pareggio_vs">1 引き分け</string>
-    <string name="titolo_media_punti_vs">📊 平均スコア</string>
-    <string name="titolo_vittorie_tavolo_vs">🏆 マッチ勝利数</string>
+    <string name="titolo_media_punti_vs">平均スコア</string>
+    <string name="titolo_vittorie_tavolo_vs">マッチ勝利数</string>
     <string name="desc_vittorie_tavolo_vs">共通の試合での総合1位</string>
-    <string name="titolo_scarto_massimo_vs">⚡ 最大ポイント差</string>
+    <string name="titolo_scarto_massimo_vs">最大ポイント差</string>
     <string name="label_ottenuto_da_in">%1$s が「%2$s」で獲得</string>
     <string name="msg_nessuno_scarto_vs">現在すべて引き分け</string>
-    <string name="titolo_combo_fuoco_vs">🔥 オンファイア・コンボ</string>
+    <string name="titolo_combo_fuoco_vs">オンファイア・コンボ</string>
     <string name="titolo_premi_condivisi_vs">🏅 共通の試合でのアワード</string>
     <string name="msg_nessun_premio_vs">共通の試合で獲得したアワードはまだありません。</string>
     <string name="titolo_vs_pochi_giocatori">2人以上のプレイヤーが必要です</string>

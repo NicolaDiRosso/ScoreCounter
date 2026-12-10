@@ -1,10 +1,15 @@
 package com.n380.scorecounter.ui.stats
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +29,10 @@ import java.util.Locale
  * 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (MASTER-DETAIL):
  *
  * 1. ARCHITETTURA A 2 PANNELLI COERENTE CON GlobalStatsScreenLandscape:
- *    - PANNELLO SINISTRO (`VsComparisonLeftPanel`, weight = 0.36f):
+ *    - PANNELLO SINISTRO (`VsComparisonLeftPanel`, weight = 0.38f):
  *      Sostituisce la tavola "Campione Assoluto + Riepilogo Generale" con i
  *      selettori P1 <-> P2 e il tabellone sintetico degli scontri diretti.
- *    - PANNELLO DESTRO (`VsComparisonRightPanel`, weight = 0.64f):
+ *    - PANNELLO DESTRO (`VsComparisonRightPanel`, weight = 0.62f):
  *      Sostituisce la griglia dei record storici con coppie di card affiancate
  *      ad altezza sincronizzata e la tabella dei premi condivisi in basso.
  *
@@ -52,16 +57,18 @@ fun VsComparisonLeftPanel(
     stats: HeadToHeadStats?,
     modifier: Modifier = Modifier
 ) {
+    // 🎨 STILE: Contenitore Master con surfaceContainerLow e bordatura sottile Material 3
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
         if (availablePlayers.size < 2 || selectedPlayer1 == null || selectedPlayer2 == null || stats == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
+                    .padding(14.dp)
             ) {
                 VsEmptyStateCard(
                     title = stringResource(R.string.titolo_vs_pochi_giocatori),
@@ -70,12 +77,13 @@ fun VsComparisonLeftPanel(
                 )
             }
         } else {
+            // 📱 RESPONSIVE: Padding generoso (>= 12.dp) con scorrimento fluido per schermi compatti
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(10.dp)
+                    .padding(12.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Modalità compact = true per lasciare visibile anche l'intero tabellone sottostante
                 VsPlayerSelectorCard(
@@ -108,10 +116,12 @@ fun VsComparisonRightPanel(
     stats: HeadToHeadStats?,
     modifier: Modifier = Modifier
 ) {
+    // 🎨 STILE: Contenitore Detail coordinato con il pannello Master
     Card(
         modifier = modifier.fillMaxHeight(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
         if (availablePlayers.size < 2 || stats == null) {
             Box(
@@ -144,8 +154,8 @@ fun VsComparisonRightPanel(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // RIGA 1: Media punti + Vittorie assolute al tavolo (altezza sincronizzata via IntrinsicSize.Max)
                 item {
@@ -153,11 +163,12 @@ fun VsComparisonRightPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         VsDualMetricCard(
                             title = stringResource(R.string.titolo_media_punti_vs),
                             subtitle = stringResource(R.string.desc_media_punti_vs),
+                            headerIcon = Icons.AutoMirrored.Filled.TrendingUp,
                             p1Name = stats.player1Name,
                             p1Color = stats.player1Color,
                             p1Value = String.format(Locale.ROOT, "%.1f", stats.p1AverageScore),
@@ -174,6 +185,7 @@ fun VsComparisonRightPanel(
                         VsDualMetricCard(
                             title = stringResource(R.string.titolo_vittorie_tavolo_vs),
                             subtitle = stringResource(R.string.desc_vittorie_tavolo_vs),
+                            headerIcon = Icons.Filled.EmojiEvents,
                             p1Name = stats.player1Name,
                             p1Color = stats.player1Color,
                             p1Value = "${stats.p1OverallMatchWins}",
@@ -195,7 +207,7 @@ fun VsComparisonRightPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         VsBiggestMarginCard(
                             stats = stats,
@@ -207,6 +219,7 @@ fun VsComparisonRightPanel(
                         VsDualMetricCard(
                             title = stringResource(R.string.titolo_combo_fuoco_vs),
                             subtitle = stringResource(R.string.desc_combo_fuoco_vs),
+                            headerIcon = Icons.Filled.LocalFireDepartment,
                             p1Name = stats.player1Name,
                             p1Color = stats.player1Color,
                             p1Value = "${stats.p1OnFireTotal}",
