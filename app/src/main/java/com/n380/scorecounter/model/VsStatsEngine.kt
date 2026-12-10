@@ -1,5 +1,6 @@
 package com.n380.scorecounter.model
 
+import com.n380.scorecounter.R
 import kotlin.math.abs
 
 /**
@@ -50,6 +51,35 @@ enum class VsAwardType {
     LUMACA,
     DIESEL
 }
+
+/**
+ * Estensioni per accedere all'ID risorsa stringa ed emoji del premio
+ */
+val VsAwardType.titleRes: Int
+    get() = when (this) {
+        VsAwardType.CECCHINO -> R.string.premio_cecchino
+        VsAwardType.INARRESTABILE -> R.string.premio_inarrestabile
+        VsAwardType.GAMBERO -> R.string.premio_gambero
+        VsAwardType.FENICE -> R.string.premio_fenice
+        VsAwardType.DITTATORE -> R.string.premio_dittatore
+        VsAwardType.PREDATORE -> R.string.premio_predatore
+        VsAwardType.TESTA_A_TESTA -> R.string.premio_testa_a_testa
+        VsAwardType.LUMACA -> R.string.premio_lumaca
+        VsAwardType.DIESEL -> R.string.premio_diesel
+    }
+
+val VsAwardType.emoji: String
+    get() = when (this) {
+        VsAwardType.CECCHINO -> "🎯"
+        VsAwardType.INARRESTABILE -> "🔥"
+        VsAwardType.GAMBERO -> "🦞"
+        VsAwardType.FENICE -> "🦅"
+        VsAwardType.DITTATORE -> "👑"
+        VsAwardType.PREDATORE -> "🐺"
+        VsAwardType.TESTA_A_TESTA -> "🤝"
+        VsAwardType.LUMACA -> "🐌"
+        VsAwardType.DIESEL -> "🚂"
+    }
 
 /**
  * Riga comparativa di un singolo premio conquistato da P1 e P2 nelle sfide condivise.

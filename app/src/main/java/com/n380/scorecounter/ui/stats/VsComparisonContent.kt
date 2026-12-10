@@ -57,6 +57,8 @@
     import com.n380.scorecounter.model.HeadToHeadStats
     import com.n380.scorecounter.model.VsAwardType
     import com.n380.scorecounter.model.VsPlayerOption
+import com.n380.scorecounter.model.emoji
+import com.n380.scorecounter.model.titleRes
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ClearInputButton
     import com.n380.scorecounter.ui.common.formatTime
@@ -260,69 +262,6 @@
                 trailingContent()
             }
         }
-    }
-
-    /**
-     * Testo adattivo resiliente per sottotitoli multi-riga con rilevamento di overflow:
-     * Misura lo spazio reale disponibile tramite `onTextLayout` prima di disegnare il testo
-     * (`drawWithContent`) e riduce progressivamente `fontSize` e `lineHeight` se rileva un
-     * overflow orizzontale (`didOverflowWidth`) o verticale (`didOverflowHeight`).
-     * Comunica al contenitore tramite `onOverflowStateChange` se il testo risulta ancora
-     * troncato anche alla scala minima (`minScaleFactor`), così da attivare la tendina espandibile.
-     */
-    @Composable
-    private fun VsAdaptiveText(
-        text: String,
-        style: TextStyle,
-        modifier: Modifier = Modifier,
-        color: Color = Color.Unspecified,
-        fontWeight: FontWeight? = null,
-        textAlign: TextAlign? = null,
-        maxLines: Int = 1,
-        minScaleFactor: Float = 0.62f,
-        onOverflowStateChange: ((Boolean) -> Unit)? = null
-    ) {
-        // Ricalcola la scala da capo ogni volta che cambiano testo, stile o numero massimo di righe
-        var scaleFactor by remember(text, style, maxLines) { mutableFloatStateOf(1f) }
-        var readyToDraw by remember(text, style, maxLines) { mutableStateOf(false) }
-
-        val scaledFontSize = if (style.fontSize.isSpecified) {
-            style.fontSize * scaleFactor
-        } else {
-            TextUnit.Unspecified
-        }
-        val scaledLineHeight = if (style.lineHeight.isSpecified) {
-            style.lineHeight * scaleFactor
-        } else {
-            TextUnit.Unspecified
-        }
-
-        Text(
-            text = text,
-            modifier = modifier.drawWithContent {
-                // Disegna solo quando la misura è stabilizzata per evitare sfarfallii visivi
-                if (readyToDraw) drawContent()
-            },
-            style = style.copy(
-                fontSize = scaledFontSize,
-                lineHeight = scaledLineHeight
-            ),
-            color = color,
-            fontWeight = fontWeight,
-            textAlign = textAlign,
-            softWrap = maxLines > 1,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { layoutResult ->
-                val hasOverflow = layoutResult.didOverflowWidth || layoutResult.didOverflowHeight
-                if (hasOverflow && scaleFactor > minScaleFactor) {
-                    scaleFactor = (scaleFactor * 0.9f).coerceAtLeast(minScaleFactor)
-                } else {
-                    readyToDraw = true
-                    onOverflowStateChange?.invoke(hasOverflow)
-                }
-            }
-        )
     }
 
     /**
@@ -1385,12 +1324,11 @@
 
                     if (subtitle != null) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        VsAdaptiveText(
+                        AutoResizedText(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            onOverflowStateChange = { hasSubtitleOverflow = it }
+                            maxLines = 2
                         )
                     }
                 }
@@ -1609,12 +1547,11 @@
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    VsAdaptiveText(
+                    AutoResizedText(
                         text = subtitleText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        onOverflowStateChange = { hasSubtitleOverflow = it }
+                        maxLines = 2
                     )
                 }
 
@@ -1671,7 +1608,7 @@
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        VsAdaptiveText(
+                        AutoResizedText(
                             text = detailText,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (hasRecord) FontWeight.SemiBold else FontWeight.Medium,
@@ -1681,8 +1618,7 @@
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            onOverflowStateChange = { hasDetailOverflow = it }
+                            maxLines = 1
                         )
                     }
                 }
@@ -1835,10 +1771,11 @@
                                     )
 
                                     AutoResizedText(
-                                        text = getAwardLabel(row.type),
+                                        text = "${row.type.emoji} ${stringResource(row.type.titleRes)}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center, // 🧠 CENTRATURA ORIZZONTALE PERFETTA TRA LE DUE PILLOLE
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(horizontal = 8.dp)
@@ -1901,24 +1838,6 @@
                     maxLines = 1
                 )
             }
-        }
-    }
-
-    /**
-     * Converte l'identificativo puro `VsAwardType` nell'etichetta localizzata con emoji.
-     */
-    @Composable
-    private fun getAwardLabel(type: VsAwardType): String {
-        return when (type) {
-            VsAwardType.CECCHINO -> "🎯 ${stringResource(R.string.premio_cecchino)}"
-            VsAwardType.INARRESTABILE -> "🔥 ${stringResource(R.string.premio_inarrestabile)}"
-            VsAwardType.GAMBERO -> "🦞 ${stringResource(R.string.premio_gambero)}"
-            VsAwardType.FENICE -> "🦅 ${stringResource(R.string.premio_fenice)}"
-            VsAwardType.DITTATORE -> "👑 ${stringResource(R.string.premio_dittatore)}"
-            VsAwardType.PREDATORE -> "🐺 ${stringResource(R.string.premio_predatore)}"
-            VsAwardType.TESTA_A_TESTA -> "🤝 ${stringResource(R.string.premio_testa_a_testa)}"
-            VsAwardType.LUMACA -> "🐌 ${stringResource(R.string.premio_lumaca)}"
-            VsAwardType.DIESEL -> "🚂 ${stringResource(R.string.premio_diesel)}"
         }
     }
 
