@@ -524,11 +524,7 @@ fun ParticipantsInputSectionContent(
     )
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 🧠 IntrinsicSize.Min mantiene il bottone "Aggiungi" perfettamente allineato
-            // all'altezza del campo di testo anche con font di sistema ingranditi.
-            .height(IntrinsicSize.Min),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -576,7 +572,7 @@ fun ParticipantsInputSectionContent(
                     onNewPlayerNameChange("")
                 }
             },
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.height(56.dp),
             shape = RoundedCornerShape(14.dp),
             border = if (isAddPlayerEnabled) null else BorderStroke(
                 width = 1.dp,
