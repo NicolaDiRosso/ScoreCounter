@@ -196,7 +196,7 @@
     <!-- ==================================================================== -->
     <!-- CONTATORE PUNTI E DIALOGHI: CounterScreen                            -->
     <!-- ==================================================================== -->
-    <string name="btn_azzerabtn_azzera">Azzera</string>
+    <string name="btn_azzera">Azzera</string>
     <string name="btn_fine_match">Concludi</string>
     <string name="titolo_sfida_default">Sfida</string>
     <string name="desc_info_icon">Info</string>
