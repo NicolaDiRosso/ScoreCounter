@@ -508,6 +508,8 @@
     <string name="msg_info_sorteggio">Tapping the turn button randomly picks the first player to start the match. A roulette animation scrolls across player cards, slowing down to land on the winner and showing the \"Start!\" badge.</string>
     <string name="label_seleziona_sfumatura">Custom hue:</string>
     <string name="titolo_info_nuova_sfida">New challenge guide</string>
+    <string name="label_regola_preset">Presets</string>
+    <string name="desc_regola_preset">Save and quickly load custom game rules.</string>
     <string name="label_regola_nome">Match name</string>
     <string name="desc_regola_nome">Required to start the match.</string>
     <string name="label_regola_recenti">Recent titles</string>

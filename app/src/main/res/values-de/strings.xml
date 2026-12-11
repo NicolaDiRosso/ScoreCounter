@@ -483,6 +483,8 @@
     <string name="msg_info_sorteggio">Durch Tippen auf den Zug wählst du zufällig den ersten Spieler aus, der das Spiel beginnt. Eine Roulette-Animation läuft über die Spielerkarten und stoppt beim Gewinner mit dem Badge \"Start!\".</string>
     <string name="label_seleziona_sfumatura">Benutzerdefinierter Farpton:</string>
     <string name="titolo_info_nuova_sfida">Leitfaden Neue Herausforderung</string>
+    <string name="label_regola_preset">Vorlagen</string>
+    <string name="desc_regola_preset">Benutzerdefinierte Spielregeln speichern und schnell laden.</string>
     <string name="label_regola_nome">Matchname</string>
     <string name="desc_regola_nome">Erforderlich, um das Spiel zu starten.</string>
     <string name="label_regola_recenti">Letzte Titel</string>

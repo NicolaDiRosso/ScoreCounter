@@ -508,6 +508,8 @@
     <string name="msg_info_sorteggio">Toccando il pulsante del turno puoi estrarre in modo del tutto casuale chi deve iniziare la partita. Un\'animazione a roulette scorrerà velocemente tra le card dei giocatori rallentando fino a fermarsi sul vincitore, mostrando il badge \"Inizia!\".</string>
     <string name="label_seleziona_sfumatura">Sfumatura personalizzata:</string>
     <string name="titolo_info_nuova_sfida">Guida alla nuova sfida</string>
+    <string name="label_regola_preset">Preset</string>
+    <string name="desc_regola_preset">Salva e carica rapidamente le regole di gioco personalizzate.</string>
     <string name="label_regola_nome">Nome della sfida</string>
     <string name="desc_regola_nome">Obbligatorio per avviare la partita.</string>
     <string name="label_regola_recenti">Titoli recenti</string>

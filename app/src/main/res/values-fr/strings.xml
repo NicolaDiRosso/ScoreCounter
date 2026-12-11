@@ -483,6 +483,8 @@
     <string name="msg_info_sorteggio">En appuyant sur le bouton de tour, vous choisissez au hasard le premier joueur à commencer. Une animation de roulette défile sur les cartes des joueurs et s\'arrête sur le gagnant avec le badge \"Commence !\".</string>
     <string name="label_seleziona_sfumatura">Teinte personnalisée :</string>
     <string name="titolo_info_nuova_sfida">Guide du nouveau défi</string>
+    <string name="label_regola_preset">Préréglages</string>
+    <string name="desc_regola_preset">Enregistrez et chargez rapidement des règles de jeu personnalisées.</string>
     <string name="label_regola_nome">Nom du défi</string>
     <string name="desc_regola_nome">Obligatoire pour lancer la partie.</string>
     <string name="label_regola_recenti">Titres récents</string>

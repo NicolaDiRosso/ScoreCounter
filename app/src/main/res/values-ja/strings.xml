@@ -483,6 +483,8 @@
     <string name="msg_info_sorteggio">ターンボタンをタップすると、最初にプレイする人をランダムに選出します。ルーレットアニメーションがプレイヤーカード上を移動し、勝者の位置で停止して「スタート！」バッジを表示します。</string>
     <string name="label_seleziona_sfumatura">カスタム色合い:</string>
     <string name="titolo_info_nuova_sfida">新しいチャレンジガイド</string>
+    <string name="label_regola_preset">プリセット</string>
+    <string name="desc_regola_preset">カスタムゲームルールを保存して素早く読み込む。</string>
     <string name="label_regola_nome">マッチ名</string>
     <string name="desc_regola_nome">マッチを開始するために必須です。</string>
     <string name="label_regola_recenti">最近のタイトル</string>
