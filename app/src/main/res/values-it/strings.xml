@@ -157,7 +157,8 @@
     <!-- PRESET DI GIOCO PERSONALIZZATI -->
     <string name="btn_preset_sfida">Preset</string>
     <string name="titolo_preset_gioco">Preset di gioco</string>
-    <string name="desc_preset_gioco">Salva e applica rapidamente le regole dei tuoi giochi preferiti</string>
+    <string name="desc_reset_preset">Azzera preset</string>
+    <string name="msg_preset_azzerato">Preset azzerati</string>
     <string name="btn_crea_preset">Nuovo preset</string>
     <string name="titolo_nuovo_preset">Crea preset di gioco</string>
     <string name="titolo_modifica_preset_gioco">Modifica preset di gioco</string>
@@ -195,7 +196,7 @@
     <!-- ==================================================================== -->
     <!-- CONTATORE PUNTI E DIALOGHI: CounterScreen                            -->
     <!-- ==================================================================== -->
-    <string name="btn_azzera">Azzera</string>
+    <string name="btn_azzerabtn_azzera">Azzera</string>
     <string name="btn_fine_match">Concludi</string>
     <string name="titolo_sfida_default">Sfida</string>
     <string name="desc_info_icon">Info</string>

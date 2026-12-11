@@ -606,7 +606,8 @@
     <!-- PRESET DI GIOCO PERSONALIZZATI -->
     <string name="btn_preset_sfida">Préréglages</string>
     <string name="titolo_preset_gioco">Préréglages de jeu</string>
-    <string name="desc_preset_gioco">Enregistrez et chargez rapidement vos règles de jeu préférées</string>
+    <string name="desc_reset_preset">Réinitialiser les préréglages</string>
+    <string name="msg_preset_azzerato">Préréglages réinitialisés</string>
     <string name="btn_crea_preset">Nouveau préréglage</string>
     <string name="titolo_nuovo_preset">Créer un préréglage de jeu</string>
     <string name="titolo_modifica_preset_gioco">Modifier le préréglage</string>

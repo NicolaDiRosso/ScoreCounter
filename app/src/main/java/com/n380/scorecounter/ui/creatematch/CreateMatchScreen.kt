@@ -99,10 +99,11 @@ fun CreateMatchScreen(
         }
     }
 
-    // ESTRAZIONE STRINGHE DI ERRORE PRE-ONCLICK (Regola Composable Context)
+    // ESTRAZIONE STRINGHE PRE-ONCLICK (Regola Composable Context)
     val errTitoloGiocatori = stringResource(R.string.err_titolo_e_giocatori)
     val errSoloTitolo = stringResource(R.string.err_solo_titolo)
     val errSoloGiocatori = stringResource(R.string.err_solo_giocatori)
+    val msgPresetAzzerato = stringResource(R.string.msg_preset_azzerato)
 
     // --------------------------------------------------------------------
     // RILEVAMENTO ORIENTAMENTO E CLASSE DISPOSITIVO (Smartphone vs Tablet)
@@ -497,7 +498,17 @@ fun CreateMatchScreen(
     if (showGamePresetDialog) {
         GamePresetDialog(
             viewModel = viewModel,
-            onDismiss = { showGamePresetDialog = false }
+            onDismiss = { showGamePresetDialog = false },
+            onPresetReset = {
+                showError = false
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = msgPresetAzzerato,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
         )
     }
 }

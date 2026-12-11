@@ -606,7 +606,8 @@
     <!-- PRESET DI GIOCO PERSONALIZZATI -->
     <string name="btn_preset_sfida">プリセット</string>
     <string name="titolo_preset_gioco">ゲームプリセット</string>
-    <string name="desc_preset_gioco">お気に入りのゲームルールを保存して素早く読み込む</string>
+    <string name="desc_reset_preset">プリセットをリセット</string>
+    <string name="msg_preset_azzerato">プリセットをリセットしました</string>
     <string name="btn_crea_preset">新規プリセット</string>
     <string name="titolo_nuovo_preset">ゲームプリセットを作成</string>
     <string name="titolo_modifica_preset_gioco">ゲームプリセットを編集</string>

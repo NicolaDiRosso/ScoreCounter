@@ -1090,10 +1090,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // GESTIONE PRESET DI GIOCO PERSONALIZZATI (CON ICONA SALVABILE)
     // ====================================================================
     /**
-     * 🧠 LOGICA PRESET DI GIOCO:
-     * Gestisce la creazione, modifica, eliminazione, ripristino e applicazione dei preset personalizzati
-     * dell'utente. Ciascun preset racchiude nome sfida, punti iniziali, obiettivo,
-     * criterio vittoria e l'identificativo dell'icona selezionata (`iconKey`).
+    - 🧠 LOGICA PRESET DI GIOCO:
+    - Gestisce la creazione, modifica, eliminazione, ripristino e applicazione dei preset personalizzati
+    - dell'utente. Ciascun preset racchiude nome sfida, punti iniziali, obiettivo,
+    - criterio vittoria e l'identificativo dell'icona selezionata (`iconKey`).
      */
     fun addGamePreset(
         name: String,
@@ -1172,6 +1172,22 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 player.score = preset.initialScore
                 player.scoreHistory.clear()
                 player.scoreHistory.add(preset.initialScore)
+            }
+        }
+    }
+
+    fun resetGamePreset() {
+        matchTitle = ""
+        targetScore = ""
+        isLowestScoreWins = false
+        updateInitialScore(0)
+
+        // Riporta a 0 anche gli eventuali giocatori già al tavolo con cronologia immacolata
+        players.forEach { player ->
+            if (player.scoreHistory.size <= 1) {
+                player.score = 0
+                player.scoreHistory.clear()
+                player.scoreHistory.add(0)
             }
         }
     }

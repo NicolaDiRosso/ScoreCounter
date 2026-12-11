@@ -1,6 +1,6 @@
-package com.n380.scorecounter.ui.home
+    package com.n380.scorecounter.ui.home
 
-import android.content.Context
+    import android.content.Context
     import android.text.format.DateFormat
     import androidx.activity.compose.BackHandler
     import androidx.annotation.StringRes
@@ -435,23 +435,40 @@ import android.content.Context
 
     /**
      * ====================================================================
-     * COMPONENTE UI: BARRA DI RICERCA STORICO (HistorySearchBar)
+     * COMPONENTE UI: BARRA DI RICERCA CONDIVISA (HistorySearchBar)
      * ====================================================================
+     * MODIFICA ARCHITETTURALE PER ESPORTAZIONE ESTETICA:
+     * Questa funzione (`HistorySearchBar`) è stata disaccoppiata da `HistoryFilterState`
+     * tramite un overload generico basato su `query` e `onQueryChange`.
+     *
+     * - Da dove viene esportata: `com.n380.scorecounter.ui.home` (`HistoryFilterComponents.kt`)
+     * - Dove viene importata: `com.n380.scorecounter.ui.creatematch` (`GamePresetDialog.kt`)
+     *   oltre a rimanere utilizzata in `HomeScreen.kt` e `HomeScreenLandscape.kt`.
+     *
+     * In questo modo `GamePresetDialog.kt` importa SOLO l'estetica della barra della Home Screen
+     * (forma a pillola 24.dp, sfondo `surface`, bordo sottile, lente animata e `ClearInputButton`),
+     * disattivando il pulsante filtri (`showFilterButton = false`) e mantenendo la ricerca sui preset.
      */
     @Composable
     fun HistorySearchBar(
-        filterState: HistoryFilterState,
+        query: String,
+        onQueryChange: (String) -> Unit,
+        placeholderText: String,
         focusManager: FocusManager,
         haptic: HapticFeedback,
         compact: Boolean = false,
-        showFilterButton: Boolean = true,
+        showFilterButton: Boolean = false,
+        hasActiveFilters: Boolean = false,
+        isFilterPanelOpen: Boolean = false,
+        activeFilterCount: Int = 0,
+        onToggleFilterPanel: () -> Unit = {},
         focusRequester: FocusRequester = remember { FocusRequester() },
         modifier: Modifier = Modifier
     ) {
         var isFocused by remember { mutableStateOf(false) }
 
         val iconTint by animateColorAsState(
-            targetValue = if (isFocused || filterState.searchQuery.isNotEmpty()) {
+            targetValue = if (isFocused || query.isNotEmpty()) {
                 MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -461,8 +478,8 @@ import android.content.Context
         )
 
         OutlinedTextField(
-            value = filterState.searchQuery,
-            onValueChange = { filterState.searchQuery = it },
+            value = query,
+            onValueChange = onQueryChange,
             modifier = modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
@@ -472,7 +489,7 @@ import android.content.Context
             ),
             placeholder = {
                 Text(
-                    text = stringResource(R.string.hint_cerca_sfida),
+                    text = placeholderText,
                     style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     maxLines = 1,
@@ -489,98 +506,96 @@ import android.content.Context
                         .offset(x = 6.dp)
                 )
             },
-            trailingIcon = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(end = if (compact) 6.dp else 8.dp)
-                ) {
-                    if (filterState.searchQuery.isNotEmpty()) {
-                        ClearInputButton(
-                            onClick = {
-                                filterState.searchQuery = ""
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            contentDescription = stringResource(R.string.btn_cancella)
-                        )
-                    }
+            trailingIcon = if (query.isNotEmpty() || showFilterButton) {
+                {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(end = if (compact) 6.dp else 8.dp)
+                    ) {
+                        if (query.isNotEmpty()) {
+                            ClearInputButton(
+                                onClick = {
+                                    onQueryChange("")
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                contentDescription = stringResource(R.string.btn_cancella)
+                            )
+                        }
 
-                    if (showFilterButton) {
-                        val hasActiveFilters = filterState.hasActiveFilters
-                        val isFilterPanelOpen = filterState.isFilterPanelOpen
-                        val activeFilterCount = filterState.activeFilterCount
+                        if (showFilterButton) {
+                            val filterContainerColor by animateColorAsState(
+                                targetValue = when {
+                                    hasActiveFilters -> MaterialTheme.colorScheme.primary
+                                    isFilterPanelOpen -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                },
+                                animationSpec = tween(200),
+                                label = "filterContainerColor"
+                            )
 
-                        val filterContainerColor by animateColorAsState(
-                            targetValue = when {
-                                hasActiveFilters -> MaterialTheme.colorScheme.primary
-                                isFilterPanelOpen -> MaterialTheme.colorScheme.primaryContainer
-                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                            },
-                            animationSpec = tween(200),
-                            label = "filterContainerColor"
-                        )
+                            val filterIconTint by animateColorAsState(
+                                targetValue = when {
+                                    hasActiveFilters -> MaterialTheme.colorScheme.onPrimary
+                                    isFilterPanelOpen -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                animationSpec = tween(200),
+                                label = "filterIconTint"
+                            )
 
-                        val filterIconTint by animateColorAsState(
-                            targetValue = when {
-                                hasActiveFilters -> MaterialTheme.colorScheme.onPrimary
-                                isFilterPanelOpen -> MaterialTheme.colorScheme.onPrimaryContainer
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(200),
-                            label = "filterIconTint"
-                        )
+                            val filterBorderColor by animateColorAsState(
+                                targetValue = if (hasActiveFilters || isFilterPanelOpen) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
+                                },
+                                animationSpec = tween(200),
+                                label = "filterBorderColor"
+                            )
 
-                        val filterBorderColor by animateColorAsState(
-                            targetValue = if (hasActiveFilters || isFilterPanelOpen) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
-                            },
-                            animationSpec = tween(200),
-                            label = "filterBorderColor"
-                        )
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    focusManager.clearFocus()
+                                    onToggleFilterPanel()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = filterContainerColor,
+                                border = BorderStroke(
+                                    width = if (hasActiveFilters || isFilterPanelOpen) 1.5.dp else 1.dp,
+                                    color = filterBorderColor
+                                ),
+                                modifier = Modifier.size(if (compact) 32.dp else 36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.FilterList,
+                                        contentDescription = stringResource(R.string.desc_filtri_ricerca),
+                                        tint = filterIconTint,
+                                        modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+                                    )
 
-                        Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                focusManager.clearFocus()
-                                filterState.toggleFilterPanel()
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            color = filterContainerColor,
-                            border = BorderStroke(
-                                width = if (hasActiveFilters || isFilterPanelOpen) 1.5.dp else 1.dp,
-                                color = filterBorderColor
-                            ),
-                            modifier = Modifier.size(if (compact) 32.dp else 36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.FilterList,
-                                    contentDescription = stringResource(R.string.desc_filtri_ricerca),
-                                    tint = filterIconTint,
-                                    modifier = Modifier.size(if (compact) 18.dp else 20.dp)
-                                )
-
-                                if (hasActiveFilters && activeFilterCount > 0) {
-                                    Surface(
-                                        shape = RoundedCornerShape(5.dp),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .offset(x = (-2).dp, y = 2.dp)
-                                            .size(13.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = "$activeFilterCount",
-                                                color = MaterialTheme.colorScheme.primary,
-                                                fontSize = 8.sp,
-                                                lineHeight = 8.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
+                                    if (hasActiveFilters && activeFilterCount > 0) {
+                                        Surface(
+                                            shape = RoundedCornerShape(5.dp),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = (-2).dp, y = 2.dp)
+                                                .size(13.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = "$activeFilterCount",
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontSize = 8.sp,
+                                                    lineHeight = 8.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -588,7 +603,7 @@ import android.content.Context
                         }
                     }
                 }
-            },
+            } else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(
                 onSearch = { focusManager.clearFocus() }
@@ -601,6 +616,37 @@ import android.content.Context
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
             )
+        )
+    }
+
+    /**
+     * Overload specifico per lo storico sfide (`HomeScreen.kt` e `HomeScreenLandscape.kt`):
+     * collega automaticamente `HistoryFilterState` e attiva il pulsante dei filtri avanzati.
+     */
+    @Composable
+    fun HistorySearchBar(
+        filterState: HistoryFilterState,
+        focusManager: FocusManager,
+        haptic: HapticFeedback,
+        compact: Boolean = false,
+        showFilterButton: Boolean = true,
+        focusRequester: FocusRequester = remember { FocusRequester() },
+        modifier: Modifier = Modifier
+    ) {
+        HistorySearchBar(
+            query = filterState.searchQuery,
+            onQueryChange = { filterState.searchQuery = it },
+            placeholderText = stringResource(R.string.hint_cerca_sfida),
+            focusManager = focusManager,
+            haptic = haptic,
+            compact = compact,
+            showFilterButton = showFilterButton,
+            hasActiveFilters = filterState.hasActiveFilters,
+            isFilterPanelOpen = filterState.isFilterPanelOpen,
+            activeFilterCount = filterState.activeFilterCount,
+            onToggleFilterPanel = { filterState.toggleFilterPanel() },
+            focusRequester = focusRequester,
+            modifier = modifier
         )
     }
 
