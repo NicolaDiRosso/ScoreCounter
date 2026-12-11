@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ==================================================================== -->
     <!-- SCHERMATA PRINCIPALE: HomeScreen                                    -->
     <!-- ==================================================================== -->
@@ -153,6 +153,31 @@
     <string name="desc_elimina_icon">Delete</string>
     <string name="desc_gestisci_rapidi_icon">Manage quick players</string>
     <string name="btn_gestisci">Manage</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida" tools:ignore="MissingTranslation">Presets</string>
+    <string name="titolo_preset_gioco" tools:ignore="MissingTranslation">Game presets</string>
+    <string name="desc_preset_gioco" tools:ignore="MissingTranslation">Save and quickly load your favorite game rules</string>
+    <string name="btn_crea_preset" tools:ignore="MissingTranslation">New preset</string>
+    <string name="titolo_nuovo_preset" tools:ignore="MissingTranslation">Create game preset</string>
+    <string name="titolo_modifica_preset_gioco" tools:ignore="MissingTranslation">Edit game preset</string>
+    <string name="hint_nome_preset" tools:ignore="MissingTranslation">Preset name (e.g. Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset" tools:ignore="MissingTranslation">Starting score</string>
+    <string name="label_traguardo_preset" tools:ignore="MissingTranslation">Target score (0 = no limit)</string>
+    <string name="btn_applica_preset" tools:ignore="MissingTranslation">Apply</string>
+    <string name="msg_nessun_preset" tools:ignore="MissingTranslation">No custom presets saved.</string>
+    <string name="desc_nessun_preset" tools:ignore="MissingTranslation">Create your custom presets to quickly setup your favorite games!</string>
+    <string name="err_nome_preset_obbligatorio" tools:ignore="MissingTranslation">Enter a preset name.</string>
+    <string name="err_preset_esistente" tools:ignore="MissingTranslation">A preset with this name already exists.</string>
+    <string name="msg_preset_rimosso" tools:ignore="MissingTranslation">%s deleted</string>
+    <string name="msg_preset_applicato" tools:ignore="MissingTranslation">Preset \'%s\' applied</string>
+    <string name="hint_cerca_preset" tools:ignore="MissingTranslation">Search preset&#8230;</string>
+    <string name="label_nome_preset" tools:ignore="MissingTranslation">Preset name</string>
+    <string name="label_icona_preset" tools:ignore="MissingTranslation">Preset icon:</string>
+    <string name="desc_icona_preset" tools:ignore="MissingTranslation">Select preset icon</string>
+    <string name="label_nessun_traguardo" tools:ignore="MissingTranslation">No target</string>
+    <string name="msg_preset_salvato" tools:ignore="MissingTranslation">Preset \'%s\' saved</string>
+    <string name="desc_torna_preset" tools:ignore="MissingTranslation">Back to presets</string>
 
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->

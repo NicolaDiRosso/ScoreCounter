@@ -600,4 +600,29 @@
     <string name="label_filtro_min">Niedrigste Punktzahl</string>
     <string name="label_filtro_pareggi">Unentschieden</string>
     <string name="btn_azzera_filtri">Filter zurücksetzen</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">Vorlagen</string>
+    <string name="titolo_preset_gioco">Spielvorlagen</string>
+    <string name="desc_preset_gioco">Speichern und laden Sie Ihre Lieblingsregeln schnell</string>
+    <string name="btn_crea_preset">Neue Vorlage</string>
+    <string name="titolo_nuovo_preset">Spielvorlage erstellen</string>
+    <string name="titolo_modifica_preset_gioco">Spielvorlage bearbeiten</string>
+    <string name="hint_nome_preset">Vorlagenname (z. B. Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">Startpunktzahl</string>
+    <string name="label_traguardo_preset">Zielpunktzahl (0 = kein Limit)</string>
+    <string name="btn_applica_preset">Anwenden</string>
+    <string name="msg_nessun_preset">Keine benutzerdefinierten Vorlagen gespeichert.</string>
+    <string name="desc_nessun_preset">Erstellen Sie eigene Vorlagen für Ihre Lieblingsspiele!</string>
+    <string name="err_nome_preset_obbligatorio">Bitte geben Sie einen Namen ein.</string>
+    <string name="err_preset_esistente">Eine Vorlage mit diesem Namen existiert bereits.</string>
+    <string name="msg_preset_rimosso">%s gelöscht</string>
+    <string name="msg_preset_applicato">Vorlage \'%s\' angewendet</string>
+    <string name="hint_cerca_preset">Vorlage suchen…</string>
+    <string name="label_nome_preset">Vorlagenname</string>
+    <string name="label_icona_preset">Vorlagensymbol:</string>
+    <string name="desc_icona_preset">Symbol für Vorlage auswählen</string>
+    <string name="label_nessun_traguardo">Kein Ziel</string>
+    <string name="msg_preset_salvato">Vorlage \'%s\' gespeichert</string>
+    <string name="desc_torna_preset">Zurück zu Vorlagen</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.outlined.Info
@@ -31,6 +32,8 @@ import com.n380.scorecounter.R
 import com.n380.scorecounter.model.FavoritePlayer
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.ui.common.AnimatedParticipantTable
+import com.n380.scorecounter.ui.common.AutoResizedText
+import com.n380.scorecounter.ui.common.TonalActionPill
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,8 +65,9 @@ fun CreateMatchScreen(
     // Traccia l'ultimo giocatore spostato per dargli priorità visiva (zIndex) durante lo scambio
     var lastMovedPlayerName by remember { mutableStateOf<String?>(null) }
 
-    // STATI PER LA GESTIONE DEI GIOCATORI RAPIDI (PREFERITI)
+    // STATI PER LA GESTIONE DEI GIOCATORI RAPIDI (PREFERITI) E PRESET
     var showFavoritesDialog by remember { mutableStateOf(false) }
+    var showGamePresetDialog by rememberSaveable { mutableStateOf(false) }
     var favToEdit by remember { mutableStateOf<FavoritePlayer?>(null) }
 
     // Stato per la visualizzazione del dialogo informativo della nuova sfida
@@ -123,6 +127,7 @@ fun CreateMatchScreen(
             isNavigating = isNavigating,
             onIsNavigatingChange = { isNavigating = it },
             onShowFavoritesDialog = { showFavoritesDialog = true },
+            onShowGamePresetDialog = { showGamePresetDialog = true },
             onNavigateToCounter = onNavigateToCounter,
             onShowInfoDialogChange = { showInfoDialog = it },
             haptic = haptic,
@@ -251,6 +256,28 @@ fun CreateMatchScreen(
                         shape = RoundedCornerShape(24.dp)
                     ) {
                         // AREA SCORREVOLE INTERNA DEI 3 MACRO-BLOCCHI
+                        val presetHeaderPill: @Composable () -> Unit = {
+                            TonalActionPill(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    showGamePresetDialog = true
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BookmarkBorder,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                AutoResizedText(
+                                    text = stringResource(R.string.btn_preset_sfida),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -274,7 +301,8 @@ fun CreateMatchScreen(
                                         icon = Icons.AutoMirrored.Filled.MenuBook,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .fillMaxHeight()
+                                            .fillMaxHeight(),
+                                        trailingHeaderContent = presetHeaderPill
                                     ) {
                                         GameRulesSectionContent(
                                             viewModel = viewModel,
@@ -312,7 +340,8 @@ fun CreateMatchScreen(
                                 MatchSectionCard(
                                     title = stringResource(R.string.titolo_regole_gioco),
                                     icon = Icons.AutoMirrored.Filled.MenuBook,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    trailingHeaderContent = presetHeaderPill
                                 ) {
                                     GameRulesSectionContent(
                                         viewModel = viewModel,
@@ -460,5 +489,15 @@ fun CreateMatchScreen(
     // 🧠 POPUP GUIDA NUOVA SFIDA: Dialogo informativo adattivo
     if (showInfoDialog) {
         CreateMatchInfoDialog(onDismissRequest = { showInfoDialog = false })
+    }
+
+    // ====================================================================
+    // DIALOG: GESTIONE PRESET DI GIOCO PERSONALIZZATI
+    // ====================================================================
+    if (showGamePresetDialog) {
+        GamePresetDialog(
+            viewModel = viewModel,
+            onDismiss = { showGamePresetDialog = false }
+        )
     }
 }

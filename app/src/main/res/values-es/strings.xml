@@ -600,4 +600,29 @@
     <string name="label_filtro_min">Puntuación mínima</string>
     <string name="label_filtro_pareggi">Empates (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Restablecer filtros</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">Presets</string>
+    <string name="titolo_preset_gioco">Presets de juego</string>
+    <string name="desc_preset_gioco">Guarda y carga rápidamente las reglas de tus juegos favoritos</string>
+    <string name="btn_crea_preset">Nuevo preset</string>
+    <string name="titolo_nuovo_preset">Crear preset de juego</string>
+    <string name="titolo_modifica_preset_gioco">Editar preset de juego</string>
+    <string name="hint_nome_preset">Nombre del preset (ej. Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">Puntuación inicial</string>
+    <string name="label_traguardo_preset">Objetivo (0 = sin límite)</string>
+    <string name="btn_applica_preset">Aplicar</string>
+    <string name="msg_nessun_preset">No hay presets personalizados guardados.</string>
+    <string name="desc_nessun_preset">¡Crea tus presets personalizados para configurar tus juegos favoritos rápidamente!</string>
+    <string name="err_nome_preset_obbligatorio">Introduce un nombre para el preset.</string>
+    <string name="err_preset_esistente">Ya existe un preset con este nombre.</string>
+    <string name="msg_preset_rimosso">%s eliminado</string>
+    <string name="msg_preset_applicato">Preset \'%s\' aplicado</string>
+    <string name="hint_cerca_preset">Buscar preset…</string>
+    <string name="label_nome_preset">Nombre del preset</string>
+    <string name="label_icona_preset">Icono del preset:</string>
+    <string name="desc_icona_preset">Seleccionar icono del preset</string>
+    <string name="label_nessun_traguardo">Sin objetivo</string>
+    <string name="msg_preset_salvato">Preset \'%s\' guardado</string>
+    <string name="desc_torna_preset">Volver a presets</string>
 </resources>

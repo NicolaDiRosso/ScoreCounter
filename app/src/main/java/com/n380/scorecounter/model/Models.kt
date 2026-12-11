@@ -123,15 +123,33 @@ package com.n380.scorecounter.model
     )
 
     // ====================================================================
+    // MODELLO DATI PER PRESET DI GIOCO PERSONALIZZATO
+    // ====================================================================
+    // 🧠 SPIEGAZIONE DIDATTICA:
+    // Permette agli utenti di salvare e riutilizzare configurazioni rapide per i propri giochi preferiti.
+    // Un preset definisce il nome della sfida, il punteggio iniziale dei giocatori,
+    // l'obiettivo di vittoria (targetScore) e il criterio di vittoria (punteggio più alto o più basso).
+    data class GamePreset(
+        val id: String = java.util.UUID.randomUUID().toString(),
+        val name: String,
+        val initialScore: Int = 0,
+        val targetScore: Int = 0,
+        val isLowestScoreWins: Boolean = false,
+        val iconKey: String = "dice"
+    )
+
+    // ====================================================================
     // MODELLO DATI PER IL BACKUP ED ESPORTAZIONE COMPLETA (JSON IN CHIARO)
     // ====================================================================
     // 🧠 SPIEGAZIONE DIDATTICA:
     // Questa data class racchiude l'intera memoria dell'applicazione in un unico contenitore.
     // Viene usata sia per generare il file di backup .json leggibile esternamente, sia per ripristinare
-    // lo storico completo, i giocatori preferiti, i titoli personalizzati e i preset del timer quando si reinstalla l'app.
+    // lo storico completo, i giocatori preferiti, i titoli personalizzati, i preset del timer e i preset di gioco
+    // quando si reinstalla l'app.
     // Per garantire la massima retrocompatibilità con backup storici:
     // - 'favoriteNames' mantiene la lista di stringhe dei nomi per le versioni legacy.
     // - 'favoritePlayers' salva la struttura completa con l'eventuale colore preferito.
+    // - 'gamePresets' salva la lista dei preset di gioco personalizzati creati dall'utente.
     data class ScoreCounterBackup(
         val version: Int = 1,                             // Versione del formato per controlli di compatibilità
         val timestamp: Long = System.currentTimeMillis(), // Millisecondi al momento della creazione del backup
@@ -140,7 +158,8 @@ package com.n380.scorecounter.model
         val matchTitleHistory: List<String> = emptyList(),// Lista dei titoli delle sfide usati di frequente
         val timerPresets: List<String>? = emptyList(),    // Lista dei 4 preset personalizzati del timer
         val favoritePlayers: List<FavoritePlayer>? = emptyList(), // Nuova lista ricca con associazione nome-colore opzionale
-        val allowNegativeScores: Boolean? = true          // Preferenza opzionale per consentire o bloccare punteggi sotto lo zero
+        val allowNegativeScores: Boolean? = true,         // Preferenza opzionale per consentire o bloccare punteggi sotto lo zero
+        val gamePresets: List<GamePreset>? = emptyList()  // Lista dei preset di gioco personalizzati per il ripristino
     )
 
     // ====================================================================

@@ -82,52 +82,35 @@ fun FadedRightEdgeWrapper(
 // TonalActionPill (Bottone per micro-azioni come quello "GESTISCI" di gestisci giocatori rapidi)
 // ======================================================================================
 /**
- * Crea un pulsante "Tonal" (sfondo semi-trasparente e bordo leggero).
+ * Crea un pulsante "Tonal" (sfondo neutro/scuro del contenitore e bordo sottile).
  * È lo standard del nostro Design System per le azioni secondarie o le impostazioni.
  *
  * @param onClick L'azione da eseguire quando viene premuto.
  * @param modifier Permette di aggiungere padding o allineamenti dall'esterno.
- * @param baseColor Colore base del pulsante (default Primary).
+ * @param containerColor Colore di sfondo del contenitore (default surfaceContainerHigh).
+ * @param borderColor Colore del bordo perimetrale (default outlineVariant).
  * @param content Contenuto grafico interno del pulsante (es. Icon e Text).
  */
 @Composable
 fun TonalActionPill(
     onClick: () -> Unit, // funzione onClick che non richiede dati in ingresso, ed esegue un'azione senza restituire un risultato matematico
     modifier: Modifier = Modifier,
-    // PARAMETRO CON VALORE DI DEFAULT:
-    // La sintassi "= MaterialTheme..." significa: "Questo è il colore base.
-    // Se lo sviluppatore che mi usa non inserisce nulla, io sarò (Primary).
-    // Ma se mi passa un colore diverso, io obbedirò e cambierò!"
-    baseColor: Color = MaterialTheme.colorScheme.primary,
-    // SLOT API E LAMBDA:
-    // 1. "@Composable": Dichiara che questo parametro accetta codice che disegna UI (es. Icon, Text).
-    // 2. "RowScope.()": Dona al codice che verrà inserito i "superpoteri" di una Row
-    //    (permettendo a chi usa il bottone di usare ad esempio Modifier.weight).
-    // 3. "-> Unit": È una funzione Lambda. Significa "Esegui un blocco di istruzioni senza restituire dati matematici".
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
     content: @Composable RowScope.() -> Unit
 ) {
-    // 1. LA SCATOLA ESTERNA (Il comportamento fisico e i colori)
     Surface(
         onClick = onClick,
-        // 🧠 DESIGN CHANGE: Stondatura aumentata a 20.dp per coerenza con i pulsanti d'azione (Soft Pill)
-        shape = RoundedCornerShape(20.dp),
-        // COLORE: Azzurrino pastello (Colore primario con 12% di opacità)
-        color = baseColor.copy(alpha = 0.12f),
-        // BORDO: Sottile e semi-trasparente
-        border = BorderStroke(1.dp, baseColor.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier
     ) {
         // 2. L'IMPALCATURA INTERNA (Come vengono disposti gli elementi)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            // PADDING INTERNO: Il "vestito su misura" del bottone
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            // Qui dentro viene "iniettato" il contenuto personalizzato
-            // - Il "content" a SINISTRA è il parametro ufficiale richiesto dal componente Row di Jetpack Compose.
-            // - Il "content" a DESTRA è la variabile che abbiamo definito noi qui sopra,
-            //   che contiene la grafica (es. Icona e Testo) passata dalla schermata che usa questo bottone.
-            // Stiamo dicendo: "Prendi la grafica che ci hanno fornito e stampala esattamente in questo punto".
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
             content = content
         )
     }
@@ -513,6 +496,40 @@ fun AnimatedSelectableChip(
                     trailingContent()
                 }
             }
+        }
+    }
+}
+
+/**
+ * ====================================================================
+ * PULSANTE ICONA NEL CLASSICO RIQUADRO SQUADRATO CON ANGOLI STONDATI
+ * ====================================================================
+ */
+@Composable
+fun RoundedSquareIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    containerColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    buttonSize: Dp = 36.dp
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(buttonSize),
+        shape = RoundedCornerShape(10.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(if (buttonSize < 34.dp) 16.dp else 18.dp)
+            )
         }
     }
 }

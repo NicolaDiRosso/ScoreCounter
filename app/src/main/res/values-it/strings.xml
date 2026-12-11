@@ -154,6 +154,31 @@
     <string name="desc_gestisci_rapidi_icon">Gestisci giocatori rapidi</string>
     <string name="btn_gestisci">Gestisci</string>
 
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">Preset</string>
+    <string name="titolo_preset_gioco">Preset di gioco</string>
+    <string name="desc_preset_gioco">Salva e applica rapidamente le regole dei tuoi giochi preferiti</string>
+    <string name="btn_crea_preset">Nuovo preset</string>
+    <string name="titolo_nuovo_preset">Crea preset di gioco</string>
+    <string name="titolo_modifica_preset_gioco">Modifica preset di gioco</string>
+    <string name="hint_nome_preset">Nome preset (es. Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">Punti iniziali</string>
+    <string name="label_traguardo_preset">Traguardo (0 = nessuno)</string>
+    <string name="btn_applica_preset">Applica</string>
+    <string name="msg_nessun_preset">Nessun preset personalizzato salvato.</string>
+    <string name="desc_nessun_preset">Crea i tuoi preset personalizzati per impostare al volo i tuoi giochi preferiti!</string>
+    <string name="err_nome_preset_obbligatorio">Inserisci un nome per il preset.</string>
+    <string name="err_preset_esistente">Un preset con questo nome esiste già.</string>
+    <string name="msg_preset_rimosso">%s eliminato</string>
+    <string name="msg_preset_applicato">Preset \'%s\' applicato</string>
+    <string name="hint_cerca_preset">Cerca preset&#8230;</string>
+    <string name="label_nome_preset">Nome del preset</string>
+    <string name="label_icona_preset">Icona del preset:</string>
+    <string name="desc_icona_preset">Seleziona icona preset</string>
+    <string name="label_nessun_traguardo">Nessun traguardo</string>
+    <string name="msg_preset_salvato">Preset \'%s\' salvato</string>
+    <string name="desc_torna_preset">Torna ai preset</string>
+
     <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->

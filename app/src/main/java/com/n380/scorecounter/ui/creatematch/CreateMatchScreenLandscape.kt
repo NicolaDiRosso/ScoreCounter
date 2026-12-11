@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.PlayArrow
@@ -33,6 +34,7 @@ import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.ui.common.AnimatedParticipantTable
 import com.n380.scorecounter.ui.common.AutoResizedText
+import com.n380.scorecounter.ui.common.TonalActionPill
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -66,6 +68,7 @@ fun CreateMatchScreenLandscape(
     isNavigating: Boolean,
     onIsNavigatingChange: (Boolean) -> Unit,
     onShowFavoritesDialog: () -> Unit,
+    onShowGamePresetDialog: () -> Unit = {},
     onNavigateToCounter: () -> Unit,
     onShowInfoDialogChange: (Boolean) -> Unit,
     haptic: HapticFeedback,
@@ -179,7 +182,28 @@ fun CreateMatchScreenLandscape(
                             title = stringResource(R.string.titolo_regole_gioco),
                             icon = Icons.AutoMirrored.Filled.MenuBook,
                             compactMode = !isTabletLandscape,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingHeaderContent = {
+                                TonalActionPill(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onShowGamePresetDialog()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.BookmarkBorder,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    AutoResizedText(
+                                        text = stringResource(R.string.btn_preset_sfida),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
                         ) {
                             GameRulesSectionContent(
                                 viewModel = viewModel,

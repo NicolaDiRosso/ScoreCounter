@@ -440,14 +440,14 @@ fun ParticipantsInputSectionContent(
             Icon(
                 imageVector = Icons.Filled.Settings,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(15.dp)
             )
             AutoResizedText(
                 text = stringResource(R.string.btn_gestisci),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

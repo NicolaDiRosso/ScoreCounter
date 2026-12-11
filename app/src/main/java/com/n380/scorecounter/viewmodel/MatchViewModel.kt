@@ -20,6 +20,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.n380.scorecounter.dataStore
 import com.n380.scorecounter.model.FavoritePlayer
+import com.n380.scorecounter.model.GamePreset
 import com.n380.scorecounter.model.MatchBackup
 import com.n380.scorecounter.model.MatchRecord
 import com.n380.scorecounter.model.Player
@@ -63,15 +64,18 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 🧠 CONTROLLO DATI SALVATI LOCALI
     // Questa proprietà controlla se l'applicazione contiene già dei dati salvati in memoria
-    // (partite concluse nello storico, giocatori salvati nei preferiti, titoli personalizzati o preset timer modificati).
+    // (partite concluse nello storico, giocatori salvati nei preferiti, titoli personalizzati, preset timer o preset di gioco).
     // Usata per mostrare un avviso prima di sovrascrivere tutto durante l'importazione.
     val hasSavedData: Boolean
-        get() = history.isNotEmpty() || favoriteNames.isNotEmpty() || matchTitleHistory.isNotEmpty() || timerPresets.toList() != defaultTimerPresets
+        get() = history.isNotEmpty() || favoriteNames.isNotEmpty() || matchTitleHistory.isNotEmpty() || timerPresets.toList() != defaultTimerPresets || gamePresets.isNotEmpty()
 
     val players = mutableStateListOf<Player>()
     val history = mutableStateListOf<MatchRecord>()
     val favoritePlayers = mutableStateListOf<FavoritePlayer>()
     val favoriteNames: List<String> get() = favoritePlayers.map { it.name }
+
+    // PRESET DI GIOCO PERSONALIZZATI: Lista reattiva delle configurazioni salvate dall'utente (inclusa l'icona)
+    val gamePresets = mutableStateListOf<GamePreset>()
 
     // CRONOLOGIA TITOLI: Lista reattiva che memorizza gli ultimi titoli inseriti manualmente
     val matchTitleHistory = mutableStateListOf<String>()
@@ -104,6 +108,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---> CHIAVE DATABASE PER I PRESET CUSTOM DEL TIMER <---
     private val timerPresetsKey = stringPreferencesKey("custom_timer_presets")
+
+    // ---> CHIAVE DATABASE PER I PRESET CUSTOM DI GIOCO <---
+    private val gamePresetsKey = stringPreferencesKey("custom_game_presets")
 
     // ====================================================================
     // CHIAVI DATABASE E STATI REATTIVI PER LE IMPOSTAZIONI DELL'APP
@@ -154,11 +161,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 6. CONFERMA AZIONI RAPIDE (Azzera e Concludi):
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza se l'utente desidera visualizzare i dialoghi di conferma prima di eseguire
-     * azioni distruttive o definitive come "Azzera" i punteggi o "Concludi" la partita in corso.
-     * - Se TRUE (default): I tasti aprono il rispettivo AlertDialog di conferma.
-     * - Se FALSE: I tasti eseguono l'azione istantaneamente senza chiedere conferme.
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza se l'utente desidera visualizzare i dialoghi di conferma prima di eseguire
+    - azioni distruttive o definitive come "Azzera" i punteggi o "Concludi" la partita in corso.
+    - - Se TRUE (default): I tasti aprono il rispettivo AlertDialog di conferma.
+    - - Se FALSE: I tasti eseguono l'azione istantaneamente senza chiedere conferme.
      */
     private val confirmQuickActionsKey = booleanPreferencesKey("confirm_quick_actions_preference")
     var confirmQuickActions by mutableStateOf(true)
@@ -166,11 +173,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 7. ORDINAMENTO DINAMICO DELLA CLASSIFICA:
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza se la classifica in tempo reale deve riordinarsi automaticamente
-     * posizionando in alto i giocatori con punteggio maggiore e, in caso di parità,
-     * l'ultimo che ha ottenuto punti più recentemente.
-     * - Di default è impostato a FALSE (disattivato) al primo avvio/installazione dell'app.
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza se la classifica in tempo reale deve riordinarsi automaticamente
+    - posizionando in alto i giocatori con punteggio maggiore e, in caso di parità,
+    - l'ultimo che ha ottenuto punti più recentemente.
+    - - Di default è impostato a FALSE (disattivato) al primo avvio/installazione dell'app.
      */
     private val dynamicLeaderboardSortingKey = booleanPreferencesKey("dynamic_leaderboard_sorting_preference")
     var dynamicLeaderboardSorting by mutableStateOf(false)
@@ -178,11 +185,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 8. NASCONDI PREMI DI PARTITA:
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza se l'utente desidera nascondere la sezione e le card dei premi assegnati
-     * a fine sfida nelle schermate di analisi e risultati della partita.
-     * - Di default è FALSE (disattivato al primo avvio) per mostrare sempre i premi di sfida.
-     * - Non influenza GlobalStatsScreen che continua a mostrare tutti i dati e i record generali.
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza se l'utente desidera nascondere la sezione e le card dei premi assegnati
+    - a fine sfida nelle schermate di analisi e risultati della partita.
+    - - Di default è FALSE (disattivato al primo avvio) per mostrare sempre i premi di sfida.
+    - - Non influenza GlobalStatsScreen che continua a mostrare tutti i dati e i record generali.
      */
     private val hideMatchAwardsKey = booleanPreferencesKey("hide_match_awards_preference")
     var hideMatchAwards by mutableStateOf(false)
@@ -190,10 +197,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 9. COLORE PERSONALIZZATO SALVATO (DataStore HSL):
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza il valore int ARGB dell'ultimo colore personalizzato scelto dall'utente
-     * nella tavolozza HSL con selettore del dialogo "Modifica Giocatore".
-     * Di default è impostato su un colore viola/vibrante (0xFF9C27B0).
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza il valore int ARGB dell'ultimo colore personalizzato scelto dall'utente
+    - nella tavolozza HSL con selettore del dialogo "Modifica Giocatore".
+    - Di default è impostato su un colore viola/vibrante (0xFF9C27B0).
      */
     private val savedCustomColorKey = intPreferencesKey("saved_custom_color_preference")
     var savedCustomColor by mutableIntStateOf(0xFF9C27B0.toInt())
@@ -201,9 +208,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 10. STILE SFONDO APP:
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza lo stile decorativo dello sfondo dell'applicazione.
-     * Di default è impostato su BackgroundStyle.ICONS (Icone tematiche in filigrana).
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza lo stile decorativo dello sfondo dell'applicazione.
+    - Di default è impostato su BackgroundStyle.ICONS (Icone tematiche in filigrana).
      */
     private val appBackgroundKey = intPreferencesKey("app_background_preference")
     var backgroundStyle by mutableStateOf(BackgroundStyle.ICONS)
@@ -211,10 +218,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 5.5 PUNTEGGIO INIZIALE GIOCO:
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza il punteggio di partenza assegnato a ciascun giocatore quando
-     * viene aggiunto al tavolo di gioco o quando i punteggi vengono azzerati.
-     * Di default è 0.
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza il punteggio di partenza assegnato a ciascun giocatore quando
+    - viene aggiunto al tavolo di gioco o quando i punteggi vengono azzerati.
+    - Di default è 0.
      */
     private val initialScoreKey = intPreferencesKey("initial_score_preference")
     var initialScore by mutableIntStateOf(0)
@@ -222,10 +229,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // 8.5 PUNTEGGI NEGATIVI:
     /**
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Memorizza se i punteggi dei giocatori possono scendere sotto lo zero durante la partita.
-     * - Se TRUE (default di fabbrica): i punteggi possono diventare negativi (es. -5).
-     * - Se FALSE: i punteggi si bloccano a 0 e non possono scendere sotto lo zero.
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Memorizza se i punteggi dei giocatori possono scendere sotto lo zero durante la partita.
+    - - Se TRUE (default di fabbrica): i punteggi possono diventare negativi (es. -5).
+    - - Se FALSE: i punteggi si bloccano a 0 e non possono scendere sotto lo zero.
      */
     private val allowNegativeScoresKey = booleanPreferencesKey("allow_negative_scores_preference")
     var allowNegativeScores by mutableStateOf(true)
@@ -322,6 +329,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 if (savedPresets.size == 4) {
                     timerPresets.clear()
                     timerPresets.addAll(savedPresets)
+                }
+            }
+
+            // CARICAMENTO PRESET DI GIOCO PERSONALIZZATI (inclusa iconName; retrocompatibile con JSON precedenti)
+            val jsonGamePresetsString = preferences[gamePresetsKey]
+            if (jsonGamePresetsString != null) {
+                try {
+                    val type = object : TypeToken<List<GamePreset>>() {}.type
+                    val savedGamePresets: List<GamePreset> = gson.fromJson(jsonGamePresetsString, type)
+                    gamePresets.clear()
+                    gamePresets.addAll(savedGamePresets)
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
             }
 
@@ -451,10 +471,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA PUNTEGGI NEGATIVI
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato `allowNegativeScores` in memoria.
-     * 2. Scrive asincronamente la preferenza booleana nel DataStore Preferences.
+    - IMPOSTAZIONE E PERSISTENZA PUNTEGGI NEGATIVI
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato `allowNegativeScores` in memoria.
+    - 2. Scrive asincronamente la preferenza booleana nel DataStore Preferences.
      */
     fun setAllowNegativeScoresPreference(allow: Boolean) {
         allowNegativeScores = allow
@@ -466,11 +486,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA PUNTEGGIO INIZIALE GIOCO
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Valida che il valore sia >= 0.
-     * 2. Aggiorna lo stato `initialScore` in memoria.
-     * 3. Scrive asincronamente il valore int nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA PUNTEGGIO INIZIALE GIOCO
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Valida che il valore sia >= 0.
+    - 2. Aggiorna lo stato `initialScore` in memoria.
+    - 3. Scrive asincronamente il valore int nel DataStore su disco.
      */
     fun updateInitialScore(score: Int) {
         if (score >= 0) {
@@ -484,12 +504,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * RIPRISTINO DELLE IMPOSTAZIONI E PREFERENZE AI VALORI PREDEFINITI DI FABBRICA
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Reimposta tutti gli stati delle preferenze in memoria sui rispettivi valori di fabbrica.
-     * 2. Scrive asincronamente i valori predefiniti nel DataStore su disco.
-     * 3. Mantiene intatti e inalterati lo storico delle partite (`history`), i giocatori preferiti
-     *    (`favoriteNames`), la cronologia titoli (`matchTitleHistory`) e i preset del timer (`timerPresets`).
+    - RIPRISTINO DELLE IMPOSTAZIONI E PREFERENZE AI VALORI PREDEFINITI DI FABBRICA
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Reimposta tutti gli stati delle preferenze in memoria sui rispettivi valori di fabbrica.
+    - 2. Scrive asincronamente i valori predefiniti nel DataStore su disco.
+    - 3. Mantiene intatti e inalterati lo storico delle partite (`history`), i giocatori preferiti
+    -    (`favoriteNames`), la cronologia titoli (`matchTitleHistory`) e i preset del timer (`timerPresets`).
      */
     fun resetDefaultSettings() {
         // 1. Ripristino in memoria delle preferenze dell'interfaccia e del gioco
@@ -533,10 +553,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA STILE SFONDO APP
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato `backgroundStyle` in memoria.
-     * 2. Scrive asincronamente la preferenza numerica nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA STILE SFONDO APP
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato `backgroundStyle` in memoria.
+    - 2. Scrive asincronamente la preferenza numerica nel DataStore su disco.
      */
     fun setBackgroundStylePreference(styleIndex: Int) {
         backgroundStyle = BackgroundStyle.fromInt(styleIndex)
@@ -548,10 +568,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA COLORE PERSONALIZZATO
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato `savedCustomColor` in memoria.
-     * 2. Scrive il nuovo valore int ARGB asincronamente nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA COLORE PERSONALIZZATO
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato `savedCustomColor` in memoria.
+    - 2. Scrive il nuovo valore int ARGB asincronamente nel DataStore su disco.
      */
     fun saveCustomColor(colorInt: Int) {
         savedCustomColor = colorInt
@@ -563,10 +583,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA NASCONDI PREMI DI PARTITA
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato booleano `hideMatchAwards` in memoria.
-     * 2. Scrive la preferenza asincronamente nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA NASCONDI PREMI DI PARTITA
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato booleano `hideMatchAwards` in memoria.
+    - 2. Scrive la preferenza asincronamente nel DataStore su disco.
      */
     fun setHideMatchAwardsPreference(enabled: Boolean) {
         hideMatchAwards = enabled
@@ -578,10 +598,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA FEEDBACK APTICO
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato booleano `isHapticFeedbackEnabled` in memoria.
-     * 2. Scrive la preferenza asincronamente nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA FEEDBACK APTICO
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato booleano `isHapticFeedbackEnabled` in memoria.
+    - 2. Scrive la preferenza asincronamente nel DataStore su disco.
      */
     fun setHapticFeedbackPreference(enabled: Boolean) {
         isHapticFeedbackEnabled = enabled
@@ -593,10 +613,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA ORDINAMENTO DINAMICO CLASSIFICA
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato booleano in memoria (`dynamicLeaderboardSorting`).
-     * 2. Salva la preferenza asincronamente nel DataStore su disco.
+    - IMPOSTAZIONE E PERSISTENZA ORDINAMENTO DINAMICO CLASSIFICA
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato booleano in memoria (`dynamicLeaderboardSorting`).
+    - 2. Salva la preferenza asincronamente nel DataStore su disco.
      */
     fun setDynamicLeaderboardSortingPreference(enabled: Boolean) {
         dynamicLeaderboardSorting = enabled
@@ -608,10 +628,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA CONFERMA AZIONI RAPIDE
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna immediatamente lo stato booleano in memoria (`confirmQuickActions`).
-     * 2. Scrive asincronamente la preferenza nel DataStore Preferences su disco tramite `dataStore.edit`.
+    - IMPOSTAZIONE E PERSISTENZA CONFERMA AZIONI RAPIDE
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna immediatamente lo stato booleano in memoria (`confirmQuickActions`).
+    - 2. Scrive asincronamente la preferenza nel DataStore Preferences su disco tramite `dataStore.edit`.
      */
     fun setConfirmQuickActionsPreference(enabled: Boolean) {
         confirmQuickActions = enabled
@@ -623,12 +643,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA DEL TEMA DELL'APP
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato `appTheme` (0 = Sistema, 1 = Scuro nativo, 2 = Chiaro nativo).
-     * 2. Scrive la preferenza in background nel DataStore.
-     * 3. ScoreCounterTheme ricompone istantaneamente la tavolozza colori Material You
-     *    nativa (dynamicDarkColorScheme / dynamicLightColorScheme) senza alterare le sfumature di sistema.
+    - IMPOSTAZIONE E PERSISTENZA DEL TEMA DELL'APP
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato `appTheme` (0 = Sistema, 1 = Scuro nativo, 2 = Chiaro nativo).
+    - 2. Scrive la preferenza in background nel DataStore.
+    - 3. ScoreCounterTheme ricompone istantaneamente la tavolozza colori Material You
+    -    nativa (dynamicDarkColorScheme / dynamicLightColorScheme) senza alterare le sfumature di sistema.
      */
     fun setAppThemePreference(newThemeIndex: Int) {
         appTheme = newThemeIndex
@@ -640,14 +660,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA DELLA MODALITÀ SCHERMO SEMPRE ATTIVO
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato `keepScreenOnMode`:
-     *    - 0: Solo durante la partita attiva (CounterScreen)
-     *    - 1: Sempre attivo (il display non va mai in standby mentre l'app è aperta)
-     *    - 2: Disattivato (segue le normali impostazioni di standby del sistema Android)
-     * 2. Persiste la scelta nel DataStore asincronamente.
-     * 3. L'Activity sincronizza reattivamente la flag WindowManager `FLAG_KEEP_SCREEN_ON`.
+    - IMPOSTAZIONE E PERSISTENZA DELLA MODALITÀ SCHERMO SEMPRE ATTIVO
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato `keepScreenOnMode`:
+    -    - 0: Solo durante la partita attiva (CounterScreen)
+    -    - 1: Sempre attivo (il display non va mai in standby mentre l'app è aperta)
+    -    - 2: Disattivato (segue le normali impostazioni di standby del sistema Android)
+    - 2. Persiste la scelta nel DataStore asincronamente.
+    - 3. L'Activity sincronizza reattivamente la flag WindowManager `FLAG_KEEP_SCREEN_ON`.
      */
     fun setKeepScreenOnPreference(newModeIndex: Int) {
         keepScreenOnMode = newModeIndex
@@ -659,11 +679,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA DELLA LINGUA DELL'APP
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna immediatamente lo stato osservabile `appLanguage` in memoria, garantendo reattività immediata alla UI.
-     * 2. Salva in background la stringa ISO (es. "it", "en", "system") all'interno del DataStore Preferences.
-     * 3. Permette all'app di ricaricare la lingua corretta ad ogni successivo riavvio.
+    - IMPOSTAZIONE E PERSISTENZA DELLA LINGUA DELL'APP
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna immediatamente lo stato osservabile `appLanguage` in memoria, garantendo reattività immediata alla UI.
+    - 2. Salva in background la stringa ISO (es. "it", "en", "system") all'interno del DataStore Preferences.
+    - 3. Permette all'app di ricaricare la lingua corretta ad ogni successivo riavvio.
      */
     fun setAppLanguagePreference(newLanguageCode: String) {
         appLanguage = newLanguageCode
@@ -675,11 +695,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA DEL BLOCCO ORIENTAMENTO SCHERMO
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * 1. Aggiorna lo stato osservabile `appOrientation` (0 = Auto, 1 = Landscape, 2 = Portrait).
-     * 2. Scrive il nuovo valore numerico nel DataStore asincronamente.
-     * 3. La MainActivity o i listener dell'Activity applicano immediatamente il `requestedOrientation`.
+    - IMPOSTAZIONE E PERSISTENZA DEL BLOCCO ORIENTAMENTO SCHERMO
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - 1. Aggiorna lo stato osservabile `appOrientation` (0 = Auto, 1 = Landscape, 2 = Portrait).
+    - 2. Scrive il nuovo valore numerico nel DataStore asincronamente.
+    - 3. La MainActivity o i listener dell'Activity applicano immediatamente il `requestedOrientation`.
      */
     fun setAppOrientationPreference(newOrientation: Int) {
         appOrientation = newOrientation
@@ -691,7 +711,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA INCREMENTO PROLUNGATO (+)
+    - IMPOSTAZIONE E PERSISTENZA INCREMENTO PROLUNGATO (+)
      */
     fun updateLongPressPositiveStep(step: Int) {
         if (step > 0) {
@@ -705,7 +725,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * IMPOSTAZIONE E PERSISTENZA DECREMENTO PROLUNGATO (-)
+    - IMPOSTAZIONE E PERSISTENZA DECREMENTO PROLUNGATO (-)
      */
     fun updateLongPressNegativeStep(step: Int) {
         if (step > 0) {
@@ -719,11 +739,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * AGGIORNAMENTO E PERSISTENZA PRESET TIMER
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Aggiorna il valore grezzo (es. "0300" per 3 minuti) del preset all'indice specificato (0..3)
-     * e salva asincronamente la nuova lista in formato JSON nel DataStore del dispositivo.
-     * Applichiamo una sanitizzazione a 4 cifre numeriche (padStart/takeLast) per garantire integrità formale.
+    - AGGIORNAMENTO E PERSISTENZA PRESET TIMER
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Aggiorna il valore grezzo (es. "0300" per 3 minuti) del preset all'indice specificato (0..3)
+    - e salva asincronamente la nuova lista in formato JSON nel DataStore del dispositivo.
+    - Applichiamo una sanitizzazione a 4 cifre numeriche (padStart/takeLast) per garantire integrità formale.
      */
     fun updateTimerPreset(index: Int, newRawValue: String) {
         if (index in 0 until timerPresets.size) {
@@ -909,8 +929,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Aggiorna il colore di un giocatore già seduto al tavolo.
-     * Questa funzione viene chiamata dal popup della tavolozza colori in CreateMatchScreen.
+    - Aggiorna il colore di un giocatore già seduto al tavolo.
+    - Questa funzione viene chiamata dal popup della tavolozza colori in CreateMatchScreen.
      */
     fun updatePlayerColor(player: Player, newColor: Int) {
         // 1. Cerchiamo in che posizione si trova questo giocatore nella lista del tavolo
@@ -982,10 +1002,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * 🧠 AGGIORNAMENTO REATTIVO DELLA NOTA DELLA PARTITA:
-     * Cerca la partita nello storico tramite il suo `timestamp` univoco.
-     * Normalizza la stringa rimuovendo gli spazi bianchi con `.trim()`. Se risulta vuota, la converte in `null`.
-     * Aggiorna l'elemento nella lista reattiva `history` e salva immediatamente su DataStore.
+    - 🧠 AGGIORNAMENTO REATTIVO DELLA NOTA DELLA PARTITA:
+    - Cerca la partita nello storico tramite il suo `timestamp` univoco.
+    - Normalizza la stringa rimuovendo gli spazi bianchi con `.trim()`. Se risulta vuota, la converte in `null`.
+    - Aggiorna l'elemento nella lista reattiva `history` e salva immediatamente su DataStore.
      */
     fun updateMatchNote(matchTimestamp: Long, newNote: String) {
         val trimmed = newNote.trim().ifEmpty { null }
@@ -1066,10 +1086,109 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ====================================================================
+    // GESTIONE PRESET DI GIOCO PERSONALIZZATI (CON ICONA SALVABILE)
+    // ====================================================================
     /**
-     * LOGICA COMBO ROVENTE E SINCRONIZZAZIONE GLOBALE:
-     * Gestisce l'assegnazione punti controllando le serie consecutive.
-     * Implementa il "Global Tick" per la sincronizzazione dei grafici a linee.
+     * 🧠 LOGICA PRESET DI GIOCO:
+     * Gestisce la creazione, modifica, eliminazione, ripristino e applicazione dei preset personalizzati
+     * dell'utente. Ciascun preset racchiude nome sfida, punti iniziali, obiettivo,
+     * criterio vittoria e l'identificativo dell'icona selezionata (`iconKey`).
+     */
+    fun addGamePreset(
+        name: String,
+        initialScore: Int,
+        targetScore: Int,
+        isLowestScoreWins: Boolean,
+        iconKey: String = "dice"
+    ): Boolean {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return false
+        val alreadyExists = gamePresets.any { it.name.equals(cleanName, ignoreCase = true) }
+        if (alreadyExists) return false
+
+        val preset = GamePreset(
+            name = cleanName,
+            initialScore = initialScore,
+            targetScore = targetScore,
+            isLowestScoreWins = isLowestScoreWins,
+            iconKey = iconKey
+        )
+        gamePresets.add(preset)
+        saveGamePresets()
+        return true
+    }
+
+    fun editGamePreset(
+        id: String,
+        name: String,
+        initialScore: Int,
+        targetScore: Int,
+        isLowestScoreWins: Boolean,
+        iconKey: String = "dice"
+    ): Boolean {
+        val index = gamePresets.indexOfFirst { it.id == id }
+        if (index == -1) return false
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return false
+        val conflict = gamePresets.indexOfFirst { it.name.equals(cleanName, ignoreCase = true) && it.id != id }
+        if (conflict != -1) return false
+
+        gamePresets[index] = gamePresets[index].copy(
+            name = cleanName,
+            initialScore = initialScore,
+            targetScore = targetScore,
+            isLowestScoreWins = isLowestScoreWins,
+            iconKey = iconKey
+        )
+        saveGamePresets()
+        return true
+    }
+
+    fun removeGamePreset(preset: GamePreset) {
+        gamePresets.remove(preset)
+        saveGamePresets()
+    }
+
+    fun restoreGamePreset(preset: GamePreset, index: Int) {
+        if (index in 0..gamePresets.size) {
+            gamePresets.add(index, preset)
+        } else {
+            gamePresets.add(preset)
+        }
+        saveGamePresets()
+    }
+
+    fun applyGamePreset(preset: GamePreset) {
+        matchTitle = preset.name
+        targetScore = if (preset.targetScore > 0) preset.targetScore.toString() else ""
+        isLowestScoreWins = preset.isLowestScoreWins
+        updateInitialScore(preset.initialScore)
+
+        // Se al tavolo ci sono già giocatori con cronologia immacolata (solo valore di partenza),
+        // aggiorniamo il loro punteggio al nuovo initialScore del preset
+        players.forEach { player ->
+            if (player.scoreHistory.size <= 1) {
+                player.score = preset.initialScore
+                player.scoreHistory.clear()
+                player.scoreHistory.add(preset.initialScore)
+            }
+        }
+    }
+
+    private fun saveGamePresets() {
+        viewModelScope.launch {
+            val jsonString = gson.toJson(gamePresets)
+            getApplication<Application>().dataStore.edit { prefs ->
+                prefs[gamePresetsKey] = jsonString
+            }
+        }
+    }
+
+    /**
+    - LOGICA COMBO ROVENTE E SINCRONIZZAZIONE GLOBALE:
+    - Gestisce l'assegnazione punti controllando le serie consecutive.
+    - Implementa il "Global Tick" per la sincronizzazione dei grafici a linee.
      */
     fun updatePlayerScore(player: Player, amount: Int) {
         // 🧠 FILTRO SOGLIA E PUNTEGGI NEGATIVI:
@@ -1199,10 +1318,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Annulla l'ultima variazione di punteggio registrata nella partita in corso.
-     * Ripristina il punteggio precedente del giocatore, lo stato delle serie combo e
-     * rimuove l'ultimo tick temporale sincronizzato dalle cronologie di tutti i giocatori.
-     * Restituisce l'azione annullata se l'operazione è andata a buon fine, null se non vi erano mosse.
+    - Annulla l'ultima variazione di punteggio registrata nella partita in corso.
+    - Ripristina il punteggio precedente del giocatore, lo stato delle serie combo e
+    - rimuove l'ultimo tick temporale sincronizzato dalle cronologie di tutti i giocatori.
+    - Restituisce l'azione annullata se l'operazione è andata a buon fine, null se non vi erano mosse.
      */
     fun undoLastScoreAction(): ScoreAction? {
         if (scoreActions.isEmpty()) return null
@@ -1234,7 +1353,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Ripristina un'azione di punteggio precedentemente annullata (Undo dell'annullamento mossa).
+    - Ripristina un'azione di punteggio precedentemente annullata (Undo dell'annullamento mossa).
      */
     fun restoreScoreAction(action: ScoreAction) {
         action.player.score = action.scoreAfter
@@ -1248,13 +1367,13 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * 🧠 TEORIA KOTLIN: La classe 'Pair'
-     * Un 'Pair' (Coppia) è una struttura dati nativa di Kotlin progettata per
-     * contenere esattamente due valori (anche di tipo diverso), accessibili
-     * tramite le proprietà '.first' e '.second'.
-     * Il suo scopo principale è permettere a una funzione di restituire DUE
-     * risultati contemporaneamente, evitandoci di dover creare una classe
-     * personalizzata solo per impacchettare i dati (come avremmo fatto in Java/C++).
+    - 🧠 TEORIA KOTLIN: La classe 'Pair'
+    - Un 'Pair' (Coppia) è una struttura dati nativa di Kotlin progettata per
+    - contenere esattamente due valori (anche di tipo diverso), accessibili
+    - tramite le proprietà '.first' e '.second'.
+    - Il suo scopo principale è permettere a una funzione di restituire DUE
+    - risultati contemporaneamente, evitandoci di dover creare una classe
+    - personalizzata solo per impacchettare i dati (come avremmo fatto in Java/C++).
      */
     // Funzione furba per la Snackbar dell'azzeramento! Invece di azzerare e basta, fa prima una "Copia di Sicurezza"
     fun resetScoresWithUndo(): List<Pair<Int, List<Int>>> {
@@ -1307,12 +1426,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * RESET INTEGRALE DELLA SESSIONE
-     * ====================================================================
-     * Questa funzione garantisce che ogni traccia della partita precedente
-     * venga eliminata sia dalla RAM che dal Disco Fisso prima di permettere
-     * l'avvio di una nuova sfida.
+    - ====================================================================
+    - RESET INTEGRALE DELLA SESSIONE
+    - ====================================================================
+    - Questa funzione garantisce che ogni traccia della partita precedente
+    - venga eliminata sia dalla RAM che dal Disco Fisso prima di permettere
+    - l'avvio di una nuova sfida.
      */
     fun clearMatch() {
         isNavigationLocked = false // Sblocchiamo il lucchetto per le nuove partite!
@@ -1328,13 +1447,13 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * AVVIO RIVINCITA (REMATCH)
-     * ====================================================================
-     * Prepara una nuova sfida mantenendo invariati tutti i giocatori (nomi e colori),
-     * il titolo della sfida e le impostazioni/regole della partita precedente
-     * (es. criterio di vittoria, obiettivo, ecc.), azzerando esclusivamente
-     * i punteggi, il cronometro e la cronologia delle mosse.
+    - ====================================================================
+    - AVVIO RIVINCITA (REMATCH)
+    - ====================================================================
+    - Prepara una nuova sfida mantenendo invariati tutti i giocatori (nomi e colori),
+    - il titolo della sfida e le impostazioni/regole della partita precedente
+    - (es. criterio di vittoria, obiettivo, ecc.), azzerando esclusivamente
+    - i punteggi, il cronometro e la cronologia delle mosse.
      */
     fun startRematch() {
         isNavigationLocked = false // Sblocchiamo il lucchetto per la nuova partita!
@@ -1412,12 +1531,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         clearBackup()
     }
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL CECCHINO 🎯
-     * ====================================================================
-     * Trova il giocatore che ha ottenuto più punti positivi in una singola mossa.
-     * Ritorna un 'Pair' (Coppia) contenente il Giocatore e il valore del salto.
-     * Se nessuno ha fatto punti, ritorna 'null'.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL CECCHINO 🎯
+    - ====================================================================
+    - Trova il giocatore che ha ottenuto più punti positivi in una singola mossa.
+    - Ritorna un 'Pair' (Coppia) contenente il Giocatore e il valore del salto.
+    - Se nessuno ha fatto punti, ritorna 'null'.
      */
     fun getCecchino(): Pair<Player, Int>? {
         // Se non ci sono giocatori, non c'è nessun cecchino
@@ -1449,12 +1568,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: L'INARRESTABILE 🔥
-     * ====================================================================
-     * Trova il giocatore che ha innescato più volte lo stato "On Fire".
-     * Ritorna un 'Pair' contenente il Giocatore e il numero di combo effettuate.
-     * Se nessuno ha fatto combo, ritorna 'null'.
+    - ====================================================================
+    - STATISTICHE AVANZATE: L'INARRESTABILE 🔥
+    - ====================================================================
+    - Trova il giocatore che ha innescato più volte lo stato "On Fire".
+    - Ritorna un 'Pair' contenente il Giocatore e il numero di combo effettuate.
+    - Se nessuno ha fatto combo, ritorna 'null'.
      */
     fun getInarrestabile(): Pair<Player, Int>? {
         // Controllo di sicurezza: se la partita è vuota, annulla tutto
@@ -1479,12 +1598,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL GAMBERO 🦞
-     * ====================================================================
-     * Trova il giocatore che ha perso più punti in totale durante l'intera partita.
-     * Ritorna un 'Pair' contenente il Giocatore e il numero (positivo) totale di punti persi.
-     * Se nessuno ha mai perso punti, ritorna 'null'.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL GAMBERO 🦞
+    - ====================================================================
+    - Trova il giocatore che ha perso più punti in totale durante l'intera partita.
+    - Ritorna un 'Pair' contenente il Giocatore e il numero (positivo) totale di punti persi.
+    - Se nessuno ha mai perso punti, ritorna 'null'.
      */
     fun getGambero(): Pair<Player, Int>? {
         // Controllo di sicurezza
@@ -1524,12 +1643,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL RITORNO DI FIAMMA 🚀
-     * ====================================================================
-     * Premia il giocatore che ha effettuato la rimonta più grande.
-     * Calcola la differenza (delta) tra il punteggio più basso toccato nella sua
-     * cronologia e il suo punteggio finale.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL RITORNO DI FIAMMA 🚀
+    - ====================================================================
+    - Premia il giocatore che ha effettuato la rimonta più grande.
+    - Calcola la differenza (delta) tra il punteggio più basso toccato nella sua
+    - cronologia e il suo punteggio finale.
      */
     fun getRitornoDiFiamma(): Pair<Player, Int>? {
         if (players.isEmpty()) return null
@@ -1569,13 +1688,13 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * GESTIONE CRONOLOGIA TITOLI:
-     * Aggiunge un nuovo titolo alla memoria storica se soddisfa i requisiti di unicità
-     * e non appartiene ai titoli rapidi predefiniti.
+    - GESTIONE CRONOLOGIA TITOLI:
+    - Aggiunge un nuovo titolo alla memoria storica se soddisfa i requisiti di unicità
+    - e non appartiene ai titoli rapidi predefiniti.
      */
     fun addTitleToHistory(title: String) {
         val cleanTitle = title.trim()
-        
+
         // Filtro di esclusione: i titoli rapidi predefiniti non devono entrare in cronologia
         if (cleanTitle.isEmpty()) return
 
@@ -1596,8 +1715,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * SCRITTURA FISICA CRONOLOGIA TITOLI:
-     * Serializza la lista in JSON e la scrive nel DataStore in modo asincrono.
+    - SCRITTURA FISICA CRONOLOGIA TITOLI:
+    - Serializza la lista in JSON e la scrive nel DataStore in modo asincrono.
      */
     private fun saveTitleHistory() {
         viewModelScope.launch {
@@ -1609,20 +1728,20 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL DITTATORE 👑
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
-     * Trova il giocatore che ha trascorso il maggior numero di turni in prima posizione
-     * durante la partita corrente.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL DITTATORE 👑
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
+    - Trova il giocatore che ha trascorso il maggior numero di turni in prima posizione
+    - durante la partita corrente.
      *
-     * Logica di Calcolo:
-     * 1. Verifica che la lista dei giocatori non sia vuota e che la partita abbia almeno 2 turni.
-     * 2. Inizializza una mappa delle presenze in testa `turnsInFirst`.
-     * 3. Scansiona ogni turno `t` e trova il punteggio massimo globale `maxScore`.
-     * 4. Assegna +1 punto in classifica di leadership a chi possiede il punteggio massimo al turno `t`.
-     * 5. Se più giocatori sono a pari merito per turni in testa, si applica lo spareggio
-     *    in base al punteggio finale più alto (`maxByOrNull { it.score }`).
+    - Logica di Calcolo:
+    - 1. Verifica che la lista dei giocatori non sia vuota e che la partita abbia almeno 2 turni.
+    - 2. Inizializza una mappa delle presenze in testa `turnsInFirst`.
+    - 3. Scansiona ogni turno `t` e trova il punteggio massimo globale `maxScore`.
+    - 4. Assegna +1 punto in classifica di leadership a chi possiede il punteggio massimo al turno `t`.
+    - 5. Se più giocatori sono a pari merito per turni in testa, si applica lo spareggio
+    -    in base al punteggio finale più alto (`maxByOrNull { it.score }`).
      */
     fun getDittatore(): Pair<Player, Int>? {
         if (players.isEmpty()) return null
@@ -1661,15 +1780,15 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL PREDATORE 🐺
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
-     * Trova il giocatore che ha compiuto il maggior numero di sorpassi in classifica.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL PREDATORE 🐺
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
+    - Trova il giocatore che ha compiuto il maggior numero di sorpassi in classifica.
      *
-     * Definizione di Sorpasso:
-     * Un sorpasso avviene al turno `t` quando un giocatore A passa da avere una posizione
-     * peggiore rispetto ad un avversario B al turno `t - 1`, ad una posizione migliore al turno `t`.
+    - Definizione di Sorpasso:
+    - Un sorpasso avviene al turno `t` quando un giocatore A passa da avere una posizione
+    - peggiore rispetto ad un avversario B al turno `t - 1`, ad una posizione migliore al turno `t`.
      */
     fun getPredatore(): Pair<Player, Int>? {
         if (players.size < 2) return null
@@ -1714,12 +1833,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: TESTA A TESTA 🤝
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
-     * Premio condiviso assegnato esclusivamente al 1° e 2° classificato se lo scarto
-     * finale tra loro è <= 1 punto (incluso il pareggio).
+    - ====================================================================
+    - STATISTICHE AVANZATE: TESTA A TESTA 🤝
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
+    - Premio condiviso assegnato esclusivamente al 1° e 2° classificato se lo scarto
+    - finale tra loro è <= 1 punto (incluso il pareggio).
      */
     fun getTestaATesta(): Pair<Player, Player>? {
         if (players.size < 2) return null
@@ -1740,12 +1859,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: LA LUMACA 🐌
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
-     * Assegnato al giocatore col minor numero di variazioni di punteggio o rimasto
-     * fermo per più turni consecutivi.
+    - ====================================================================
+    - STATISTICHE AVANZATE: LA LUMACA 🐌
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
+    - Assegnato al giocatore col minor numero di variazioni di punteggio o rimasto
+    - fermo per più turni consecutivi.
      */
     fun getLumaca(): Pair<Player, Int>? {
         if (players.isEmpty()) return null
@@ -1774,11 +1893,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
-            
-            if (variations < minVariations || 
-               (variations == minVariations && maxConsecutiveZeros > maxConsecutiveZerosTieBreak) ||
-               (variations == minVariations && maxConsecutiveZeros == maxConsecutiveZerosTieBreak && player.score < lowestScoreTieBreak)) {
-                
+
+            if (variations < minVariations ||
+                (variations == minVariations && maxConsecutiveZeros > maxConsecutiveZerosTieBreak) ||
+                (variations == minVariations && maxConsecutiveZeros == maxConsecutiveZerosTieBreak && player.score < lowestScoreTieBreak)) {
+
                 minVariations = variations
                 maxConsecutiveZerosTieBreak = maxConsecutiveZeros
                 lowestScoreTieBreak = player.score
@@ -1789,12 +1908,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * STATISTICHE AVANZATE: IL DIESEL 🚂
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
-     * Assegnato al giocatore che ha ottenuto almeno il 75% dei suoi punti totali
-     * nella seconda metà della partita.
+    - ====================================================================
+    - STATISTICHE AVANZATE: IL DIESEL 🚂
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA DELL'ALGORITMO:
+    - Assegnato al giocatore che ha ottenuto almeno il 75% dei suoi punti totali
+    - nella seconda metà della partita.
      */
     fun getDiesel(): Pair<Player, Int>? {
         if (players.isEmpty()) return null
@@ -1804,19 +1923,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         var bestDiesel: Player? = null
         var maxSecondHalfPercentage = 0.0
         var maxSecondHalfPoints = 0
-        
+
         val halfIndex = numTurns / 2
 
         for (player in players) {
             val history = player.scoreHistory
             val secondHalfPoints = history.last() - history[halfIndex]
             val totalPoints = history.last() - history[0]
-            
+
             if (totalPoints > 0 && secondHalfPoints > 0) {
                 val percentage = secondHalfPoints.toDouble() / totalPoints.toDouble()
                 if (percentage >= 0.75) {
-                    if (percentage > maxSecondHalfPercentage || 
-                       (percentage == maxSecondHalfPercentage && secondHalfPoints > maxSecondHalfPoints)) {
+                    if (percentage > maxSecondHalfPercentage ||
+                        (percentage == maxSecondHalfPercentage && secondHalfPoints > maxSecondHalfPoints)) {
                         maxSecondHalfPercentage = percentage
                         maxSecondHalfPoints = secondHalfPoints
                         bestDiesel = player
@@ -1824,19 +1943,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        
+
         return if (bestDiesel != null) Pair(bestDiesel, (maxSecondHalfPercentage * 100).toInt()) else null
     }
 
     /**
-     * ====================================================================
-     * SALVATAGGIO COMPLETO DI TUTTI I DATI NEL DATASTORE
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Questa funzione scrive in modo asincrono nel DataStore di Android sia lo storico delle partite,
-     * sia la lista dei giocatori preferiti, sia la cronologia dei titoli personalizzati,
-     * sia i preset personalizzati del timer.
-     * Viene chiamata subito dopo un'importazione da file di backup per garantire la persistenza locale.
+    - ====================================================================
+    - SALVATAGGIO COMPLETO DI TUTTI I DATI NEL DATASTORE
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Questa funzione scrive in modo asincrono nel DataStore di Android sia lo storico delle partite,
+    - sia la lista dei giocatori preferiti, sia la cronologia dei titoli personalizzati,
+    - sia i preset personalizzati del timer e dei giochi (comprensivi delle icone).
+    - Viene chiamata subito dopo un'importazione da file di backup per garantire la persistenza locale.
      */
     private fun saveAllToDataStore() {
         viewModelScope.launch {
@@ -1844,22 +1963,24 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             val favsJson = gson.toJson(favoritePlayers)
             val titlesJson = gson.toJson(matchTitleHistory)
             val presetsJson = gson.toJson(timerPresets.toList())
+            val gamePresetsJson = gson.toJson(gamePresets.toList())
 
             getApplication<Application>().dataStore.edit { prefs ->
                 prefs[historyKey] = historyJson
                 prefs[favoritesKey] = favsJson
                 prefs[titleHistoryKey] = titlesJson
                 prefs[timerPresetsKey] = presetsJson
+                prefs[gamePresetsKey] = gamePresetsJson
                 prefs[allowNegativeScoresKey] = allowNegativeScores
             }
         }
     }
 
     /**
-     * GENERAZIONE STRINGA JSON DI BACKUP
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Genera la stringa JSON formattata (Pretty-Printing) contenente la fotografia
-     * istantanea di tutte le partite, preferiti, titoli e preset del timer dell'app.
+    - GENERAZIONE STRINGA JSON DI BACKUP
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Genera la stringa JSON formattata (Pretty-Printing) contenente la fotografia
+    - istantanea di tutte le partite, preferiti, titoli, preset del timer e preset di gioco dell'app.
      */
     fun generateBackupJsonString(): String {
         val backupData = ScoreCounterBackup(
@@ -1870,24 +1991,25 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             favoritePlayers = favoritePlayers.toList(), // 🎨 SALVATAGGIO COLORI PREFERITI
             matchTitleHistory = matchTitleHistory.toList(),
             timerPresets = timerPresets.toList(),
-            allowNegativeScores = allowNegativeScores
+            allowNegativeScores = allowNegativeScores,
+            gamePresets = gamePresets.toList() // 🎲 INCLUDE ANCHE LE ICONE DEI PRESET
         )
         val prettyGson = GsonBuilder().setPrettyPrinting().create()
         return prettyGson.toJson(backupData)
     }
 
     /**
-     * ====================================================================
-     * ESPORTAZIONE SALVATAGGI IN FILE JSON ESTERNO
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Questa funzione raccoglie l'intera memoria dell'app (storico partite, preferiti, titoli, preset timer)
-     * e la trasforma in un file di testo JSON in chiaro e formattato con rientri (Pretty-Printing).
+    - ====================================================================
+    - ESPORTAZIONE SALVATAGGI IN FILE JSON ESTERNO
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Questa funzione raccoglie l'intera memoria dell'app (storico partite, preferiti, titoli, preset timer, preset di gioco)
+    - e la trasforma in un file di testo JSON in chiaro e formattato con rientri (Pretty-Printing).
      *
-     * @param context Il contesto Android per accedere al ContentResolver di sistema.
-     * @param uri L'indirizzo URI del file selezionato o creato dall'utente tramite SAF.
-     * @param onSuccess Callback invocata quando l'esportazione si conclude con successo.
-     * @param onError Callback invocata in caso di errore di scrittura.
+    - @param context Il contesto Android per accedere al ContentResolver di sistema.
+    - @param uri L'indirizzo URI del file selezionato o creato dall'utente tramite SAF.
+    - @param onSuccess Callback invocata quando l'esportazione si conclude con successo.
+    - @param onError Callback invocata in caso di errore di scrittura.
      */
     fun exportBackupToUri(
         context: Context,
@@ -1904,6 +2026,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         val currentFavoritePlayers = favoritePlayers.toList()
         val currentTitles = matchTitleHistory.toList()
         val currentPresets = timerPresets.toList()
+        val currentGamePresets = gamePresets.toList()
         val currentAllowNegativeScores = allowNegativeScores
 
         // Avviamo una coroutine sul thread I/O per non bloccare l'interfaccia grafica durante la scrittura su disco
@@ -1918,7 +2041,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     favoritePlayers = currentFavoritePlayers, // 🎨 SALVATAGGIO COLORI PREFERITI
                     matchTitleHistory = currentTitles,
                     timerPresets = currentPresets,
-                    allowNegativeScores = currentAllowNegativeScores
+                    allowNegativeScores = currentAllowNegativeScores,
+                    gamePresets = currentGamePresets // 🎲 INCLUDE ANCHE LE ICONE DEI PRESET
                 )
 
                 // 2. Usiamo GsonBuilder con PrettyPrinting per creare un file JSON leggibile e pulito
@@ -1943,22 +2067,22 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * ====================================================================
-     * IMPORTAZIONE E RIPRISTINO SALVATAGGI DA FILE JSON ESTERNO
-     * ====================================================================
-     * 🧠 SPIEGAZIONE DIDATTICA:
-     * Questa funzione legge un file JSON esterno selezionato dall'utente e ripristina la memoria dell'app.
+    - ====================================================================
+    - IMPORTAZIONE E RIPRISTINO SALVATAGGI DA FILE JSON ESTERNO
+    - ====================================================================
+    - 🧠 SPIEGAZIONE DIDATTICA:
+    - Questa funzione legge un file JSON esterno selezionato dall'utente e ripristina la memoria dell'app.
      *
-     * Supporta due modalità d'importazione:
-     * - `isMerge == true` (UNIONE): Aggiunge le partite e i preferiti del file che non sono ancora presenti
-     *   nella memoria locale, senza cancellare o duplicare nulla.
-     * - `isMerge == false` (SOSTITUZIONE): Cancella i dati attuali e li rimpiazza con quelli del file.
+    - Supporta due modalità d'importazione:
+    - - `isMerge == true` (UNIONE): Aggiunge le partite e i preferiti del file che non sono ancora presenti
+    -   nella memoria locale, senza cancellare o duplicare nulla.
+    - - `isMerge == false` (SOSTITUZIONE): Cancella i dati attuali e li rimpiazza con quelli del file.
      *
-     * @param context Il contesto Android per accedere al ContentResolver.
-     * @param uri L'indirizzo URI del file .json selezionato dall'utente.
-     * @param isMerge Se true effettua l'unione dei dati, altrimenti sovrascrive tutto.
-     * @param onSuccess Callback con il conteggio delle nuove partite importate.
-     * @param onError Callback invocata in caso di file corrotto o errore di lettura.
+    - @param context Il contesto Android per accedere al ContentResolver.
+    - @param uri L'indirizzo URI del file .json selezionato dall'utente.
+    - @param isMerge Se true effettua l'unione dei dati, altrimenti sovrascrive tutto.
+    - @param onSuccess Callback con il conteggio delle nuove partite importate.
+    - @param onError Callback invocata in caso di file corrotto o errore di lettura.
      */
     fun importBackupFromUri(
         context: Context,
@@ -2029,6 +2153,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                                 }
                             }
                         }
+
+                        // Uniamo i preset di gioco personalizzati (inclusa iconName) evitando duplicati
+                        backupData.gamePresets?.forEach { preset ->
+                            val cleanName = preset.name.trim()
+                            if (cleanName.isNotEmpty() && gamePresets.none { it.name.equals(cleanName, ignoreCase = true) }) {
+                                gamePresets.add(preset)
+                            }
+                        }
                     } else {
                         // SOSTITUZIONE COMPLETA (REPLACE)
                         history.clear()
@@ -2043,6 +2175,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
                         matchTitleHistory.clear()
                         matchTitleHistory.addAll(backupData.matchTitleHistory)
+
+                        // Sostituiamo i preset di gioco personalizzati (inclusa iconName)
+                        gamePresets.clear()
+                        if (!backupData.gamePresets.isNullOrEmpty()) {
+                            gamePresets.addAll(backupData.gamePresets)
+                        }
 
                         // Sostituiamo i preset del timer con quelli del file, o ripristiniamo i default se assenti
                         if (backupData.timerPresets != null && backupData.timerPresets.size == 4) {
@@ -2073,4 +2211,3 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
-

@@ -600,4 +600,29 @@
     <string name="label_filtro_min">最低スコア</string>
     <string name="label_filtro_pareggi">引き分け (同点)</string>
     <string name="btn_azzera_filtri">フィルターリセット</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">プリセット</string>
+    <string name="titolo_preset_gioco">ゲームプリセット</string>
+    <string name="desc_preset_gioco">お気に入りのゲームルールを保存して素早く読み込む</string>
+    <string name="btn_crea_preset">新規プリセット</string>
+    <string name="titolo_nuovo_preset">ゲームプリセットを作成</string>
+    <string name="titolo_modifica_preset_gioco">ゲームプリセットを編集</string>
+    <string name="hint_nome_preset">プリセット名 (例: Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">初期スコア</string>
+    <string name="label_traguardo_preset">目標スコア (0 = 無制限)</string>
+    <string name="btn_applica_preset">適用</string>
+    <string name="msg_nessun_preset">カスタムプリセットは保存されていません。</string>
+    <string name="desc_nessun_preset">お気に入りのゲームを素早く設定するためのカスタムプリセットを作成しましょう！</string>
+    <string name="err_nome_preset_obbligatorio">プリセット名を入力してください。</string>
+    <string name="err_preset_esistente">同名のプリセットが既に存在します。</string>
+    <string name="msg_preset_rimosso">%s を削除しました</string>
+    <string name="msg_preset_applicato">プリセット \'%s\' を適用しました</string>
+    <string name="hint_cerca_preset">プリセットを検索…</string>
+    <string name="label_nome_preset">プリセット名</string>
+    <string name="label_icona_preset">プリセットアイコン:</string>
+    <string name="desc_icona_preset">プリセットアイコンを選択</string>
+    <string name="label_nessun_traguardo">目標なし</string>
+    <string name="msg_preset_salvato">プリセット \'%s\' を保存しました</string>
+    <string name="desc_torna_preset">プリセットに戻る</string>
 </resources>

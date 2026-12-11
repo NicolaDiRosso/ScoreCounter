@@ -600,4 +600,29 @@
     <string name="label_filtro_min">Score minimum</string>
     <string name="label_filtro_pareggi">Égalités (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Réinitialiser filtres</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">Préréglages</string>
+    <string name="titolo_preset_gioco">Préréglages de jeu</string>
+    <string name="desc_preset_gioco">Enregistrez et chargez rapidement vos règles de jeu préférées</string>
+    <string name="btn_crea_preset">Nouveau préréglage</string>
+    <string name="titolo_nuovo_preset">Créer un préréglage de jeu</string>
+    <string name="titolo_modifica_preset_gioco">Modifier le préréglage</string>
+    <string name="hint_nome_preset">Nom du préréglage (ex. Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">Score initial</string>
+    <string name="label_traguardo_preset">Objectif (0 = illimité)</string>
+    <string name="btn_applica_preset">Appliquer</string>
+    <string name="msg_nessun_preset">Aucun préréglage personnalisé enregistré.</string>
+    <string name="desc_nessun_preset">Créez vos préréglages pour configurer rapidement vos jeux préférés !</string>
+    <string name="err_nome_preset_obbligatorio">Entrez un nom de préréglage.</string>
+    <string name="err_preset_esistente">Un préréglage avec ce nom existe déjà.</string>
+    <string name="msg_preset_rimosso">%s supprimé</string>
+    <string name="msg_preset_applicato">Préréglage \'%s\' appliqué</string>
+    <string name="hint_cerca_preset">Rechercher un préréglage…</string>
+    <string name="label_nome_preset">Nom du préréglage</string>
+    <string name="label_icona_preset">Icône du préréglage :</string>
+    <string name="desc_icona_preset">Sélectionner l\'icône du préréglage</string>
+    <string name="label_nessun_traguardo">Aucun objectif</string>
+    <string name="msg_preset_salvato">Préréglage \'%s\' enregistré</string>
+    <string name="desc_torna_preset">Retour aux préréglages</string>
 </resources>

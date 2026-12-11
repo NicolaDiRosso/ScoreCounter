@@ -36,7 +36,6 @@
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
     import androidx.compose.ui.draw.clip
-    import androidx.compose.ui.draw.drawWithContent
     import androidx.compose.ui.graphics.Color
     import androidx.compose.ui.graphics.graphicsLayer
     import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,21 +43,17 @@
     import androidx.compose.ui.platform.LocalConfiguration
     import androidx.compose.ui.platform.LocalHapticFeedback
     import androidx.compose.ui.res.stringResource
-    import androidx.compose.ui.text.TextStyle
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.text.style.TextAlign
     import androidx.compose.ui.text.style.TextOverflow
-    import androidx.compose.ui.unit.TextUnit
     import androidx.compose.ui.unit.dp
-    import androidx.compose.ui.unit.isSpecified
     import androidx.compose.ui.window.Dialog
     import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.HeadToHeadStats
-    import com.n380.scorecounter.model.VsAwardType
     import com.n380.scorecounter.model.VsPlayerOption
-import com.n380.scorecounter.model.emoji
-import com.n380.scorecounter.model.titleRes
+    import com.n380.scorecounter.model.emoji
+    import com.n380.scorecounter.model.titleRes
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ClearInputButton
     import com.n380.scorecounter.ui.common.formatTime

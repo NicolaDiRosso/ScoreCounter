@@ -600,4 +600,29 @@
     <string name="label_filtro_min">न्यूनतम स्कोर</string>
     <string name="label_filtro_pareggi">ड्रॉ (बराबरी)</string>
     <string name="btn_azzera_filtri">फ़िल्टर रीसेट करें</string>
+
+    <!-- PRESET DI GIOCO PERSONALIZZATI -->
+    <string name="btn_preset_sfida">प्रीसेट</string>
+    <string name="titolo_preset_gioco">गेम प्रीसेट</string>
+    <string name="desc_preset_gioco">अपने पसंदीदा गेम नियमों को सहेजें और जल्दी से लोड करें</string>
+    <string name="btn_crea_preset">नया प्रीसेट</string>
+    <string name="titolo_nuovo_preset">गेम प्रीसेट बनाएं</string>
+    <string name="titolo_modifica_preset_gioco">गेम प्रीसेट संपादित करें</string>
+    <string name="hint_nome_preset">प्रीसेट नाम (जैसे Uno, Magic)</string>
+    <string name="label_punti_iniziali_preset">प्रारंभिक स्कोर</string>
+    <string name="label_traguardo_preset">लक्ष्य स्कोर (0 = कोई सीमा नहीं)</string>
+    <string name="btn_applica_preset">लागू करें</string>
+    <string name="msg_nessun_preset">कोई कस्टम प्रीसेट सहेजा नहीं गया है।</string>
+    <string name="desc_nessun_preset">अपने पसंदीदा गेम को जल्दी से सेट करने के लिए कस्टम प्रीसेट बनाएं!</string>
+    <string name="err_nome_preset_obbligatorio">कृपया प्रीसेट नाम दर्ज करें।</string>
+    <string name="err_preset_esistente">इस नाम से पहले से ही एक प्रीसेट मौजूद है।</string>
+    <string name="msg_preset_rimosso">%s हटाया गया</string>
+    <string name="msg_preset_applicato">प्रीसेट \'%s\' लागू किया गया</string>
+    <string name="hint_cerca_preset">प्रीसेट खोजें…</string>
+    <string name="label_nome_preset">प्रीसेट नाम</string>
+    <string name="label_icona_preset">प्रीसेट आइकन:</string>
+    <string name="desc_icona_preset">प्रीसेट आइकन चुनें</string>
+    <string name="label_nessun_traguardo">कोई लक्ष्य नहीं</string>
+    <string name="msg_preset_salvato">प्रीसेट \'%s\' सहेजा गया</string>
+    <string name="desc_torna_preset">प्रीसेट पर वापस जाएं</string>
 </resources>
