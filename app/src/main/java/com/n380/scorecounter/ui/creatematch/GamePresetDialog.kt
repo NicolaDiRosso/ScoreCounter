@@ -48,7 +48,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -1492,14 +1491,11 @@ private fun PresetWinningCriterionSelector(
 }
 
 /**
-- ====================================================================
-- CARD DEL SINGOLO PRESET NELLA LISTA
-- ====================================================================
-- OTTIMIZZAZIONE SCORRIMENTO (120Hz / ZERO MICRO-SCATTI):
-- All'interno delle liste scorrevoli utilizziamo `Text` standard a singola
-- passata con `TextOverflow.Ellipsis` al posto di `AutoResizedText`
-- (che ricalcola iterativamente il font in `onTextLayout` causando
-- passaggi di layout extra durante lo scroll).
+ * ====================================================================
+ * CARD DEL SINGOLO PRESET NELLA LISTA
+ * ====================================================================
+ * Utilizza `AutoResizedText` sia per il titolo della card che per le informazioni
+ * interne ai badge, garantendo un adattamento tipografico dinamico e fluido.
  */
 @Composable
 private fun GamePresetCard(
@@ -1553,8 +1549,8 @@ private fun GamePresetCard(
                         }
                     }
 
-                    // Text standard a singola passata per evitare micro-scatti nello scroll
-                    Text(
+                    // Titolo della card con AutoResizedText per adattarsi dinamicamente
+                    AutoResizedText(
                         text = preset.name,
                         style = if (isCompact) {
                             MaterialTheme.typography.titleSmall
@@ -1563,9 +1559,7 @@ private fun GamePresetCard(
                         },
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
 
@@ -1652,13 +1646,11 @@ private fun GamePresetCard(
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text(
+                    AutoResizedText(
                         text = stringResource(R.string.btn_applica_preset),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
             }
@@ -1690,14 +1682,12 @@ private fun PresetDetailBadge(
                 tint = iconTint,
                 modifier = Modifier.size(14.dp)
             )
-            // Text standard a singola passata per prestazioni ottimali durante lo scroll
-            Text(
+            // Informazione interna al badge con AutoResizedText per adattarsi dinamicamente
+            AutoResizedText(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
         }
     }
