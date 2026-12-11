@@ -1590,6 +1590,7 @@ private fun GamePresetCard(
                 )
             }
 
+            // RIGA 2: Punti iniziali (sinistra) + Criterio di vittoria (destra)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1601,22 +1602,6 @@ private fun GamePresetCard(
                     modifier = Modifier.weight(1f)
                 )
 
-                PresetDetailBadge(
-                    icon = Icons.Default.EmojiEvents,
-                    text = if (preset.targetScore > 0) {
-                        "${stringResource(R.string.label_traguardo_preset).substringBefore(" (")}: ${preset.targetScore}"
-                    } else {
-                        stringResource(R.string.label_nessun_traguardo)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 PresetDetailBadge(
                     icon = if (preset.isLowestScoreWins) {
                         Icons.AutoMirrored.Filled.TrendingDown
@@ -1632,6 +1617,23 @@ private fun GamePresetCard(
                         MaterialTheme.colorScheme.tertiary
                     } else {
                         MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // RIGA 3: Traguardo (sinistra) + Pulsante Applica (destra)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PresetDetailBadge(
+                    icon = Icons.Default.EmojiEvents,
+                    text = if (preset.targetScore > 0) {
+                        "${stringResource(R.string.label_traguardo_preset).substringBefore(" (")}: ${preset.targetScore}"
+                    } else {
+                        stringResource(R.string.label_nessun_traguardo)
                     },
                     modifier = Modifier.weight(1f)
                 )
