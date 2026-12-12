@@ -10,15 +10,16 @@
     <string name="btn_cancella">Abbrechen</string>
     <string name="btn_riprendi">Fortsetzen</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
     <string name="desc_donazione_icon">Projekt unterstützen</string>
     <string name="btn_donazione_paypal">Mit PayPal spenden</string>
     <string name="titolo_donazione">ScoreCounter unterstützen</string>
     <string name="msg_donazione_saluto">Hi, ich bin Nicola! 👋</string>
-    <string name="msg_donazione_intro">Ich bin Informatik-Ingenieurstudent. Ich habe diese App in meiner Freizeit entwickelt, um Punkte mit Freunden einfach und übersichtlich zu zählen, und beschlossen, sie mit allen zu teilen.</string>
-    <string name="msg_donazione_promessa">Die App ist und bleibt für immer werbefrei!</string>
-    <string name="msg_donazione_scopo">Wenn dir die App gefällt und du mir helfen möchtest, sie weiterzuentwickeln, kannst du mir mit einer kleinen Spende einen Kaffee ☕ ausgeben.</string>
-    <string name="msg_donazione_grazie">Vielen Dank von ganzem Herzen, dass du meiner App eine Chance gibst. Das bedeutet mir sehr viel. ❤️</string>
+    <string name="msg_donazione_intro">Ich habe ScoreCounter in meiner Freizeit entwickelt, um Punkte mit Freunden einfach und schnell zu zählen, und beschlossen, es allen kostenlos zur Verfügung zu stellen.</string>
+    <string name="msg_donazione_promessa">100% werbefrei, für immer</string>
+    <string name="desc_donazione_promessa">Keine Banner, Pop-ups oder Tracking: nur die reine Freude am gemeinsamen Spielen.</string>
+    <string name="titolo_donazione_caffe">Einen Kaffee ausgeben</string>
+    <string name="msg_donazione_caffe">Wenn dir ScoreCounter nützlich ist und es dir gefällt, kannst du mir über PayPal einen Kaffee ausgeben. Ab 1 € aufwärts wird dein Name bei Angabe deines Nicknames für immer in der Dankeschön-Sektion der App eingetragen. Vielen Dank von Herzen! ❤️</string>
     <string name="btn_donazione_chiudi">Danke!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->

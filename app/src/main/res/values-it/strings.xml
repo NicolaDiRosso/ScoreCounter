@@ -10,15 +10,16 @@
     <string name="btn_cancella">Cancella</string>
     <string name="btn_riprendi">Riprendi</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
     <string name="desc_donazione_icon">Supporta il progetto</string>
     <string name="btn_donazione_paypal">Dona con PayPal</string>
     <string name="titolo_donazione">Sostieni ScoreCounter</string>
     <string name="msg_donazione_saluto">Ciao, sono Nicola! 👋</string>
-    <string name="msg_donazione_intro">Sono uno studente di Ingegneria Informatica. Ho creato questa app nel tempo libero per segnare i punti con gli amici in modo semplice e pulito, decidendo poi di condividerla con tutti.</string>
-    <string name="msg_donazione_promessa">L\'app è e resterà per sempre senza pubblicità!</string>
-    <string name="msg_donazione_scopo">Se ti è utile e vuoi darmi una mano a migliorarla, puoi offrirmi un caffè ☕ con una piccola donazione.</string>
-    <string name="msg_donazione_grazie">Grazie di cuore anche solo per aver dato un\'occasione alla mia app. Per me significa tanto. ❤️</string>
+    <string name="msg_donazione_intro">Ho creato ScoreCounter nel tempo libero per segnare i punti con gli amici in modo semplice e veloce, condividendolo gratuitamente con tutti.</string>
+    <string name="msg_donazione_promessa">100% senza pubblicità, per sempre</string>
+    <string name="desc_donazione_promessa">Nessun banner, pop-up o tracciamento: solo il piacere di giocare insieme.</string>
+    <string name="titolo_donazione_caffe">Offrimi un caffè</string>
+    <string name="msg_donazione_caffe">Se ScoreCounter ti è utile e ti fa piacere, puoi offrirmi un caffè tramite PayPal. A partire da 1 € a salire, indicando il tuo nickname durante la donazione, il tuo nome verrà aggiunto per sempre nella sezione dedicata ai ringraziamenti dell\'app. Grazie di cuore! ❤️</string>
     <string name="btn_donazione_chiudi">Grazie!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->

@@ -62,6 +62,7 @@
         onNavigateToCounter: () -> Unit,
         onNavigateToStats: () -> Unit,
         onNavigateToSettings: () -> Unit = {},
+        onNavigateToDonation: () -> Unit = {},
         autoFocusSearch: Boolean = false,
         onSearchAutoFocusConsumed: () -> Unit = {}
     ) {
@@ -119,13 +120,6 @@
 
         // Stato per l'apertura del Menu a Tendina "Altre Opzioni"
         var showTopMenu by remember { mutableStateOf(false) }
-
-        // GESTIONE DI STATO (UI State):
-        // Variabile booleana che governa l'iniezione nel grafo grafico del dialogo "Supporta il progetto".
-        // Utilizziamo 'rememberSaveable' (non un semplice 'remember') affinché il booleano venga
-        // salvato nel 'Bundle' di sistema. Se l'utente ruota lo schermo mentre sta leggendo
-        // il tuo messaggio, il sistema operativo non distruggerà e chiuderà il popup inavvertitamente.
-        var showDonationDialog by rememberSaveable { mutableStateOf(false) }
 
         // Valutazione reattiva: Se l'indice è valido (>= 0), recuperiamo i dati della partita dal ViewModel.
         val expandedMatch =
@@ -299,13 +293,6 @@
         }
 
         // --------------------------------------------------------------------
-        // DIALOGO MODALE: MESSAGGIO DEL PROGRAMMATORE (DONAZIONI E SUPPORTO)
-        // --------------------------------------------------------------------
-        if (showDonationDialog) {
-            DonationDialog(onDismiss = { showDonationDialog = false })
-        }
-
-        // --------------------------------------------------------------------
         // DIALOGO MODALE: BACKUP E RIPRISTINO DATI
         // --------------------------------------------------------------------
         if (showBackupDialog) {
@@ -338,7 +325,7 @@
                 onNavigateToCreate = onNavigateToCreate,
                 onNavigateToStats = onNavigateToStats,
                 onNavigateToSettings = onNavigateToSettings,
-                onShowDonationDialog = { showDonationDialog = true },
+                onShowDonationDialog = onNavigateToDonation,
                 onShowAboutDialog = { showAboutDialog = true },
                 onShowBackupDialog = { showBackupDialog = true },
                 expandedMatchIndex = expandedMatchIndex,
@@ -668,7 +655,7 @@
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                             showTopMenu = false
-                                            showDonationDialog = true
+                                            onNavigateToDonation()
                                         }
                                     )
 

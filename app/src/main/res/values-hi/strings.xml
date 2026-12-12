@@ -10,15 +10,22 @@
     <string name="btn_cancella">रद्द करें</string>
     <string name="btn_riprendi">फिर से शुरू करें</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
-    <string name="desc_donazione_icon">परियोजना का समर्थन करें</string>
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
+    <string name="desc_donazione_icon">प्रोजेक्ट का समर्थन करें</string>
     <string name="btn_donazione_paypal">PayPal के साथ दान करें</string>
     <string name="titolo_donazione">ScoreCounter का समर्थन करें</string>
     <string name="msg_donazione_saluto">नमस्ते, मैं निकोला हूँ! 👋</string>
-    <string name="msg_donazione_intro">मैं कंप्यूटर इंजीनियरिंग का छात्र हूँ। मैंने अपने खाली समय में दोस्तों के साथ सरल और साफ-सुथरे तरीके से स्कोर गिनने के लिए यह ऐप बनाया, और फिर इसे सभी के साथ साझा करने का फैसला किया।</string>
-    <string name="msg_donazione_promessa">यह ऐप है और हमेशा विज्ञापन-मुक्त रहेगा!</string>
-    <string name="msg_donazione_scopo">यदि यह आपके लिए उपयोगी है और आप इसे बेहतर बनाने में मेरी मदद करना चाहते हैं, तो आप एक छोटे से दान के साथ मुझे एक कॉफ़ी ☕ पिला सकते हैं।</string>
-    <string name="msg_donazione_grazie">मेरे ऐप को एक मौका देने के लिए ही आपका तहे दिल से शुक्रिया। यह मेरे लिए बहुत मायने रखता है। ❤️</string>
+    <string name="badge_donazione_dev">कंप्यूटर इंजीनियरिंग के छात्र</string>
+    <string name="msg_donazione_intro">मैंने दोस्तों के साथ सरल और तेज़ तरीके से स्कोर गिनने के लिए अपने खाली समय में ScoreCounter बनाया, और इसे सभी के साथ मुफ्त में साझा करने का निर्णय लिया।</string>
+    <string name="msg_donazione_promessa">100% विज्ञापन-मुक्त, हमेशा के लिए</string>
+    <string name="desc_donazione_promessa">कोई बैनर नहीं, कोई पॉप-अप नहीं और कोई ट्रैकिंग नहीं: केवल एक साथ खेलने का आनंद।</string>
+    <string name="titolo_donazione_caffe">मुझे एक कॉफी पिलाएं</string>
+    <string name="msg_donazione_caffe">यदि ScoreCounter आपके मैचों के दौरान उपयोगी है, तो आप ऐप के विकास का समर्थन करने के लिए PayPal के माध्यम से मुझे कॉफी के लिए आमंत्रित कर सकते हैं।</string>
+    <string name="titolo_donazione_riconoscimento">ऐप में आपका नाम, हमेशा के लिए</string>
+    <string name="badge_donazione_anche_1_euro">सिर्फ €1 से भी</string>
+    <string name="msg_donazione_riconoscimento">जो लोग इस चरण में दान करने का निर्णय लेते हैं, उन्हें ऐप के एक विशेष आगामी अनुभाग में हमेशा के लिए उनके नाम के साथ एक विशेष मान्यता प्राप्त होगी। यह दान की गई राशि की परवाह किए बिना लागू होता है: €1 के साथ भी आपको धन्यवाद देने के लिए आपका नाम होगा!</string>
+    <string name="titolo_donazione_grazie">दिल से धन्यवाद</string>
+    <string name="msg_donazione_grazie">अपने मैचों के लिए ScoreCounter चुनना मेरे लिए बहुत मायने रखता है। ❤️</string>
     <string name="btn_donazione_chiudi">धन्यवाद!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->

@@ -10,15 +10,22 @@
     <string name="btn_cancella">キャンセル</string>
     <string name="btn_riprendi">再開</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
-    <string name="desc_donazione_icon">プロジェクトを支援</string>
-    <string name="btn_donazione_paypal">PayPalで寄付</string>
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
+    <string name="desc_donazione_icon">プロジェクトをサポート</string>
+    <string name="btn_donazione_paypal">PayPalで寄付する</string>
     <string name="titolo_donazione">ScoreCounterを支援する</string>
-    <string name="msg_donazione_saluto">こんにちは、ニコラです！👋</string>
-    <string name="msg_donazione_intro">私は情報工学を学ぶ学生です。友達とシンプルで分かりやすく点数を記録するために空き時間で作ったアプリですが、皆さんにも使ってもらいたくて公開しました。</string>
-    <string name="msg_donazione_promessa">このアプリは今後もずっと広告なしで利用できます！</string>
-    <string name="msg_donazione_scopo">役に立ったら、少額の寄付でコーヒー ☕ を一杯ご馳走していただけると開発の励みになります。</string>
-    <string name="msg_donazione_grazie">アプリを試してくれたことだけでも、心から感謝します。私にとって大きな意味があります。❤️</string>
+    <string name="msg_donazione_saluto">こんにちは、ニコラです！ 👋</string>
+    <string name="badge_donazione_dev">情報工学の学生</string>
+    <string name="msg_donazione_intro">友達と簡単かつスムーズにスコアを記録できるように空き時間でScoreCounterを開発し、無料で公開することにしました。</string>
+    <string name="msg_donazione_promessa">100%広告なし、永久に</string>
+    <string name="desc_donazione_promessa">バナー広告なし、ポップアップなし、トラッキングなし：純粋にゲームを楽しむために。</string>
+    <string name="titolo_donazione_caffe">コーヒーをご馳走する</string>
+    <string name="msg_donazione_caffe">ScoreCounterがあなたの試合に役立ち、気に入っていただけた場合は、アプリの開発をサポートするためにPayPal経由でコーヒーをご馳走していただけます。</string>
+    <string name="titolo_donazione_riconoscimento">アプリにあなたの名前を永遠に</string>
+    <string name="badge_donazione_anche_1_euro">1 €からでも</string>
+    <string name="msg_donazione_riconoscimento">この段階で寄付を決めていただいた方には、今後のアプリ内の特別なセクションにあなたの名前入りの専用クレジットが永遠に掲載されます。金額に関係なく適用されます：1 €のご寄付でもお名前を掲載して感謝をお伝えします！</string>
+    <string name="titolo_donazione_grazie">心から感謝します</string>
+    <string name="msg_donazione_grazie">試合のためにScoreCounterを選んでいただいたことだけでも、私にとって本当に大きな意味があります。 ❤️</string>
     <string name="btn_donazione_chiudi">ありがとう！</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->

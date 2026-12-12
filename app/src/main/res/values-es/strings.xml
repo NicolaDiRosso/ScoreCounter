@@ -10,15 +10,22 @@
     <string name="btn_cancella">Cancelar</string>
     <string name="btn_riprendi">Reanudar</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
-    <string name="desc_donazione_icon">Apoyar el proyecto</string>
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
+    <string name="desc_donazione_icon">Apoya el proyecto</string>
     <string name="btn_donazione_paypal">Donar con PayPal</string>
-    <string name="titolo_donazione">Apoya a ScoreCounter</string>
+    <string name="titolo_donazione">Apoya ScoreCounter</string>
     <string name="msg_donazione_saluto">¡Hola, soy Nicola! 👋</string>
-    <string name="msg_donazione_intro">Soy estudiante de Ingeniería Informática. Creé esta app en mi tiempo libre para anotar puntos con mis amigos de forma sencilla y limpia, y decidí compartirla con todos.</string>
-    <string name="msg_donazione_promessa">¡La aplicación es y será siempre libre de publicidad!</string>
-    <string name="msg_donazione_scopo">Si te resulta útil y quieres ayudarme a mejorarla, puedes invitarme a un café ☕ con una pequeña donación.</string>
-    <string name="msg_donazione_grazie">Gracias de corazón solo por darle una oportunidad a mi aplicación. Significa mucho para mí. ❤️</string>
+    <string name="badge_donazione_dev">Estudiante de Ingeniería Informática</string>
+    <string name="msg_donazione_intro">Creé ScoreCounter en mi tiempo libre para contar puntos con amigos de forma sencilla, rápida y sin distracciones, decidiendo compartirlo gratis con todos.</string>
+    <string name="msg_donazione_promessa">100% sin publicidad, para siempre</string>
+    <string name="desc_donazione_promessa">Sin banners, sin pop-ups intrusivos y sin seguimiento: solo el placer de jugar juntos.</string>
+    <string name="titolo_donazione_caffe">Invítame a un café</string>
+    <string name="msg_donazione_caffe">Si ScoreCounter te es útil durante tus partidas y te apetece, puedes invitarme a un café a través de PayPal para apoyar el desarrollo de la app.</string>
+    <string name="titolo_donazione_riconoscimento">Tu nombre en la app, para siempre</string>
+    <string name="badge_donazione_anche_1_euro">Incluso con 1 €</string>
+    <string name="msg_donazione_riconoscimento">Quienes decidan donar en esta fase recibirán para siempre un reconocimiento dedicado con su nombre en una sección especial de la app próximamente. ¡Aplica sin importar la cantidad donada: incluso con 1 € aparecerá tu nombre para agradecerte!</string>
+    <string name="titolo_donazione_grazie">Gracias de corazón</string>
+    <string name="msg_donazione_grazie">Tan solo haber elegido ScoreCounter para tus partidas significa muchísimo para mí. ❤️</string>
     <string name="btn_donazione_chiudi">¡Gracias!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->

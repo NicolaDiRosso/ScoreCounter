@@ -10,16 +10,17 @@
     <string name="btn_cancella">Cancel</string>
     <string name="btn_riprendi">Resume</string>
 
-    <!-- DIALOGO DONAZIONE IN HomeScreen -->
+    <!-- SCHERMATA DONAZIONE: DonationScreen -->
     <string name="desc_donazione_icon">Support the project</string>
     <string name="btn_donazione_paypal">Donate with PayPal</string>
     <string name="titolo_donazione">Support ScoreCounter</string>
     <string name="msg_donazione_saluto">Hi, I\'m Nicola! 👋</string>
-    <string name="msg_donazione_intro">I\'m a Computer Engineering student. I built this app in my free time to keep score with friends in a simple and clean way, and decided to share it with everyone.</string>
-    <string name="msg_donazione_promessa">This app is and will always remain ad-free!</string>
-    <string name="msg_donazione_scopo">If you find it useful and want to help me improve it, you can buy me a coffee ☕ with a small donation.</string>
-    <string name="msg_donazione_grazie">Thank you from the bottom of my heart just for giving my app a chance. It means the world to me. ❤️</string>
-    <string name="btn_donazione_chiudi">Thanks!</string>
+    <string name="msg_donazione_intro">I created ScoreCounter in my free time to keep score with friends simply and quickly, sharing it for free with everyone.</string>
+    <string name="msg_donazione_promessa">100% ad-free, forever</string>
+    <string name="desc_donazione_promessa">No banners, pop-ups, or tracking: just the pure joy of playing together.</string>
+    <string name="titolo_donazione_caffe">Buy me a coffee</string>
+    <string name="msg_donazione_caffe">If ScoreCounter is useful and you\'d like to, you can buy me a coffee via PayPal. Starting from €1 and up, by indicating your nickname during donation, your name will be added forever to the dedicated thanks section of the app. Heartfelt thanks! ❤️</string>
+    <string name="btn_donazione_chiudi">Thank you!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="desc_informazioni_app">Whether you\'re playing cards, a board game, or seeing who can eat the most pizza slices, this app is here to keep score of your challenges and avoid arguing over points.</string>
