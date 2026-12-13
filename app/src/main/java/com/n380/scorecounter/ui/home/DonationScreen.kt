@@ -206,7 +206,7 @@ private fun DeveloperIntroCard(
                 Text(
                     text = stringResource(R.string.msg_donazione_intro),
                     style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
                 )
             }
         }
@@ -330,7 +330,7 @@ private fun CoffeeSupportCard(
             Text(
                 text = annotatedText,
                 style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
             )
         }
     }

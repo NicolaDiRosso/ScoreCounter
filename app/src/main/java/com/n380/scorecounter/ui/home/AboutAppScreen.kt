@@ -3,11 +3,12 @@ package com.n380.scorecounter.ui.home
 // ====================================================================
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
-import android.content.Intent
-import android.content.res.Configuration
-import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import android.content.Intent // Apertura client email e link esterni (GitHub / Privacy Policy)
+import android.content.res.Configuration // Rilevamento orientamento schermo (Portrait / Landscape)
+import android.net.Uri // Parsing URI mailto e link HTTPS
+import androidx.activity.compose.BackHandler // Supporto tasto/gesture nativa "Indietro"
+import androidx.compose.foundation.BorderStroke // Bordi sottili per Surface e pulsanti Material 3
+import androidx.compose.foundation.background // Sfumatura sottile nelle card informative
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,8 +123,11 @@ fun AboutAppScreen(
 
 /**
  * ====================================================================
- * RIGA FUNZIONALITÀ CON MINI-BADGE ICONA (Anti "Muro di Testo")
+ * RIGA FUNZIONALITÀ CON MINI-BADGE ICONA (Gerarchia Tipografica Equilibrata)
  * ====================================================================
+ * Sostituito il grassetto pesante ("SemiBold") con un peso normale ("Normal")
+ * ed elevato il contrasto del testo al colore principale (`onSurface`),
+ * garantendo leggibilità ottimale in tema chiaro e scuro senza effetto "muro di testo".
  */
 @Composable
 private fun AboutFeatureItem(
@@ -159,8 +163,8 @@ private fun AboutFeatureItem(
             } else {
                 MaterialTheme.typography.bodyMedium
             },
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Normal, // 🧠 Gerarchia equilibrata (peso normale anziché tutto in grassetto)
+            color = MaterialTheme.colorScheme.onSurface, // 🧠 Contrasto pieno adattivo
             modifier = Modifier.weight(1f)
         )
     }
@@ -170,8 +174,6 @@ private fun AboutFeatureItem(
  * ====================================================================
  * CARD 1 UNIFICATA: INTRODUZIONE + SEZIONE "COSA PUOI FARE"
  * ====================================================================
- * Unifica la descrizione breve dell'app e la lista puntata delle funzionalità
- * sotto un'unica intestazione con icona incorniciata in colore primario.
  */
 @Composable
 private fun AboutFeaturesCard(
@@ -202,11 +204,11 @@ private fun AboutFeaturesCard(
                 compact = compact
             )
 
-            // Frase di descrizione breve e incisiva (max 1-2 righe)
+            // Frase di descrizione breve e incisiva con contrasto pieno (onSurface)
             Text(
                 text = stringResource(R.string.desc_informazioni_app),
                 style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
@@ -245,7 +247,6 @@ private fun AboutFeaturesCard(
  * ====================================================================
  * CARD 2: SUPPORTO, SEGNALAZIONE BUG E SUGGERIMENTI
  * ====================================================================
- * Intestazione coordinata in colore primario con icona incorniciata `Email`.
  */
 @Composable
 private fun AboutSupportCard(
@@ -280,13 +281,16 @@ private fun AboutSupportCard(
                 compact = compact
             )
 
+            // Paragrafo descrittivo a contrasto pieno (onSurface)
             Text(
                 text = stringResource(R.string.msg_segnalazione_bug),
                 style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
             )
 
-            OutlinedButton(
+            // 🧠 RISALTO PULSANTE PRIMARIO: Sostituito OutlinedButton con Button solido tonale (primaryContainer)
+            // per dare massima visibilità e importanza all'azione di invio segnalazione.
+            Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
@@ -300,9 +304,12 @@ private fun AboutSupportCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (compact) 40.dp else 44.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, primaryColor),
+                    .height(if (compact) 40.dp else 46.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
                 Icon(
@@ -313,7 +320,7 @@ private fun AboutSupportCard(
                 Spacer(Modifier.width(8.dp))
                 AutoResizedText(
                     text = stringResource(R.string.btn_invia_segnalazione),
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -325,7 +332,6 @@ private fun AboutSupportCard(
  * ====================================================================
  * CARD 3: TRASPARENZA DEL PROGETTO E LINK ESTERNI
  * ====================================================================
- * Intestazione coordinata in colore primario con icona incorniciata `VerifiedUser`.
  */
 @Composable
 private fun AboutTransparencyCard(
@@ -359,10 +365,11 @@ private fun AboutTransparencyCard(
                 compact = compact
             )
 
+            // Paragrafo descrittivo a contrasto pieno (onSurface)
             Text(
                 text = stringResource(R.string.msg_trasparenza_progetto),
                 style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
             )
 
             Row(
