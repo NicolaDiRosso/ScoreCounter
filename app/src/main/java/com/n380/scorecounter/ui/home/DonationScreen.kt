@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +28,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -45,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,7 +62,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
@@ -81,7 +84,8 @@ private const val PAYPAL_DONATION_URL = "https://www.paypal.com/donate/?hosted_b
 @Composable
 fun DonationScreen(
     viewModel: MatchViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToSupporters: () -> Unit = {}
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -98,9 +102,15 @@ fun DonationScreen(
             color = Color.Transparent
         ) {
             if (isLandscape) {
-                DonationScreenLandscape(onNavigateBack = onNavigateBack)
+                DonationScreenLandscape(
+                    onNavigateBack = onNavigateBack,
+                    onNavigateToSupporters = onNavigateToSupporters
+                )
             } else {
-                DonationScreenPortrait(onNavigateBack = onNavigateBack)
+                DonationScreenPortrait(
+                    onNavigateBack = onNavigateBack,
+                    onNavigateToSupporters = onNavigateToSupporters
+                )
             }
         }
     }
@@ -337,6 +347,133 @@ private fun CoffeeSupportCard(
 }
 
 /**
+ * ====================================================================
+ * BLOCCO 4: CARD DI ACCESSO ALL'ALBO CELEBRATIVO DEI SOSTENITORI
+ * ====================================================================
+ * Ispirata alle voci di navigazione delle Impostazioni ("Sfondo app"),
+ * mostra sulla destra una pillola standard con il conteggio totale dei
+ * sostenitori (o l'icona celebrativa se ancora a 0) e la freccia ">".
+ */
+@Composable
+internal fun SupportersAccessCard(
+    supportersCount: Int = SCORE_COUNTER_SUPPORTERS.size,
+    onClick: () -> Unit,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onClick()
+        },
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            primaryColor.copy(alpha = 0.06f),
+                            Color.Transparent
+                        )
+                    )
+                )
+                .padding(if (compact) 12.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+            ) {
+                SectionTitleWithBorderedIcon(
+                    icon = Icons.Filled.EmojiEvents,
+                    title = stringResource(R.string.titolo_sostenitori),
+                    iconTint = primaryColor,
+                    iconContainerColor = primaryColor.copy(alpha = 0.12f),
+                    iconBorderColor = primaryColor.copy(alpha = 0.35f),
+                    titleColor = MaterialTheme.colorScheme.onSurface,
+                    titleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    compact = compact
+                )
+
+                Text(
+                    text = stringResource(R.string.desc_card_sostenitori),
+                    style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            // Pillola di navigazione ispirata alla voce "Sfondo app" in SettingsScreen
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                ),
+                modifier = Modifier.size(width = 72.dp, height = 40.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Badge con il totale sostenitori oppure icona celebrativa se a zero
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 26.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(
+                                width = 1.dp,
+                                color = primaryColor.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(8.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (supportersCount > 0) {
+                            AutoResizedText(
+                                text = supportersCount.toString(),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.EmojiEvents,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    // Freccia standard verso destra per indicare l'apertura della schermata
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * COMPONENTI AZIONE CONDIVISI: PULSANTI "GRAZIE!" (0.38f) E "DONA CON PAYPAL" (0.62f)
  */
 @Composable
@@ -449,7 +586,8 @@ private fun DonationBottomActionBar(
  */
 @Composable
 private fun DonationScreenPortrait(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToSupporters: () -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val isTabletPortrait = configuration.screenWidthDp >= 600
@@ -480,7 +618,7 @@ private fun DonationScreenPortrait(
                 modifier = Modifier.padding(bottom = 4.dp)
             )
 
-            // GRANDE TAVOLO CONTENITIVO (Outer Card) CON I 3 BLOCCHI
+            // GRANDE TAVOLO CONTENITIVO (Outer Card) CON I BLOCCHI INFORMATIVI
             Card(
                 modifier = Modifier
                     .then(
@@ -510,6 +648,11 @@ private fun DonationScreenPortrait(
                     AdFreeGuaranteeCard(compact = false)
 
                     CoffeeSupportCard(compact = false)
+
+                    SupportersAccessCard(
+                        onClick = onNavigateToSupporters,
+                        compact = false
+                    )
                 }
             }
         }
@@ -526,7 +669,8 @@ private fun DonationScreenPortrait(
  */
 @Composable
 private fun DonationScreenLandscape(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToSupporters: () -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val isTabletLandscape = configuration.screenWidthDp >= 840 && configuration.screenHeightDp >= 500
@@ -583,7 +727,7 @@ private fun DonationScreenLandscape(
                         DeveloperIntroCard(compact = !isTabletLandscape)
                     }
 
-                    // PANNELLO DESTRO (62%): GARANZIA AD-FREE + OFFRIMI UN CAFFÈ
+                    // PANNELLO DESTRO (62%): GARANZIA AD-FREE + OFFRIMI UN CAFFÈ + SOSTENITORI
                     Column(
                         modifier = Modifier
                             .weight(0.62f)
@@ -594,6 +738,11 @@ private fun DonationScreenLandscape(
                         AdFreeGuaranteeCard(compact = !isTabletLandscape)
 
                         CoffeeSupportCard(compact = !isTabletLandscape)
+
+                        SupportersAccessCard(
+                            onClick = onNavigateToSupporters,
+                            compact = !isTabletLandscape
+                        )
                     }
                 }
             }

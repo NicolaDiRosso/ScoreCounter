@@ -25,6 +25,15 @@
     <string name="titolo_donazione_grazie">Un grand merci</string>
     <string name="msg_donazione_grazie">Avoir choisi ScoreCounter pour vos parties compte énormément pour moi. ❤️</string>
     <string name="btn_donazione_chiudi">Merci !</string>
+    <string name="titolo_sostenitori">Soutiens</string>
+    <string name="desc_card_sostenitori">Découvrez le tableau d\'honneur des soutiens</string>
+    <string name="titolo_grazie_sostenitori">Un grand merci à vous tous</string>
+    <string name="msg_ringraziamento_sostenitori">Votre contribution aide ScoreCounter à rester gratuit et sans publicité. Un grand merci !</string>
+    <string name="titolo_albo_vuoto">Inaugurez le mur des soutiens !</string>
+    <string name="msg_albo_vuoto">Aucun pseudo n\'est encore inscrit. Revenez en arrière et offrez le premier café en indiquant votre pseudo : votre nom apparaîtra ici pour toujours !</string>
+    <string name="label_badge_sostenitore">Soutien officiel</string>
+    <string name="label_un_sostenitore">1 soutien au tableau d\'honneur</string>
+    <string name="label_totale_sostenitori">%d soutiens au tableau d\'honneur</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info et support</string>

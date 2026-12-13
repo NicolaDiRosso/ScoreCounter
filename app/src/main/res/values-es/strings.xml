@@ -25,6 +25,15 @@
     <string name="titolo_donazione_grazie">Gracias de corazón</string>
     <string name="msg_donazione_grazie">Tan solo haber elegido ScoreCounter para tus partidas significa muchísimo para mí. ❤️</string>
     <string name="btn_donazione_chiudi">¡Gracias!</string>
+    <string name="titolo_sostenitori">Colaboradores</string>
+    <string name="desc_card_sostenitori">Descubre el salón de honor de quienes apoyan la app</string>
+    <string name="titolo_grazie_sostenitori">Un agradecimiento especial para todos</string>
+    <string name="msg_ringraziamento_sostenitori">Tu contribución ayuda a mantener ScoreCounter gratuito y sin publicidad. ¡Muchas gracias!</string>
+    <string name="titolo_albo_vuoto">¡Inaugura el muro de colaboradores!</string>
+    <string name="msg_albo_vuoto">Aún no hay apodos en la lista. Vuelve atrás e invita al primer café indicando tu apodo: ¡tu nombre aparecerá aquí para siempre!</string>
+    <string name="label_badge_sostenitore">Colaborador oficial</string>
+    <string name="label_un_sostenitore">1 colaborador en el muro</string>
+    <string name="label_totale_sostenitori">%d colaboradores en el muro</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info y soporte</string>

@@ -20,6 +20,15 @@
     <string name="titolo_donazione_caffe">Einen Kaffee ausgeben</string>
     <string name="msg_donazione_caffe">Wenn dir ScoreCounter nützlich ist und es dir gefällt, kannst du mir über PayPal einen Kaffee ausgeben. Ab 1 € aufwärts wird dein Name bei Angabe deines Nicknames für immer in der Dankeschön-Sektion der App eingetragen. Vielen Dank von Herzen! ❤️</string>
     <string name="btn_donazione_chiudi">Danke!</string>
+    <string name="titolo_sostenitori">Unterstützer</string>
+    <string name="desc_card_sostenitori">Sieh dir die Ruhmeshalle der App-Unterstützer an</string>
+    <string name="titolo_grazie_sostenitori">Ein besonderer Dank an euch alle</string>
+    <string name="msg_ringraziamento_sostenitori">Dein Beitrag hilft, ScoreCounter kostenlos und werbefrei zu halten. Vielen Dank!</string>
+    <string name="titolo_albo_vuoto">Eröffne die Unterstützer-Ehrentafel!</string>
+    <string name="msg_albo_vuoto">Es sind noch keine Nicknames eingetragen. Geh zurück und gib den ersten Kaffee mit deinem Nickname aus: Dein Name erscheint hier für immer!</string>
+    <string name="label_badge_sostenitore">Offizieller Unterstützer</string>
+    <string name="label_un_sostenitore">1 Unterstützer in der Ehrentafel</string>
+    <string name="label_totale_sostenitori">%d Unterstützer in der Ehrentafel</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info &amp; Support</string>

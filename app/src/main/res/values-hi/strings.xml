@@ -25,6 +25,15 @@
     <string name="titolo_donazione_grazie">दिल से धन्यवाद</string>
     <string name="msg_donazione_grazie">अपने मैचों के लिए ScoreCounter चुनना मेरे लिए बहुत मायने रखता है। ❤️</string>
     <string name="btn_donazione_chiudi">धन्यवाद!</string>
+    <string name="titolo_sostenitori">समर्थक</string>
+    <string name="desc_card_sostenitori">ऐप के समर्थकों की सम्मान सूची देखें</string>
+    <string name="titolo_grazie_sostenitori">आप सभी का विशेष धन्यवाद</string>
+    <string name="msg_ringraziamento_sostenitori">आपका योगदान ScoreCounter को मुफ़्त और विज्ञापन-मुक्त रखने में मदद करता है। दिल से धन्यवाद!</string>
+    <string name="titolo_albo_vuoto">समर्थक सूची की शुरुआत करें!</string>
+    <string name="msg_albo_vuoto">अभी तक कोई नाम सूचीबद्ध नहीं है। वापस जाएं और अपना उपनाम लिखकर पहली कॉफी भेंट करें: आपका नाम हमेशा के लिए यहाँ दिखाई देगा!</string>
+    <string name="label_badge_sostenitore">आधिकारिक समर्थक</string>
+    <string name="label_un_sostenitore">सूची में 1 समर्थक</string>
+    <string name="label_totale_sostenitori">सूची में %d समर्थक</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">जानकारी और सहायता</string>
