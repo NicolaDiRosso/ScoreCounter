@@ -17,21 +17,25 @@
     <string name="msg_donazione_saluto">Hi, I\'m Nicola! 👋</string>
     <string name="msg_donazione_intro">I created ScoreCounter in my free time to keep score with friends simply and quickly, sharing it for free with everyone.</string>
     <string name="msg_donazione_promessa">100% ad-free, forever</string>
-    <string name="desc_donazione_promessa">No banners, pop-ups, or tracking: just the pure joy of playing together.</string>
     <string name="titolo_donazione_caffe">Buy me a coffee</string>
     <string name="msg_donazione_caffe">If ScoreCounter is useful and you\'d like to, you can buy me a coffee via PayPal. Starting from €1 and up, by indicating your nickname during donation, your name will be added forever to the dedicated thanks section of the app. Heartfelt thanks! ❤️</string>
     <string name="btn_donazione_chiudi">Thank you!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Whether you\'re playing cards, a board game, or seeing who can eat the most pizza slices, this app is here to keep score of your challenges and avoid arguing over points.</string>
-    <string name="sottotitolo_cosa_puoi_fare">✨ What you can do:</string>
+    <string name="titolo_info_app">Info &amp; support</string>
+    <string name="desc_informazioni_app">Your simple, fast, ad-free digital scorekeeper for every game with friends.</string>
+    <string name="sottotitolo_cosa_puoi_fare">What you can do</string>
     <string name="feature_registra_partite">Record matches with points and combos.</string>
     <string name="feature_analizza_grafici">Analyze charts to prove your superiority.</string>
     <string name="feature_assegna_titoli">Assign special honorary titles to those who deserve them.</string>
+    <string name="feature_statistiche_duelli">Explore global statistics and head-to-head matchups.</string>
+    <string name="feature_condividi_backup">Share chart reports and manage local backups.</string>
     <string name="msg_vinca_il_migliore">Is something not working?</string>
     <string name="msg_segnalazione_bug">To report bugs or send suggestions, press the "Send feedback" button and send me an email 😊</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Bug Report</string>
     <string name="btn_invia_segnalazione">Send feedback</string>
+    <string name="titolo_trasparenza_progetto">Transparency &amp; open source</string>
+    <string name="msg_trasparenza_progetto">ScoreCounter is a 100% offline open-source project: it collects no personal data and contains no ads or tracking.</string>
     <string name="btn_inizia_a_giocare">Start playing!</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->

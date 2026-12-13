@@ -63,6 +63,7 @@
         onNavigateToStats: () -> Unit,
         onNavigateToSettings: () -> Unit = {},
         onNavigateToDonation: () -> Unit = {},
+        onNavigateToAbout: () -> Unit = {},
         autoFocusSearch: Boolean = false,
         onSearchAutoFocusConsumed: () -> Unit = {}
     ) {
@@ -110,10 +111,6 @@
         // rememberSaveable fa in modo che il dato sopravviva non solo alle ricomposizioni,
         // ma anche ai cambi di configurazione del sistema (come la rotazione del display).
         var expandedMatchIndex by rememberSaveable { mutableIntStateOf(-1) }
-
-
-        // Stato per la visibilità del dialogo "Informazioni App"
-        var showAboutDialog by rememberSaveable { mutableStateOf(false) }
 
         // Stato per la visibilità del dialogo "Backup e Ripristino Dati"
         var showBackupDialog by rememberSaveable { mutableStateOf(false) }
@@ -284,15 +281,6 @@
         }
 
         // --------------------------------------------------------------------
-        // DIALOGO MODALE: INFORMAZIONI APP (ABOUT)
-        // --------------------------------------------------------------------
-        // Essendo stato estratto in un file dedicato (HomeDialogComponents.kt),
-        // qui applichiamo il principio dello "State Hoisting": passiamo solo la lambda di spegnimento.
-        if (showAboutDialog) {
-            AboutAppDialog(onDismiss = { showAboutDialog = false })
-        }
-
-        // --------------------------------------------------------------------
         // DIALOGO MODALE: BACKUP E RIPRISTINO DATI
         // --------------------------------------------------------------------
         if (showBackupDialog) {
@@ -326,7 +314,7 @@
                 onNavigateToStats = onNavigateToStats,
                 onNavigateToSettings = onNavigateToSettings,
                 onShowDonationDialog = onNavigateToDonation,
-                onShowAboutDialog = { showAboutDialog = true },
+                onShowAboutDialog = onNavigateToAbout,
                 onShowBackupDialog = { showBackupDialog = true },
                 expandedMatchIndex = expandedMatchIndex,
                 onExpandedMatchIndexChange = { expandedMatchIndex = it },
@@ -669,7 +657,7 @@
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = stringResource(R.string.app_name),
+                                                text = stringResource(R.string.titolo_info_app),
                                                 fontWeight = menuItemFontWeight,
                                                 style = menuItemTextStyle
                                             )
@@ -686,7 +674,7 @@
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                             showTopMenu = false
-                                            showAboutDialog = true
+                                            onNavigateToAbout()
                                         }
                                     )
                                 }

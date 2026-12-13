@@ -15,10 +15,8 @@
     <string name="btn_donazione_paypal">PayPalで寄付する</string>
     <string name="titolo_donazione">ScoreCounterを支援する</string>
     <string name="msg_donazione_saluto">こんにちは、ニコラです！ 👋</string>
-    <string name="badge_donazione_dev">情報工学の学生</string>
-    <string name="msg_donazione_intro">友達と簡単かつスムーズにスコアを記録できるように空き時間でScoreCounterを開発し、無料で公開することにしました。</string>
+    <string name="msg_donazione_intro">友達とシンプルかつスムーズにスコアを記録できるように空き時間でScoreCounterを開発し、無料で公開しました。</string>
     <string name="msg_donazione_promessa">100%広告なし、永久に</string>
-    <string name="desc_donazione_promessa">バナー広告なし、ポップアップなし、トラッキングなし：純粋にゲームを楽しむために。</string>
     <string name="titolo_donazione_caffe">コーヒーをご馳走する</string>
     <string name="msg_donazione_caffe">ScoreCounterがあなたの試合に役立ち、気に入っていただけた場合は、アプリの開発をサポートするためにPayPal経由でコーヒーをご馳走していただけます。</string>
     <string name="titolo_donazione_riconoscimento">アプリにあなたの名前を永遠に</string>
@@ -29,15 +27,20 @@
     <string name="btn_donazione_chiudi">ありがとう！</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">カードゲームでも、ボードゲームでも、あるいは誰が一番多くのピザのピースを食べられるか競う時でも、このアプリはチャレンジのスコアを記録し、ポイントを巡る口論を防ぐためにここにあります。</string>
-    <string name="sottotitolo_cosa_puoi_fare">✨ できること：</string>
+    <string name="titolo_info_app">情報とサポート</string>
+    <string name="desc_informazioni_app">友達とのすべての対戦のための、シンプルで高速な広告なしのデジタルスコア記録ツール。</string>
+    <string name="sottotitolo_cosa_puoi_fare">できること</string>
     <string name="feature_registra_partite">ポイントやコンボを含めた試合の記録。</string>
     <string name="feature_analizza_grafici">グラフを分析して自分の圧倒的な強さを証明。</string>
     <string name="feature_assegna_titoli">ふさわしいプレイヤーに特別な名誉称号を付与。</string>
+    <string name="feature_statistiche_duelli">総合統計や直接対決（VS）データを分析。</string>
+    <string name="feature_condividi_backup">グラフレポートの共有やローカルバックアップの管理。</string>
     <string name="msg_vinca_il_migliore">何か不具合がありますか？</string>
     <string name="msg_segnalazione_bug">バグの報告やご提案がある場合は、「フィードバック」ボタンを押してメールをお送りください 😊</string>
     <string name="oggetto_email_feedback">ScoreCounter: フィードバック/バグ報告</string>
     <string name="btn_invia_segnalazione">フィードバックを送信</string>
+    <string name="titolo_trasparenza_progetto">透明性とオープンソース</string>
+    <string name="msg_trasparenza_progetto">ScoreCounterは完全オフラインのオープンソースプロジェクトです。個人データの収集、広告、トラッキングは一切ありません。</string>
     <string name="btn_inizia_a_giocare">ゲームを始める！</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->

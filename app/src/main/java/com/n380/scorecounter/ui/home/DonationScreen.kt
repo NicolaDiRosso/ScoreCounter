@@ -59,6 +59,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.ui.common.AppBackground
@@ -111,7 +112,7 @@ fun DonationScreen(
  * ====================================================================
  */
 @Composable
-private fun SectionTitleWithBorderedIcon(
+internal fun SectionTitleWithBorderedIcon(
     icon: ImageVector,
     title: String,
     iconTint: Color,
@@ -230,11 +231,11 @@ private fun AdFreeGuaranteeCard(
         color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(if (compact) 12.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+            contentAlignment = Alignment.CenterStart
         ) {
             SectionTitleWithBorderedIcon(
                 icon = Icons.Filled.VerifiedUser,
@@ -245,12 +246,6 @@ private fun AdFreeGuaranteeCard(
                 titleColor = contentColor,
                 titleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                 compact = compact
-            )
-
-            Text(
-                text = stringResource(R.string.desc_donazione_promessa),
-                style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = contentColor.copy(alpha = 0.88f)
             )
         }
     }
@@ -347,7 +342,8 @@ private fun CoffeeSupportCard(
 @Composable
 private fun DonationActionButtonsRow(
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    buttonHeight: Dp = 52.dp // Default 52.dp per Landscape
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -364,7 +360,7 @@ private fun DonationActionButtonsRow(
             },
             modifier = Modifier
                 .weight(0.38f)
-                .height(52.dp),
+                .height(buttonHeight),
             shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             contentPadding = PaddingValues(horizontal = 8.dp)
@@ -372,14 +368,14 @@ private fun DonationActionButtonsRow(
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(if (buttonHeight > 60.dp) 22.dp else 18.dp),
                 tint = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.width(6.dp))
             AutoResizedText(
                 text = stringResource(R.string.btn_donazione_chiudi),
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (buttonHeight > 60.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -395,7 +391,7 @@ private fun DonationActionButtonsRow(
             },
             modifier = Modifier
                 .weight(0.62f)
-                .height(52.dp),
+                .height(buttonHeight),
             shape = RoundedCornerShape(20.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -406,21 +402,21 @@ private fun DonationActionButtonsRow(
             Icon(
                 painter = painterResource(id = R.drawable.ic_paypal_logo),
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(if (buttonHeight > 60.dp) 28.dp else 26.dp),
                 tint = Color.Unspecified
             )
             Spacer(Modifier.width(8.dp))
             AutoResizedText(
                 text = stringResource(R.string.btn_donazione_paypal),
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
+                style = if (buttonHeight > 60.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
             )
         }
     }
 }
 
 /**
- * DOCK INFERIORE ANCORATO PER PORTRAIT E LANDSCAPE
+ * DOCK INFERIORE ANCORATO PER PORTRAIT
  */
 @Composable
 private fun DonationBottomActionBar(
@@ -438,9 +434,10 @@ private fun DonationBottomActionBar(
     ) {
         DonationActionButtonsRow(
             onNavigateBack = onNavigateBack,
+            buttonHeight = 72.dp, // 🧠 ALTEZZA 72.dp IN PORTRAIT: Identica a "Nuova Sfida" della HomeScreen!
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         )
     }
 }

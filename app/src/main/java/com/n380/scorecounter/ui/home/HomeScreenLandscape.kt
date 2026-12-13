@@ -222,7 +222,7 @@ fun HomeScreenLandscape(
                         // ------------------------------------------------------------
                         HomeLandscapeActionCard(
                             icon = Icons.AutoMirrored.Filled.Help,
-                            title = stringResource(R.string.title_info_landscape),
+                            title = stringResource(R.string.titolo_info_app),
                             subtitle = stringResource(R.string.subtitle_info_landscape),
                             containerColor = MaterialTheme.colorScheme.surface,
                             iconBackgroundColor = MaterialTheme.colorScheme.primary,

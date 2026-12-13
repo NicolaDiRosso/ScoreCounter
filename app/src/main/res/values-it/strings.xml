@@ -17,21 +17,25 @@
     <string name="msg_donazione_saluto">Ciao, sono Nicola! 👋</string>
     <string name="msg_donazione_intro">Ho creato ScoreCounter nel tempo libero per segnare i punti con gli amici in modo semplice e veloce, condividendolo gratuitamente con tutti.</string>
     <string name="msg_donazione_promessa">100% senza pubblicità, per sempre</string>
-    <string name="desc_donazione_promessa">Nessun banner, pop-up o tracciamento: solo il piacere di giocare insieme.</string>
     <string name="titolo_donazione_caffe">Offrimi un caffè</string>
     <string name="msg_donazione_caffe">Se ScoreCounter ti è utile e ti fa piacere, puoi offrirmi un caffè tramite PayPal. A partire da 1 € a salire, indicando il tuo nickname durante la donazione, il tuo nome verrà aggiunto per sempre nella sezione dedicata ai ringraziamenti dell\'app. Grazie di cuore! ❤️</string>
     <string name="btn_donazione_chiudi">Grazie!</string>
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
-    <string name="desc_informazioni_app">Che tu stia giocando a carte, a un gioco in scatola o a chi mangia più tranci di pizza, questa app è qui per tenere il conto delle tue sfide ed evitare di litigare per il punteggio.</string>
-    <string name="sottotitolo_cosa_puoi_fare">✨ Cosa puoi fare:</string>
+    <string name="titolo_info_app">Info e supporto</string>
+    <string name="desc_informazioni_app">Il tuo segnapunti digitale semplice, veloce e senza pubblicità per ogni sfida tra amici.</string>
+    <string name="sottotitolo_cosa_puoi_fare">Cosa puoi fare</string>
     <string name="feature_registra_partite">Registrare partite con punti e combo.</string>
     <string name="feature_analizza_grafici">Analizzare grafici per dimostrare la tua superiorità.</string>
     <string name="feature_assegna_titoli">Assegnare titoli onorifici particolari a chi se li merita.</string>
+    <string name="feature_statistiche_duelli">Consultare statistiche globali e confronti testa a testa.</string>
+    <string name="feature_condividi_backup">Condividere report grafici e gestire backup locali.</string>
     <string name="msg_vinca_il_migliore">C\'è qualcosa che non funziona?</string>
     <string name="msg_segnalazione_bug">Se vuoi segnalare bug o inviare suggerimenti, premi il pulsante "Invia segnalazione" e mandami una email 😊</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Segnalazione Bug</string>
     <string name="btn_invia_segnalazione">Invia segnalazione</string>
+    <string name="titolo_trasparenza_progetto">Trasparenza e open source</string>
+    <string name="msg_trasparenza_progetto">ScoreCounter è un progetto open source 100% offline: non raccoglie dati personali e non contiene pubblicità o tracciamento.</string>
     <string name="btn_inizia_a_giocare">Inizia a giocare!</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->

@@ -34,6 +34,7 @@ import com.n380.scorecounter.ui.settings.BackgroundSettingsScreen
 import com.n380.scorecounter.ui.counter.CounterScreen
 import com.n380.scorecounter.ui.creatematch.CreateMatchScreen
 import com.n380.scorecounter.ui.stats.GlobalStatsScreen
+import com.n380.scorecounter.ui.home.AboutAppScreen
 import com.n380.scorecounter.ui.home.HomeScreen
 import com.n380.scorecounter.ui.home.DonationScreen
 import com.n380.scorecounter.ui.results.ResultsScreen
@@ -297,6 +298,7 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToStats = { navController.navigate("stats") },
                                 onNavigateToSettings = { navController.navigate("settings") },
                                 onNavigateToDonation = { navController.navigate("donation") },
+                                onNavigateToAbout = { navController.navigate("about") },
                                 autoFocusSearch = autoFocusSearch,
                                 onSearchAutoFocusConsumed = { autoFocusSearch = false }
                             )
@@ -394,6 +396,14 @@ class MainActivity : ComponentActivity() {
                         // ROTTA 8: Schermata Donazioni e Supporto Sostenitori
                         composable("donation") {
                             DonationScreen(
+                                viewModel = matchViewModel,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        // ROTTA 9: Schermata Informazioni App (About)
+                        composable("about") {
+                            AboutAppScreen(
                                 viewModel = matchViewModel,
                                 onNavigateBack = { navController.popBackStack() }
                             )
