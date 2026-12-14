@@ -161,7 +161,7 @@ fun ManageFavoritesDialog(
                                         onValueChange = { newFavName = it },
                                         modifier = Modifier.weight(1f),
                                         placeholder = {
-                                            Text(
+                                            AutoResizedText(
                                                 text = stringResource(R.string.hint_nuovo_nome),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
@@ -305,7 +305,7 @@ fun ManageFavoritesDialog(
                                 value = newFavName,
                                 onValueChange = { newFavName = it },
                                 modifier = Modifier.weight(1f),
-                                placeholder = { Text(stringResource(R.string.hint_nuovo_nome)) },
+                                placeholder = { AutoResizedText(stringResource(R.string.hint_nuovo_nome)) },
                                 shape = RoundedCornerShape(12.dp),
                                 leadingIcon = {
                                     Icon(
@@ -1060,7 +1060,7 @@ fun EditPlayerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
-                    label = { Text(stringResource(R.string.hint_nuovo_nome)) },
+                    label = { AutoResizedText(stringResource(R.string.hint_nuovo_nome)) },
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

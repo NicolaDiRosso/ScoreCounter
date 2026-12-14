@@ -20,10 +20,10 @@
     <string name="titolo_donazione_caffe">Offrimi un caffè</string>
     <string name="msg_donazione_caffe">Se ScoreCounter ti è utile e ti fa piacere, puoi offrirmi un caffè tramite PayPal. A partire da 1 € a salire, indicando il tuo nickname durante la donazione, il tuo nome verrà aggiunto per sempre nella sezione dedicata ai ringraziamenti dell\'app. Grazie di cuore! ❤️</string>
     <string name="btn_donazione_chiudi">Grazie!</string>
-    <string name="titolo_sostenitori">I sostenitori</string>
-    <string name="desc_card_sostenitori">Scopri l\'albo d\'oro di chi supporta l\'app</string>
+    <string name="titolo_sostenitori">I mecenati</string>
+    <string name="desc_card_sostenitori">Scopri chi supporta l\'app</string>
     <string name="titolo_grazie_sostenitori">Un grazie speciale a tutti voi</string>
-    <string name="msg_ringraziamento_sostenitori">Il tuo contributo aiuta ScoreCounter a restare gratuito e senza pubblicità. Grazie di cuore!</string>
+    <string name="msg_ringraziamento_sostenitori">Il tuo contributo aiuta ScoreCounter a restare gratuito. Grazie di cuore!</string>
     <string name="titolo_albo_vuoto">Inaugura l\'albo dei sostenitori!</string>
     <string name="msg_albo_vuoto">Nessun nickname è ancora presente in lista. Torna alla schermata precedente e offri il primo caffè indicando il tuo nickname: il tuo nome apparirà qui per sempre!</string>
     <string name="label_badge_sostenitore">Sostenitore ufficiale</string>

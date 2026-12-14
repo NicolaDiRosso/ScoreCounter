@@ -25,10 +25,10 @@
     <string name="titolo_donazione_grazie">心から感謝します</string>
     <string name="msg_donazione_grazie">試合のためにScoreCounterを選んでいただいたことだけでも、私にとって本当に大きな意味があります。 ❤️</string>
     <string name="btn_donazione_chiudi">ありがとう！</string>
-    <string name="titolo_sostenitori">サポーター</string>
-    <string name="desc_card_sostenitori">アプリを支援するサポーター一覧を見る</string>
+    <string name="titolo_sostenitori">メセナ（支援者）</string>
+    <string name="desc_card_sostenitori">アプリをサポートしている人を見る</string>
     <string name="titolo_grazie_sostenitori">皆様への特別な感謝</string>
-    <string name="msg_ringraziamento_sostenitori">皆様のご支援により、ScoreCounterを無料・広告なしで維持できています。心から感謝いたします！</string>
+    <string name="msg_ringraziamento_sostenitori">皆様のご支援により、ScoreCounterを無料で維持できています。心から感謝いたします！</string>
     <string name="titolo_albo_vuoto">サポーター殿堂の最初の1人に！</string>
     <string name="msg_albo_vuoto">まだニックネームが登録されていません。前の画面に戻り、ニックネームを添えて最初のコーヒーをご馳走すると、あなたの名前がここに永遠に掲載されます！</string>
     <string name="label_badge_sostenitore">公式サポーター</string>
