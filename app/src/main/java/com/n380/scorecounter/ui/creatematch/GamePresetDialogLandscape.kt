@@ -223,7 +223,7 @@
                         OutlinedButton(
                             onClick = onDismiss,
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .height(40.dp),
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -244,12 +244,6 @@
                                 maxLines = 1
                             )
                         }
-
-                        PresetResetPill(
-                            onClick = onResetPresets,
-                            isCompact = true,
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
             }
@@ -380,11 +374,6 @@
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
-                )
-
-                PresetResetPill(
-                    isCompact = false,
-                    onClick = onResetPresets
                 )
             }
 

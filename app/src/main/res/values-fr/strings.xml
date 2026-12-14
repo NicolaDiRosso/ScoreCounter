@@ -627,6 +627,8 @@
     <string name="titolo_preset_gioco">Préréglages de jeu</string>
     <string name="desc_reset_preset">Réinitialiser les préréglages</string>
     <string name="msg_preset_azzerato">Préréglages réinitialisés</string>
+    <string name="btn_azzera_preset">Réinitialiser</string>
+    <string name="label_preset_attivo">Préréglage : %s</string>
     <string name="btn_crea_preset">Nouveau préréglage</string>
     <string name="titolo_nuovo_preset">Créer un préréglage de jeu</string>
     <string name="titolo_modifica_preset_gioco">Modifier le préréglage</string>

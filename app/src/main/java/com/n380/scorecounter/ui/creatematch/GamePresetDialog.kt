@@ -498,11 +498,6 @@
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-
-                PresetResetPill(
-                    isCompact = false,
-                    onClick = onResetPresets
-                )
             }
 
             HorizontalDivider(

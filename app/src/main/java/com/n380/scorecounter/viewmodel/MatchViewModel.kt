@@ -44,6 +44,19 @@ import kotlin.math.abs
 class MatchViewModel(application: Application) : AndroidViewModel(application) {
     var matchTitle by mutableStateOf("")
 
+    // STATO PRESET APPLICATO: Registra il preset attualmente attivo (null se nessun preset è attivo)
+    var appliedPreset by mutableStateOf<GamePreset?>(null)
+        private set
+
+    /**
+     * 🧠 PUNTEGGIO INIZIALE EFFETTIVO (Preset vs Preferenza globale):
+     * Se un preset è attualmente applicato (`appliedPreset != null`), restituisce
+     * il punteggio di partenza temporaneo del preset.
+     * Altrimenti restituisce la preferenza permanente salvata nelle Impostazioni (`initialScore`).
+     */
+    val effectiveInitialScore: Int
+        get() = appliedPreset?.initialScore ?: initialScore
+
     // Stato per memorizzare l'obiettivo di vittoria (Stringa per il campo di testo della Creation Screen)
     var targetScore by mutableStateOf("")
 
@@ -921,7 +934,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
         // 3. Esecuzione: Aggiungiamo il giocatore SOLO SE non è vuoto E non esiste già al tavolo.
         if (cleanName.isNotEmpty() && !alreadyExists) {
-            val newPlayer = Player(cleanName, initialScore)
+            val newPlayer = Player(cleanName, effectiveInitialScore)
             newPlayer.color = color // Assegniamo il colore scelto
             players.add(newPlayer)
             saveBackup() // Salviamo subito il nuovo giocatore nel salva-vita
@@ -1160,10 +1173,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun applyGamePreset(preset: GamePreset) {
+        appliedPreset = preset
         matchTitle = preset.name
         targetScore = if (preset.targetScore > 0) preset.targetScore.toString() else ""
         isLowestScoreWins = preset.isLowestScoreWins
-        updateInitialScore(preset.initialScore)
 
         // Se al tavolo ci sono già giocatori con cronologia immacolata (solo valore di partenza),
         // aggiorniamo il loro punteggio al nuovo initialScore del preset
@@ -1177,17 +1190,17 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun resetGamePreset() {
+        appliedPreset = null
         matchTitle = ""
         targetScore = ""
         isLowestScoreWins = false
-        updateInitialScore(0)
 
-        // Riporta a 0 anche gli eventuali giocatori già al tavolo con cronologia immacolata
+        // Riporta al punteggio delle Impostazioni i giocatori già al tavolo con cronologia immacolata
         players.forEach { player ->
             if (player.scoreHistory.size <= 1) {
-                player.score = 0
+                player.score = initialScore
                 player.scoreHistory.clear()
-                player.scoreHistory.add(0)
+                player.scoreHistory.add(initialScore)
             }
         }
     }
@@ -1401,11 +1414,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         undoScoreActionsBackup.addAll(scoreActions)
         scoreActions.clear()
 
-        // Fatta la copia, azzera o ripristina i punti al punteggio iniziale configurato (initialScore)
+        // Fatta la copia, azzera o ripristina i punti al punteggio iniziale configurato (effectiveInitialScore)
         players.forEach {
-            it.score = initialScore
+            it.score = effectiveInitialScore
             it.scoreHistory.clear()
-            it.scoreHistory.add(initialScore) // Registra il ripristino al punteggio iniziale nel grafico
+            it.scoreHistory.add(effectiveInitialScore) // Registra il ripristino al punteggio iniziale nel grafico
             it.isOnFire = false // Spegne visivamente il cerchio infuocato
             it.fireComboCount = 0 // Cancella la memoria per il premio "Inarrestabile"
         }
@@ -1450,6 +1463,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     - l'avvio di una nuova sfida.
      */
     fun clearMatch() {
+        appliedPreset = null
         isNavigationLocked = false // Sblocchiamo il lucchetto per le nuove partite!
         diceSides = 6 //impostiamo come dado di default quello a 6 facce
         matchTitle = ""
@@ -1478,14 +1492,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         scoreActions.clear() // Pulizia della cronologia mosse per l'undo
         undoScoreActionsBackup.clear()
 
-        // Azzeriamo i punteggi e le statistiche di ciascun giocatore riportandoli al punteggio iniziale (initialScore)
+        // Azzeriamo i punteggi e le statistiche di ciascun giocatore riportandoli al punteggio iniziale effettivo
         players.forEach { player ->
-            player.score = initialScore
+            player.score = effectiveInitialScore
             player.isOnFire = false
             player.fireComboCount = 0
             player.lastScoreUpdateTime = 0L
             player.scoreHistory.clear()
-            player.scoreHistory.add(initialScore)
+            player.scoreHistory.add(effectiveInitialScore)
         }
     }
 

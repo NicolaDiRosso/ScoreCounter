@@ -1,5 +1,10 @@
 package com.n380.scorecounter.ui.creatematch
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -172,6 +177,90 @@ fun GameRulesSectionContent(
     keyboardController: SoftwareKeyboardController?,
     compactMode: Boolean = false
 ) {
+    // 🧠 BARRA ANIMATA PRESET ATTIVO (Stile Material 3 Expressive):
+    // Visibile ESCLUSIVAMENTE quando un preset di gioco è stato applicato (`viewModel.appliedPreset != null`).
+    // Compare ed esce con un'animazione fluida verticalmente (`expandVertically + fadeIn` / `shrinkVertically + fadeOut`).
+    AnimatedVisibility(
+        visible = viewModel.appliedPreset != null,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        viewModel.appliedPreset?.let { preset ->
+            val presetIcon = GamePresetIcon.fromKey(preset.iconKey).icon
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // LATO SINISTRO: Icona + Dicitura "Preset: <Nome>"
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = presetIcon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        AutoResizedText(
+                            text = stringResource(R.string.label_preset_attivo, preset.name),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    // LATO DESTRO: Pulsante "Azzera" con accento rossastro coerente con le azioni di reset
+                    TonalActionPill(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.resetGamePreset()
+                            onClearError()
+                        },
+                        containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                        borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = stringResource(R.string.desc_reset_preset),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        AutoResizedText(
+                            text = stringResource(R.string.btn_azzera_preset),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     // INPUT: TITOLO SFIDA
     OutlinedTextField(
         value = viewModel.matchTitle,

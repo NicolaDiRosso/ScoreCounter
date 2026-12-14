@@ -173,6 +173,8 @@
     <string name="titolo_preset_gioco">Game presets</string>
     <string name="desc_reset_preset">Reset presets</string>
     <string name="msg_preset_azzerato">Presets reset</string>
+    <string name="btn_azzera_preset">Reset</string>
+    <string name="label_preset_attivo">Preset: %s</string>
     <string name="btn_crea_preset">New preset</string>
     <string name="titolo_nuovo_preset">Create game preset</string>
     <string name="titolo_modifica_preset_gioco">Edit game preset</string>

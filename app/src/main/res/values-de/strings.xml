@@ -622,6 +622,8 @@
     <string name="titolo_preset_gioco">Spielvorlagen</string>
     <string name="desc_reset_preset">Voreinstellungen zurücksetzen</string>
     <string name="msg_preset_azzerato">Voreinstellungen zurückgesetzt</string>
+    <string name="btn_azzera_preset">Zurücksetzen</string>
+    <string name="label_preset_attivo">Vorlage: %s</string>
     <string name="btn_crea_preset">Neue Vorlage</string>
     <string name="titolo_nuovo_preset">Spielvorlage erstellen</string>
     <string name="titolo_modifica_preset_gioco">Spielvorlage bearbeiten</string>
