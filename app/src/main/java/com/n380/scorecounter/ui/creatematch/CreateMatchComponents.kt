@@ -35,6 +35,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,18 +60,18 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * ====================================================================
- * COMPONENTI MODULARI CONDIVISI: SCHERMATA NUOVA SFIDA
- * ====================================================================
- * 🧠 CONCETTO ARCHITETTURALE (Single Source of Truth Visiva - Principio DRY):
- * Raccoglie in un unico file i 3 macro-blocchi della creazione partita
- * ("Regole del gioco", "Gestione partecipanti", "Tavolo partecipanti") e il dock
- * inferiore di avvio, garantendo coerenza estetica tra Smartphone, Tablet e Landscape.
- * ====================================================================
+- ====================================================================
+- COMPONENTI MODULARI CONDIVISI: SCHERMATA NUOVA SFIDA
+- ====================================================================
+- 🧠 CONCETTO ARCHITETTURALE (Single Source of Truth Visiva - Principio DRY):
+- Raccoglie in un unico file i 3 macro-blocchi della creazione partita
+- ("Regole del gioco", "Gestione partecipanti", "Tavolo partecipanti") e il dock
+- inferiore di avvio, garantendo coerenza estetica tra Smartphone, Tablet e Landscape.
+- ====================================================================
  */
 
 /**
- * Contenitore uniforme Material 3 Expressive per ciascuno dei 3 macro-blocchi.
+- Contenitore uniforme Material 3 Expressive per ciascuno dei 3 macro-blocchi.
  */
 @Composable
 fun MatchSectionCard(
@@ -145,12 +146,12 @@ fun MatchSectionCard(
 }
 
 /**
- * ====================================================================
- * PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
- * ====================================================================
- * 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da CommonUiComponents.kt
- * (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
- * forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
+- ====================================================================
+- PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
+- ====================================================================
+- 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da CommonUiComponents.kt
+- (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
+- forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
  */
 @Composable
 fun ClearInputTrailingButton(
@@ -165,9 +166,106 @@ fun ClearInputTrailingButton(
 }
 
 /**
- * ====================================================================
- * MACRO-BLOCCO 1: REGOLE DEL GIOCO
- * ====================================================================
+- ====================================================================
+- ICONA DIREZIONALE ANIMATA PER CRITERIO DI VITTORIA (Più alto / Più basso)
+- ====================================================================
+- 🧠 MICRO-INTERAZIONE MATERIAL 3 EXPRESSIVE (graphicsLayer + Spring):
+- Quando `selected` diventa `true` (sia al tocco dell'utente sia applicando un preset),
+- l'icona compie uno scatto diagonale rapido lungo la direzione della propria freccia
+- (`+2.5.dp` sull'asse X e `-4.dp` verso l'alto per `isUpward = true`, oppure `+4.dp` verso
+- il basso per `isUpward = false`) con un leggero impulso di scala (`1.18f`), per poi
+- ristabilizzarsi al centro con una molla morbida.
+- L'uso di `graphicsLayer` evita qualsiasi ricalcolo di layout, mantenendo immobile il testo accanto.
+ */
+@Composable
+fun AnimatedTrendIcon(
+    imageVector: ImageVector,
+    selected: Boolean,
+    isUpward: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val offsetY = remember { Animatable(0f) }
+    val offsetX = remember { Animatable(0f) }
+    val scale = remember { Animatable(1f) }
+
+    // Evita di far scattare l'animazione al primo render quando si apre la schermata
+    var isFirstRender by remember { mutableStateOf(true) }
+
+    LaunchedEffect(selected) {
+        if (isFirstRender) {
+            isFirstRender = false
+            return@LaunchedEffect
+        }
+
+        if (selected) {
+            val peakY = with(density) { (if (isUpward) -4.dp else 4.dp).toPx() }
+            val peakX = with(density) { 2.5.dp.toPx() }
+
+            // 1. Slancio rapido verso la punta della freccia + ritorno elastico stabile
+            launch {
+                offsetY.animateTo(
+                    targetValue = peakY,
+                    animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing)
+                )
+                offsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+            launch {
+                offsetX.animateTo(
+                    targetValue = peakX,
+                    animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing)
+                )
+                offsetX.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+            launch {
+                scale.animateTo(
+                    targetValue = 1.18f,
+                    animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing)
+                )
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+        } else {
+            // Ripristino immediato se l'opzione viene deselezionata durante l'animazione
+            launch { offsetY.snapTo(0f) }
+            launch { offsetX.snapTo(0f) }
+            launch { scale.snapTo(1f) }
+        }
+    }
+
+    Icon(
+        imageVector = imageVector,
+        contentDescription = null,
+        modifier = modifier.graphicsLayer {
+            translationX = offsetX.value
+            translationY = offsetY.value
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+    )
+}
+
+/**
+- ====================================================================
+- MACRO-BLOCCO 1: REGOLE DEL GIOCO
+- ====================================================================
  */
 @Composable
 fun GameRulesSectionContent(
@@ -394,7 +492,7 @@ fun GameRulesSectionContent(
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Pulsante 1: Vince il punteggio più alto
+        // Pulsante 1: Vince il punteggio più alto (con freccia ascendente animata)
         SegmentedButton(
             selected = !viewModel.isLowestScoreWins,
             onClick = {
@@ -403,9 +501,10 @@ fun GameRulesSectionContent(
             },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             icon = {
-                Icon(
+                AnimatedTrendIcon(
                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                    contentDescription = null,
+                    selected = !viewModel.isLowestScoreWins,
+                    isUpward = true,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -417,7 +516,7 @@ fun GameRulesSectionContent(
             )
         }
 
-        // Pulsante 2: Vince il punteggio più basso
+        // Pulsante 2: Vince il punteggio più basso (con freccia discendente animata)
         SegmentedButton(
             selected = viewModel.isLowestScoreWins,
             onClick = {
@@ -426,9 +525,10 @@ fun GameRulesSectionContent(
             },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             icon = {
-                Icon(
+                AnimatedTrendIcon(
                     imageVector = Icons.AutoMirrored.Filled.TrendingDown,
-                    contentDescription = null,
+                    selected = viewModel.isLowestScoreWins,
+                    isUpward = false,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -508,9 +608,9 @@ fun GameRulesSectionContent(
 }
 
 /**
- * ====================================================================
- * MACRO-BLOCCO 2: GESTIONE PARTECIPANTI (Giocatori Rapidi + Manuale)
- * ====================================================================
+- ====================================================================
+- MACRO-BLOCCO 2: GESTIONE PARTECIPANTI (Giocatori Rapidi + Manuale)
+- ====================================================================
  */
 @Composable
 fun ParticipantsInputSectionContent(
@@ -700,13 +800,13 @@ fun ParticipantsInputSectionContent(
 }
 
 /**
- * ====================================================================
- * BADGE CONTATORE PARTECIPANTI NON-CLICCABILE (Condiviso Portrait/Landscape)
- * ====================================================================
- * 🧠 FIX AFFORDANCE VISIVA:
- * Usiamo `CircleShape` con tinta traslucida (`primary.copy(alpha = 0.12f)`) e bordo delicato
- * al posto di un quadrato pieno `primary`, così l'indicatore si legge immediatamente come
- * contatore di sola lettura e non viene scambiato per un pulsante interattivo.
+- ====================================================================
+- BADGE CONTATORE PARTECIPANTI NON-CLICCABILE (Condiviso Portrait/Landscape)
+- ====================================================================
+- 🧠 FIX AFFORDANCE VISIVA:
+- Usiamo `CircleShape` con tinta traslucida (`primary.copy(alpha = 0.12f)`) e bordo delicato
+- al posto di un quadrato pieno `primary`, così l'indicatore si legge immediatamente come
+- contatore di sola lettura e non viene scambiato per un pulsante interattivo.
  */
 @Composable
 fun ParticipantsCounterBadge(count: Int) {
@@ -731,9 +831,9 @@ fun ParticipantsCounterBadge(count: Int) {
 }
 
 /**
- * ====================================================================
- * EMPTY STATE UNIFICATO PER IL TAVOLO PARTECIPANTI
- * ====================================================================
+- ====================================================================
+- EMPTY STATE UNIFICATO PER IL TAVOLO PARTECIPANTI
+- ====================================================================
  */
 @Composable
 fun EmptyTablePlaceholder(modifier: Modifier = Modifier) {
@@ -771,15 +871,15 @@ fun EmptyTablePlaceholder(modifier: Modifier = Modifier) {
 }
 
 /**
- * ====================================================================
- * ANIMAZIONE FLUIDA RIORDINO CARD IN COLONNA (Material 3 Expressive)
- * ====================================================================
- * 🧠 CONCETTO DIDATTICO (onPlaced + Animatable Spring):
- * In Portrait il "Tavolo partecipanti" è inserito in una `Column` scorrevole,
- * dove non è possibile annidare una `LazyColumn`. Abbinando `key(player.name)`
- * a questo modificatore, ogni card memorizza la propria coordinata verticale `Y`
- * precedente (`onPlaced`) e, quando cambia ordine, anima fluidamente lo scarto
- * tramite `graphicsLayer` con fisica `spring` e priorità visiva (`zIndex`).
+- ====================================================================
+- ANIMAZIONE FLUIDA RIORDINO CARD IN COLONNA (Material 3 Expressive)
+- ====================================================================
+- 🧠 CONCETTO DIDATTICO (onPlaced + Animatable Spring):
+- In Portrait il "Tavolo partecipanti" è inserito in una `Column` scorrevole,
+- dove non è possibile annidare una `LazyColumn`. Abbinando `key(player.name)`
+- a questo modificatore, ogni card memorizza la propria coordinata verticale `Y`
+- precedente (`onPlaced`) e, quando cambia ordine, anima fluidamente lo scarto
+- tramite `graphicsLayer` con fisica `spring` e priorità visiva (`zIndex`).
  */
 @Composable
 fun Modifier.animateColumnItemPlacement(
@@ -820,10 +920,10 @@ fun Modifier.animateColumnItemPlacement(
 }
 
 /**
- * ====================================================================
- * SINGOLA RIGA GIOCATORE AL TAVOLO CON LOGICA DI RIMOZIONE + UNDO
- * (Preserva al 100% l'estetica originale di PlayerAtTableCard)
- * ====================================================================
+- ====================================================================
+- SINGOLA RIGA GIOCATORE AL TAVOLO CON LOGICA DI RIMOZIONE + UNDO
+- (Preserva al 100% l'estetica originale di PlayerAtTableCard)
+- ====================================================================
  */
 @Composable
 fun TablePlayerRowItem(
@@ -883,9 +983,9 @@ fun TablePlayerRowItem(
 }
 
 /**
- * ====================================================================
- * BARRA INFERIORE DI AVVIO SFIDA (Portrait Smartphone & Tablet)
- * ====================================================================
+- ====================================================================
+- BARRA INFERIORE DI AVVIO SFIDA (Portrait Smartphone & Tablet)
+- ====================================================================
  */
 @Composable
 fun StartMatchBottomDock(
