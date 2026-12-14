@@ -6,8 +6,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -179,13 +181,28 @@ fun GameRulesSectionContent(
 ) {
     // 🧠 BARRA ANIMATA PRESET ATTIVO (Stile Material 3 Expressive):
     // Visibile ESCLUSIVAMENTE quando un preset di gioco è stato applicato (`viewModel.appliedPreset != null`).
-    // Compare ed esce con un'animazione fluida verticalmente (`expandVertically + fadeIn` / `shrinkVertically + fadeOut`).
+    // Mantiene in memoria l'ultimo preset valido durante l'uscita per evitare lo scatto istantaneo
+    // e permettere a `shrinkVertically + fadeOut` di completare la dissolvenza in modo fluido.
+    val currentPreset = viewModel.appliedPreset
+    val displayedPresetState = remember { mutableStateOf(currentPreset) }
+    if (currentPreset != null) {
+        displayedPresetState.value = currentPreset
+    }
+
     AnimatedVisibility(
-        visible = viewModel.appliedPreset != null,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
+        visible = currentPreset != null,
+        enter = expandVertically(
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        ) + fadeIn(
+            animationSpec = tween(durationMillis = 240)
+        ),
+        exit = shrinkVertically(
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+        ) + fadeOut(
+            animationSpec = tween(durationMillis = 200)
+        )
     ) {
-        viewModel.appliedPreset?.let { preset ->
+        displayedPresetState.value?.let { preset ->
             val presetIcon = GamePresetIcon.fromKey(preset.iconKey).icon
 
             Surface(
