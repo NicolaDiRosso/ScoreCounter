@@ -637,7 +637,7 @@
     <string name="err_preset_esistente">同名のプリセットが既に存在します。</string>
     <string name="msg_preset_rimosso">%s を削除しました</string>
     <string name="msg_preset_applicato">プリセット \'%s\' を適用しました</string>
-    <string name="hint_cerca_preset">プリセットを検索…</string>
+    <string name="hint_cerca_preset">プリセットを検索</string>
     <string name="label_nome_preset">プリセット名</string>
     <string name="label_icona_preset">プリセットアイコン:</string>
     <string name="desc_icona_preset">プリセットアイコンを選択</string>

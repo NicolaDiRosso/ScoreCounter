@@ -208,7 +208,7 @@ private fun DeveloperIntroCard(
                     iconTint = primaryColor,
                     iconContainerColor = primaryColor.copy(alpha = 0.12f),
                     iconBorderColor = primaryColor.copy(alpha = 0.35f),
-                    titleColor = MaterialTheme.colorScheme.onSurface,
+                    titleColor = primaryColor, // 🧠 UNIFORMATO AL COLORE PRIMARIO MATERIAL 3
                     titleStyle = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                     compact = compact
                 )
@@ -332,7 +332,7 @@ private fun CoffeeSupportCard(
                 iconTint = primaryColor,
                 iconContainerColor = primaryColor.copy(alpha = 0.12f),
                 iconBorderColor = primaryColor.copy(alpha = 0.35f),
-                titleColor = MaterialTheme.colorScheme.onSurface,
+                titleColor = primaryColor, // 🧠 UNIFORMATO AL COLORE PRIMARIO MATERIAL 3
                 titleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                 compact = compact
             )
@@ -399,7 +399,7 @@ internal fun SupportersAccessCard(
                     iconTint = primaryColor,
                     iconContainerColor = primaryColor.copy(alpha = 0.12f),
                     iconBorderColor = primaryColor.copy(alpha = 0.35f),
-                    titleColor = MaterialTheme.colorScheme.onSurface,
+                    titleColor = primaryColor,
                     titleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     compact = compact
                 )

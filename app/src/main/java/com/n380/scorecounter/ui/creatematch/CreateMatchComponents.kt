@@ -638,7 +638,7 @@ fun ParticipantsInputSectionContent(
             value = newPlayerName,
             onValueChange = onNewPlayerNameChange,
             modifier = Modifier.weight(1f),
-            placeholder = {
+            label = {
                 Text(
                     text = stringResource(R.string.hint_nome_giocatore),
                     maxLines = 1,

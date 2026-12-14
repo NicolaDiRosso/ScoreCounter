@@ -160,7 +160,7 @@ fun ManageFavoritesDialog(
                                         value = newFavName,
                                         onValueChange = { newFavName = it },
                                         modifier = Modifier.weight(1f),
-                                        placeholder = {
+                                        label = {
                                             AutoResizedText(
                                                 text = stringResource(R.string.hint_nuovo_nome),
                                                 style = MaterialTheme.typography.bodySmall
@@ -305,7 +305,7 @@ fun ManageFavoritesDialog(
                                 value = newFavName,
                                 onValueChange = { newFavName = it },
                                 modifier = Modifier.weight(1f),
-                                placeholder = { AutoResizedText(stringResource(R.string.hint_nuovo_nome)) },
+                                label = { AutoResizedText(stringResource(R.string.hint_nuovo_nome)) },
                                 shape = RoundedCornerShape(12.dp),
                                 leadingIcon = {
                                     Icon(

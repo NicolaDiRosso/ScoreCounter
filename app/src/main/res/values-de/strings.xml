@@ -637,7 +637,7 @@
     <string name="err_preset_esistente">Eine Vorlage mit diesem Namen existiert bereits.</string>
     <string name="msg_preset_rimosso">%s gelöscht</string>
     <string name="msg_preset_applicato">Vorlage \'%s\' angewendet</string>
-    <string name="hint_cerca_preset">Vorlage suchen…</string>
+    <string name="hint_cerca_preset">Vorlage suchen</string>
     <string name="label_nome_preset">Vorlagenname</string>
     <string name="label_icona_preset">Vorlagensymbol:</string>
     <string name="desc_icona_preset">Symbol für Vorlage auswählen</string>

@@ -188,7 +188,7 @@
     <string name="err_preset_esistente">A preset with this name already exists.</string>
     <string name="msg_preset_rimosso">%s deleted</string>
     <string name="msg_preset_applicato">Preset \'%s\' applied</string>
-    <string name="hint_cerca_preset">Search preset&#8230;</string>
+    <string name="hint_cerca_preset">Search preset</string>
     <string name="label_nome_preset">Preset name</string>
     <string name="label_icona_preset">Preset icon:</string>
     <string name="desc_icona_preset">Select preset icon</string>

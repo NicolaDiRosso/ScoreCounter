@@ -637,7 +637,7 @@
     <string name="err_preset_esistente">इस नाम से पहले से ही एक प्रीसेट मौजूद है।</string>
     <string name="msg_preset_rimosso">%s हटाया गया</string>
     <string name="msg_preset_applicato">प्रीसेट \'%s\' लागू किया गया</string>
-    <string name="hint_cerca_preset">प्रीसेट खोजें…</string>
+    <string name="hint_cerca_preset">प्रीसेट खोजें</string>
     <string name="label_nome_preset">प्रीसेट नाम</string>
     <string name="label_icona_preset">प्रीसेट आइकन:</string>
     <string name="desc_icona_preset">प्रीसेट आइकन चुनें</string>

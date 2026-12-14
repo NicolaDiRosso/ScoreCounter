@@ -637,7 +637,7 @@
     <string name="err_preset_esistente">Un préréglage avec ce nom existe déjà.</string>
     <string name="msg_preset_rimosso">%s supprimé</string>
     <string name="msg_preset_applicato">Préréglage \'%s\' appliqué</string>
-    <string name="hint_cerca_preset">Rechercher un préréglage…</string>
+    <string name="hint_cerca_preset">Rechercher un préréglage</string>
     <string name="label_nome_preset">Nom du préréglage</string>
     <string name="label_icona_preset">Icône du préréglage :</string>
     <string name="desc_icona_preset">Sélectionner l\'icône du préréglage</string>
