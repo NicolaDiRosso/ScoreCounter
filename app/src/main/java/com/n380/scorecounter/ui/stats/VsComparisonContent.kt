@@ -28,7 +28,6 @@
     import androidx.compose.material.icons.filled.KeyboardArrowDown
     import androidx.compose.material.icons.filled.KeyboardArrowUp
     import androidx.compose.material.icons.filled.LocalFireDepartment
-    import androidx.compose.material.icons.filled.Search
     import androidx.compose.material.icons.filled.SwapHoriz
     import androidx.compose.material.icons.filled.Timer
     import androidx.compose.material3.*
@@ -41,11 +40,11 @@
     import androidx.compose.ui.graphics.vector.ImageVector
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import androidx.compose.ui.platform.LocalConfiguration
+    import androidx.compose.ui.platform.LocalFocusManager
     import androidx.compose.ui.platform.LocalHapticFeedback
     import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.text.style.TextAlign
-    import androidx.compose.ui.text.style.TextOverflow
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.window.Dialog
     import androidx.compose.ui.window.DialogProperties
@@ -55,8 +54,8 @@
     import com.n380.scorecounter.model.emoji
     import com.n380.scorecounter.model.titleRes
     import com.n380.scorecounter.ui.common.AutoResizedText
-    import com.n380.scorecounter.ui.common.ClearInputButton
     import com.n380.scorecounter.ui.common.formatTime
+    import com.n380.scorecounter.ui.home.HistorySearchBar
     import java.util.Locale
 
     /**
@@ -713,38 +712,20 @@
         modifier: Modifier = Modifier
     ) {
         val haptic = LocalHapticFeedback.current
+        val focusManager = LocalFocusManager.current
 
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.hint_cerca_giocatore),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    ClearInputButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSearchQueryChange("")
-                        },
-                        contentDescription = stringResource(R.string.btn_cancella)
-                    )
-                }
-            }
+        // 🧠 RIUTILIZZO COMPONENTE UNIFICATO (Principio DRY):
+        // Sostituito il vecchio OutlinedTextField custom con la `HistorySearchBar` standard del progetto,
+        // garantendo identica grafica, animazioni dell'icona di ricerca e pulsante di pulizia.
+        HistorySearchBar(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
+            placeholderText = stringResource(R.string.hint_cerca_giocatore),
+            focusManager = focusManager,
+            haptic = haptic,
+            compact = false,
+            showFilterButton = false,
+            modifier = modifier
         )
     }
 
