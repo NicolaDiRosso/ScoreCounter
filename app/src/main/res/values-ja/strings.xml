@@ -19,11 +19,6 @@
     <string name="msg_donazione_promessa">100%広告なし、永久に</string>
     <string name="titolo_donazione_caffe">コーヒーをご馳走する</string>
     <string name="msg_donazione_caffe">ScoreCounterがあなたの試合に役立ち、気に入っていただけた場合は、アプリの開発をサポートするためにPayPal経由でコーヒーをご馳走していただけます。</string>
-    <string name="titolo_donazione_riconoscimento">アプリにあなたの名前を永遠に</string>
-    <string name="badge_donazione_anche_1_euro">1 €からでも</string>
-    <string name="msg_donazione_riconoscimento">この段階で寄付を決めていただいた方には、今後のアプリ内の特別なセクションにあなたの名前入りの専用クレジットが永遠に掲載されます。金額に関係なく適用されます：1 €のご寄付でもお名前を掲載して感謝をお伝えします！</string>
-    <string name="titolo_donazione_grazie">心から感謝します</string>
-    <string name="msg_donazione_grazie">試合のためにScoreCounterを選んでいただいたことだけでも、私にとって本当に大きな意味があります。 ❤️</string>
     <string name="btn_donazione_chiudi">ありがとう！</string>
     <string name="titolo_sostenitori">メセナ（支援者）</string>
     <string name="desc_card_sostenitori">アプリをサポートしている人を見る</string>
@@ -45,7 +40,7 @@
     <string name="feature_statistiche_duelli">総合統計や直接対決（VS）データを分析。</string>
     <string name="feature_condividi_backup">グラフレポートの共有やローカルバックアップの管理。</string>
     <string name="msg_vinca_il_migliore">何か不具合がありますか？</string>
-    <string name="msg_segnalazione_bug">バグの報告やご提案がある場合は、「フィードバック」ボタンを押してメールをお送りください 😊</string>
+    <string name="msg_segnalazione_bug">バグの報告やご提案がある場合は、「フィードバック」ボタンを押してメールをお送りください.</string>
     <string name="oggetto_email_feedback">ScoreCounter: フィードバック/バグ報告</string>
     <string name="btn_invia_segnalazione">フィードバックを送信</string>
     <string name="titolo_trasparenza_progetto">透明性とオープンソース</string>

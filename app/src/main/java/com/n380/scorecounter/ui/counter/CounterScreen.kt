@@ -37,7 +37,8 @@ import com.n380.scorecounter.ui.common.AnimatedLeaderboardGrid
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.common.rememberLeaderboardReorderState
-import com.n380.scorecounter.ui.home.FeatureInfoDialog
+import com.n380.scorecounter.ui.common.AppInfoDialog
+import com.n380.scorecounter.ui.common.AppInfoPresets
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1270,7 +1271,8 @@ fun CounterScreen(
 
     // POPUP TUTORIAL: SPIEGAZIONE DELLE MECCANICHE NASCOSTE DELL'APP
     if (showInfoDialog) {
-        FeatureInfoDialog(
+        AppInfoDialog(
+            config = AppInfoPresets.featureInfo(),
             onDismissRequest = {
                 showInfoDialog = false
             }

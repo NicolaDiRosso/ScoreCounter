@@ -19,11 +19,6 @@
     <string name="msg_donazione_promessa">100% विज्ञापन-मुक्त, हमेशा के लिए</string>
     <string name="titolo_donazione_caffe">मुझे एक कॉफी पिलाएं</string>
     <string name="msg_donazione_caffe">यदि ScoreCounter आपके मैचों के दौरान उपयोगी है, तो आप ऐप के विकास का समर्थन करने के लिए PayPal के माध्यम से मुझे कॉफी के लिए आमंत्रित कर सकते हैं।</string>
-    <string name="titolo_donazione_riconoscimento">ऐप में आपका नाम, हमेशा के लिए</string>
-    <string name="badge_donazione_anche_1_euro">सिर्फ €1 से भी</string>
-    <string name="msg_donazione_riconoscimento">जो लोग इस चरण में दान करने का निर्णय लेते हैं, उन्हें ऐप के एक विशेष आगामी अनुभाग में हमेशा के लिए उनके नाम के साथ एक विशेष मान्यता प्राप्त होगी। यह दान की गई राशि की परवाह किए बिना लागू होता है: €1 के साथ भी आपको धन्यवाद देने के लिए आपका नाम होगा!</string>
-    <string name="titolo_donazione_grazie">दिल से धन्यवाद</string>
-    <string name="msg_donazione_grazie">अपने मैचों के लिए ScoreCounter चुनना मेरे लिए बहुत मायने रखता है। ❤️</string>
     <string name="btn_donazione_chiudi">धन्यवाद!</string>
     <string name="titolo_sostenitori">संरक्षक</string>
     <string name="desc_card_sostenitori">देखें कि ऐप का समर्थन कौन करता है</string>
@@ -45,7 +40,7 @@
     <string name="feature_statistiche_duelli">वैश्विक आँकड़े और आमने-सामने के मुकाबले देखना।</string>
     <string name="feature_condividi_backup">चार्ट रिपोर्ट साझा करना और स्थानीय बैकअप प्रबंधित करना।</string>
     <string name="msg_vinca_il_migliore">क्या कुछ काम नहीं कर रहा है?</string>
-    <string name="msg_segnalazione_bug">यदि आप बग रिपोर्ट करना चाहते हैं या सुझाव भेजना चाहते हैं, तो "फ़ीडबैक भेजें" बटन दबाएं और मुझे एक ईमेल भेजें 😊</string>
+    <string name="msg_segnalazione_bug">यदि आप बग रिपोर्ट करना चाहते हैं या सुझाव भेजना चाहते हैं, तो "फ़ीडबैक भेजें" बटन दबाएं और मुझे एक ईमेल भेजें.</string>
     <string name="oggetto_email_feedback">ScoreCounter: फीडबैक/बग रिपोर्ट</string>
     <string name="btn_invia_segnalazione">फ़ीडबैक भेजें</string>
     <string name="titolo_trasparenza_progetto">पारदर्शिता और ओपन सोर्स</string>

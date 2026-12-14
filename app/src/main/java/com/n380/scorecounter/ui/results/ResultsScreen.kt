@@ -50,7 +50,8 @@ import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.common.shareMatchReport
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.launch
-import com.n380.scorecounter.ui.settings.ChartGuideDialog
+import com.n380.scorecounter.ui.common.AppInfoDialog
+import com.n380.scorecounter.ui.common.AppInfoPresets
 
 // ====================================================================
 // LA SCHERMATA DELLA CLASSIFICA (RISULTATI) - VERSIONE ANIMATA
@@ -967,7 +968,8 @@ fun ResultsScreen(
 
             // POPUP GUIDA GRAFICO
             if (showChartInfoDialog) {
-                ChartGuideDialog(
+                AppInfoDialog(
+                    config = AppInfoPresets.chartGuide(),
                     onDismissRequest = {
                         showChartInfoDialog = false
                     }

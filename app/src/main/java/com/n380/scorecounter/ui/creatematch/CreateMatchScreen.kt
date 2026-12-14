@@ -32,6 +32,8 @@
     import com.n380.scorecounter.model.FavoritePlayer
     import com.n380.scorecounter.model.Player
     import com.n380.scorecounter.ui.common.AnimatedParticipantTable
+    import com.n380.scorecounter.ui.common.AppInfoDialog
+    import com.n380.scorecounter.ui.common.AppInfoPresets
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.TonalActionPill
     import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -440,7 +442,10 @@
 
         // 🧠 POPUP GUIDA NUOVA SFIDA: Dialogo informativo adattivo
         if (showInfoDialog) {
-            CreateMatchInfoDialog(onDismissRequest = { showInfoDialog = false })
+            AppInfoDialog(
+                config = AppInfoPresets.createMatchInfo(),
+                onDismissRequest = { showInfoDialog = false }
+            )
         }
 
         // ====================================================================

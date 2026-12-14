@@ -40,7 +40,7 @@
     <string name="feature_statistiche_duelli">Explore global statistics and head-to-head matchups.</string>
     <string name="feature_condividi_backup">Share chart reports and manage local backups.</string>
     <string name="msg_vinca_il_migliore">Is something not working?</string>
-    <string name="msg_segnalazione_bug">To report bugs or send suggestions, press the "Send feedback" button and send me an email 😊</string>
+    <string name="msg_segnalazione_bug">To report bugs or send suggestions, press the "Send feedback" button and send me an email.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Bug Report</string>
     <string name="btn_invia_segnalazione">Send feedback</string>
     <string name="titolo_trasparenza_progetto">Transparency &amp; open source</string>

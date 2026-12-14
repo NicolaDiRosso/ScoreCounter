@@ -33,7 +33,8 @@ import com.n380.scorecounter.ui.common.AppBackground
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.counter.AwardCard
 import com.n380.scorecounter.ui.common.BackgroundStyle
-import com.n380.scorecounter.ui.settings.ChartGuideDialog
+import com.n380.scorecounter.ui.common.AppInfoDialog
+import com.n380.scorecounter.ui.common.AppInfoPresets
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.counter.PlayerResultCard
@@ -370,7 +371,8 @@ fun MatchAnalysisOverlay(
                                 // POPUP INFORMATIVO SULLA LETTURA DEL GRAFICO (Componente Adattivo)
                                 // =========================================================
                                 if (showChartInfoDialog) {
-                                    ChartGuideDialog(
+                                    AppInfoDialog(
+                                        config = AppInfoPresets.chartGuide(),
                                         onDismissRequest = {
                                             showChartInfoDialog = false
                                         }

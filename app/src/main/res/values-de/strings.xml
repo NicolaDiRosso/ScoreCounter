@@ -40,7 +40,7 @@
     <string name="feature_statistiche_duelli">Globale Statistiken und direkte Duelle ansehen.</string>
     <string name="feature_condividi_backup">Diagrammberichte teilen und lokale Backups verwalten.</string>
     <string name="msg_vinca_il_migliore">Funktioniert etwas nicht?</string>
-    <string name="msg_segnalazione_bug">Wenn du Bugs melden oder Vorschläge senden möchtest, drücke die Taste "Feedback senden" und sende mir eine E-Mail 😊</string>
+    <string name="msg_segnalazione_bug">Wenn du Bugs melden oder Vorschläge senden möchtest, drücke die Taste "Feedback senden" und sende mir eine E-Mail.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Fehlerbericht</string>
     <string name="btn_invia_segnalazione">Feedback senden</string>
     <string name="titolo_trasparenza_progetto">Transparenz &amp; Open Source</string>

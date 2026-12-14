@@ -19,11 +19,6 @@
     <string name="msg_donazione_promessa">100% sans publicité, pour toujours</string>
     <string name="titolo_donazione_caffe">Offrez-moi un café</string>
     <string name="msg_donazione_caffe">Si ScoreCounter vous est utile lors de vos parties et que vous le souhaitez, vous pouvez m\'offrir un café via PayPal pour soutenir le développement de l\'application.</string>
-    <string name="titolo_donazione_riconoscimento">Votre nom dans l\'application, pour toujours</string>
-    <string name="badge_donazione_anche_1_euro">Dès 1 €</string>
-    <string name="msg_donazione_riconoscimento">Ceux qui décident de faire un don à ce stade recevront pour toujours une reconnaissance dédiée avec leur nom dans une section spéciale à venir de l\'application. C\'est valable quel que soit le montant : même avec 1 €, votre nom y figurera pour vous remercier !</string>
-    <string name="titolo_donazione_grazie">Un grand merci</string>
-    <string name="msg_donazione_grazie">Avoir choisi ScoreCounter pour vos parties compte énormément pour moi. ❤️</string>
     <string name="btn_donazione_chiudi">Merci !</string>
     <string name="titolo_sostenitori">Les mécènes</string>
     <string name="desc_card_sostenitori">Découvrez qui soutient l\'application</string>
@@ -45,7 +40,7 @@
     <string name="feature_statistiche_duelli">Consulter les statistiques globales et les duels face à face.</string>
     <string name="feature_condividi_backup">Partager des rapports graphiques et gérer des sauvegardes locales.</string>
     <string name="msg_vinca_il_migliore">Quelque chose ne fonctionne pas ?</string>
-    <string name="msg_segnalazione_bug">Si vous souhaitez signaler des bugs ou envoyer des suggestions, appuyez sur le bouton "Donner votre avis" et envoyez-moi un e-mail 😊</string>
+    <string name="msg_segnalazione_bug">Si vous souhaitez signaler des bugs ou envoyer des suggestions, appuyez sur le bouton "Donner votre avis" et envoyez-moi un e-mail.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Rapport de bug</string>
     <string name="btn_invia_segnalazione">Envoyer des commentaires</string>
     <string name="titolo_trasparenza_progetto">Transparence et open source</string>

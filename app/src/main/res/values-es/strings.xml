@@ -19,11 +19,7 @@
     <string name="msg_donazione_promessa">100% sin publicidad, para siempre</string>
     <string name="titolo_donazione_caffe">Invítame a un café</string>
     <string name="msg_donazione_caffe">Si ScoreCounter te es útil durante tus partidas y te apetece, puedes invitarme a un café a través de PayPal para apoyar el desarrollo de la app.</string>
-    <string name="titolo_donazione_riconoscimento">Tu nombre en la app, para siempre</string>
-    <string name="badge_donazione_anche_1_euro">Incluso con 1 €</string>
-    <string name="msg_donazione_riconoscimento">Quienes decidan donar en esta fase recibirán para siempre un reconocimiento dedicado con su nombre en una sección especial de la app próximamente. ¡Aplica sin importar la cantidad donada: incluso con 1 € aparecerá tu nombre para agradecerte!</string>
-    <string name="titolo_donazione_grazie">Gracias de corazón</string>
-    <string name="msg_donazione_grazie">Tan solo haber elegido ScoreCounter para tus partidas significa muchísimo para mí. ❤️</string>
+
     <string name="btn_donazione_chiudi">¡Gracias!</string>
     <string name="titolo_sostenitori">Los mecenas</string>
     <string name="desc_card_sostenitori">Descubre quién apoya la app</string>
@@ -45,7 +41,7 @@
     <string name="feature_statistiche_duelli">Consultar estadísticas globales y duelos cara a cara.</string>
     <string name="feature_condividi_backup">Compartir informes gráficos y gestionar copias de seguridad locales.</string>
     <string name="msg_vinca_il_migliore">¿Hay algo que no funciona?</string>
-    <string name="msg_segnalazione_bug">Si quieres informar sobre fallos o enviar sugerencias, presiona el botón "Enviar comentarios" y envíame un correo electrónico 😊</string>
+    <string name="msg_segnalazione_bug">Si quieres informar sobre fallos o enviar sugerencias, presiona el botón "Enviar comentarios" y envíame un correo electrónico.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Reporte de error</string>
     <string name="btn_invia_segnalazione">Enviar comentarios</string>
     <string name="titolo_trasparenza_progetto">Transparencia y código abierto</string>
