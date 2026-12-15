@@ -49,6 +49,7 @@
     import androidx.compose.ui.zIndex
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.FavoritePlayer
+    import com.n380.scorecounter.ui.common.AppSnackbarHost
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.playerPalette
     import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -397,7 +398,7 @@
                     }
 
                     // Host notifiche ancorato sul fondo del Dialog
-                    SnackbarHost(
+                    AppSnackbarHost(
                         hostState = dialogSnackbarHostState,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)

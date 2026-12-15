@@ -53,7 +53,8 @@
     import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.GamePreset
-    import com.n380.scorecounter.ui.common.AutoResizedText
+    import com.n380.scorecounter.ui.common.AppSnackbarHost
+import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.RoundedSquareIconButton
     import com.n380.scorecounter.ui.home.HistorySearchBar
     import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -402,7 +403,7 @@
                         }
                     }
 
-                    SnackbarHost(
+                    AppSnackbarHost(
                         hostState = dialogSnackbarHostState,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -411,15 +412,7 @@
                                 start = 16.dp,
                                 end = 16.dp
                             )
-                    ) { snackbarData ->
-                        Snackbar(
-                            snackbarData = snackbarData,
-                            shape = RoundedCornerShape(14.dp),
-                            containerColor = MaterialTheme.colorScheme.inverseSurface,
-                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                            actionColor = MaterialTheme.colorScheme.inversePrimary
-                        )
-                    }
+                    )
                 }
             }
         }

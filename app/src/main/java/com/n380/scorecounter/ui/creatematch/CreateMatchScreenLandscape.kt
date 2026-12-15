@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.ui.common.AnimatedParticipantTable
+import com.n380.scorecounter.ui.common.AppSnackbarHost
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.TonalActionPill
 import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -378,7 +379,7 @@ fun CreateMatchScreenLandscape(
         // ==========================================================
         // 🧠 NOTIFICA ANNULLAMENTO RIMOZIONE (UNDO):
         // Mostra il messaggio temporaneo con l'azione "Annulla" quando un giocatore viene eliminato dal tavolo in landscape.
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
+import com.n380.scorecounter.ui.common.AppSnackbarHost
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
 import com.n380.scorecounter.ui.results.MatchAnalysisOverlayLandscape
@@ -302,7 +303,7 @@ fun HomeScreenLandscape(
         // ==========================================================
         // HOST DELLE NOTIFICHE (SnackbarHost per la modalità Landscape)
         // ==========================================================
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

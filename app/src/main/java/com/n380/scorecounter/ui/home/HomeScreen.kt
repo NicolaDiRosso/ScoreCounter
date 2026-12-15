@@ -42,6 +42,7 @@
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
     import com.n380.scorecounter.model.MatchRecord
+    import com.n380.scorecounter.ui.common.AppSnackbarHost
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.settings.BackupRestoreDialog
     import com.n380.scorecounter.ui.common.FilledActionPill
@@ -336,7 +337,7 @@
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
+                snackbarHost = { AppSnackbarHost(snackbarHostState) },
 
 
                 // ====================================================================

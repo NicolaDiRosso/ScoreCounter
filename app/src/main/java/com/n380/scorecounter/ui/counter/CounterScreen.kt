@@ -39,6 +39,7 @@ import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.ui.common.rememberLeaderboardReorderState
 import com.n380.scorecounter.ui.common.AppInfoDialog
 import com.n380.scorecounter.ui.common.AppInfoPresets
+import com.n380.scorecounter.ui.common.AppSnackbarHost
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -351,7 +352,7 @@ fun CounterScreen(
             containerColor = Color.Transparent,
 
             // Montiamo la Snackbar in questa schermata per gli avvisi
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { AppSnackbarHost(snackbarHostState) },
             // Usiamo la "bottomBar" (barra inferiore) dello Scaffold per i tasti principali d'azione
             // --------------------------------------------------------------------
             // BOTTOM BAR: IL "DOCK" DEI COMANDI

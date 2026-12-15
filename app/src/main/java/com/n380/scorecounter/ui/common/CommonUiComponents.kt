@@ -16,6 +16,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -531,5 +534,35 @@ fun RoundedSquareIconButton(
                 modifier = Modifier.size(if (buttonSize < 34.dp) 16.dp else 18.dp)
             )
         }
+    }
+}
+
+// ====================================================================
+// COMPONENTE UNIFICATO: HOST NOTIFICHE SNACKBAR (AppSnackbarHost)
+// ====================================================================
+/**
+ * Encapsula ed uniforma l'aspetto grafico degli Snackbar / messaggi temporanei di UNDO
+ * in tutto il progetto, applicando la stessa identica stondatura a 14.dp, lo sfondo
+ * ad alto contrasto `inverseSurface` e i colori d'azione `inversePrimary` definiti in `GamePresetDialog`.
+ *
+ * @param hostState Lo stato dello SnackbarHost per coordinare l'esposizione delle notifiche.
+ * @param modifier Modificatore Compose opzionale per allineamento e padding esterno.
+ */
+@Composable
+fun AppSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier
+    ) { snackbarData ->
+        Snackbar(
+            snackbarData = snackbarData,
+            shape = RoundedCornerShape(14.dp),
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            actionColor = MaterialTheme.colorScheme.inversePrimary
+        )
     }
 }

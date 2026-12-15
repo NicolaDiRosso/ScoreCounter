@@ -45,7 +45,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -75,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.PlayerRecord
 import com.n380.scorecounter.model.ScoreAction
+import com.n380.scorecounter.ui.common.AppSnackbarHost
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.formatTime
@@ -282,7 +282,7 @@ fun ScoreHistoryDialogLandscape(
                 }
 
                 // Posizionato in basso a destra sopra il grafico per non coprire i tasti Annulla/Chiudi a sinistra
-                SnackbarHost(
+                AppSnackbarHost(
                     hostState = dialogSnackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -508,7 +508,7 @@ fun ScoreHistoryDialogPortrait(
                     }
                 }
 
-                SnackbarHost(
+                AppSnackbarHost(
                     hostState = dialogSnackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

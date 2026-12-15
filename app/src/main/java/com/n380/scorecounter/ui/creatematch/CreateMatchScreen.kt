@@ -34,6 +34,7 @@
     import com.n380.scorecounter.ui.common.AnimatedParticipantTable
     import com.n380.scorecounter.ui.common.AppInfoDialog
     import com.n380.scorecounter.ui.common.AppInfoPresets
+    import com.n380.scorecounter.ui.common.AppSnackbarHost
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.TonalActionPill
     import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -146,7 +147,7 @@
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent, // Supporto per la visualizzazione del pattern grafico sottostante
-                snackbarHost = { SnackbarHost(snackbarHostState) },
+                snackbarHost = { AppSnackbarHost(snackbarHostState) },
                 bottomBar = {
                     StartMatchBottomDock(
                         canStart = canStart,
