@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">New challenge</string>
     <string name="titolo_storico_sfide">Match history</string>
+    <string name="msg_limite_pin_raggiunto">You can pin at most 2 matches to the top</string>
+    <string name="desc_fissa_partita">Pin to top</string>
+    <string name="desc_rimuovi_pin">Unpin</string>
     <string name="desc_informazioni_app_icon">App information</string>
     <string name="desc_statistiche_globali">Global statistics</string>
     <string name="hint_cerca_sfida">Search match, player or note&#8230;</string>

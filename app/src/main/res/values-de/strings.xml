@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">Neue Herausforderung</string>
     <string name="titolo_storico_sfide">Verlauf der Herausforderungen</string>
+    <string name="msg_limite_pin_raggiunto">Du kannst maximal 2 Spiele oben anheften</string>
+    <string name="desc_fissa_partita">Oben anheften</string>
+    <string name="desc_rimuovi_pin">Anheftung aufheben</string>
     <string name="desc_informazioni_app_icon">App-Informationen</string>
     <string name="desc_statistiche_globali">Globale Statistiken</string>
     <string name="hint_cerca_sfida">Spiel, Spieler oder Notiz suchen&#8230;</string>

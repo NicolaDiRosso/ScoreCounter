@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.ExpandMore // Icona freccia espans
 import androidx.compose.material.icons.filled.Group // Icona numero partecipanti nella pillola metadati
 import androidx.compose.material.icons.filled.Insights // Icona intestazione grafico andamento punti
 import androidx.compose.material.icons.filled.OpenInFull // Icona espansione grafico a schermo intero
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Schedule // Icona orologio per data e ora partita
 import androidx.compose.material.icons.filled.Share // Icona condivisione report e immagine grafico
 import androidx.compose.material.icons.filled.Timer // Icona cronometro durata partita
@@ -52,6 +54,7 @@ import com.n380.scorecounter.model.getHistoricalTestaATesta
 import com.n380.scorecounter.model.getRankedPlayers // Calcolo classifica con gestione ex-aequo
 import com.n380.scorecounter.model.getWinnerFormattedNames // Formattazione nomi vincitori
 import com.n380.scorecounter.model.getWinnerNames // Lista nomi vincitori
+import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.ScoreChart
 import com.n380.scorecounter.ui.common.buildMatchShareText
 import com.n380.scorecounter.ui.common.formatDate
@@ -86,6 +89,7 @@ fun MatchHistoryCard(
     onOpenFullChart: () -> Unit,
     onDeleteMatch: () -> Int,
     onRestoreMatch: (Int, MatchRecord) -> Unit,
+    onTogglePin: (MatchRecord) -> Unit = {},
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -96,16 +100,25 @@ fun MatchHistoryCard(
     val expandedState = remember { MutableTransitionState(false) }
     val expanded = expandedState.targetState
 
-    // Animazione fluida del bordo quando la card viene espansa
+    // 🧠 MODALITÀ EVIDENZIAZIONE PIN (isPinActionMode):
+    // Rileva quando la card è stata premuta a lungo per fissarla/sbloccarla
+    var isPinActionMode by remember { mutableStateOf(false) }
+
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    // Animazione fluida del bordo quando la card viene espansa o evidenziata per il pin
     val cardBorderColor by animateColorAsState(
-        targetValue = if (expanded) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-        } else {
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+        targetValue = when {
+            isPinActionMode -> primaryColor
+            expanded -> primaryColor.copy(alpha = 0.45f)
+            record.isPinned -> primaryColor.copy(alpha = 0.45f)
+            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
         },
         animationSpec = tween(220),
         label = "historyCardBorder"
     )
+
+    val cardBorderWidth = if (isPinActionMode) 2.dp else 1.dp
 
     // Rotazione fluida (0° -> 180°) della freccia di espansione
     val chevronRotation by animateFloatAsState(
@@ -126,17 +139,21 @@ fun MatchHistoryCard(
             .clip(RoundedCornerShape(cardCornerRadius))
             .combinedClickable(
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    expandedState.targetState = !expandedState.targetState
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    if (isPinActionMode) {
+                        isPinActionMode = false
+                    } else {
+                        expandedState.targetState = !expandedState.targetState
+                    }
                 },
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onOpenFullChart()
+                    isPinActionMode = !isPinActionMode
                 }
             ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(cardCornerRadius),
-        border = BorderStroke(width = 1.dp, color = cardBorderColor)
+        border = BorderStroke(width = cardBorderWidth, color = cardBorderColor)
     ) {
         Column(
             modifier = Modifier.padding(
@@ -148,27 +165,74 @@ fun MatchHistoryCard(
             // ================================================================
             // PARTE SEMPRE VISIBILE DELLA CARD (STATO CHIUSO - COMPATTO)
             // ================================================================
-            // RIGA 1: TITOLO SFIDA + PILLOLA DURATA
+            // RIGA 1: TITOLO SFIDA + INDICATORE PIN + PILLOLA DURATA / BADGE AZIONE PIN
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = if (expanded) Alignment.Top else Alignment.CenterVertically
             ) {
-                Text(
-                    text = record.title,
-                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    // A card chiusa limitiamo a 1 riga con puntini (...) per mantenere tutte le card
-                    // uniformi e compatte; espandendo la card viene mostrato l'intero titolo.
-                    maxLines = if (expanded) Int.MAX_VALUE else 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = if (compact) 6.dp else 10.dp)
-                )
+                ) {
+                    // 🧠 INDICATORE PERMANENTE CARD FISSATA:
+                    // Se la partita è fissata (`record.isPinned == true`), mostra l'icona PushPin accanto al titolo
+                    if (record.isPinned) {
+                        Icon(
+                            imageVector = Icons.Filled.PushPin,
+                            contentDescription = stringResource(R.string.desc_fissa_partita),
+                            tint = primaryColor,
+                            modifier = Modifier.size(if (compact) 14.dp else 16.dp)
+                        )
+                    }
 
-                if (record.durationSeconds > 0) {
+                    Text(
+                        text = record.title,
+                        style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        // A card chiusa limitiamo a 1 riga con puntini (...) per mantenere tutte le card
+                        // uniformi e compatte; espandendo la card viene mostrato l'intero titolo.
+                        maxLines = if (expanded) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // 🧠 AZIONE EVIDENZIATA LONG-PRESS (Pulsante Pin) vs PILLOLA DURATA
+                if (isPinActionMode) {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            isPinActionMode = false
+                            onTogglePin(record)
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (record.isPinned) primaryColor else MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, primaryColor)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (record.isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                contentDescription = null,
+                                tint = if (record.isPinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            AutoResizedText(
+                                text = stringResource(if (record.isPinned) R.string.desc_rimuovi_pin else R.string.desc_fissa_partita),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (record.isPinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                } else if (record.durationSeconds > 0) {
                     Surface(
                         shape = RoundedCornerShape(7.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),

@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">新しいチャレンジ</string>
     <string name="titolo_storico_sfide">チャレンジ履歴</string>
+    <string name="msg_limite_pin_raggiunto">上部に固定できるのは最大2つの対戦までです</string>
+    <string name="desc_fissa_partita">上部に固定</string>
+    <string name="desc_rimuovi_pin">固定を解除</string>
     <string name="desc_informazioni_app_icon">アプリ情報</string>
     <string name="desc_statistiche_globali">総合統計</string>
     <string name="hint_cerca_sfida">試合、プレイヤー、メモを検索&#8230;</string>

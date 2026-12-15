@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">नयी चुनौती</string>
     <string name="titolo_storico_sfide">चुनौतियों का इतिहास</string>
+    <string name="msg_limite_pin_raggiunto">आप शीर्ष पर अधिकतम 2 मैचों को पिन कर सकते हैं</string>
+    <string name="desc_fissa_partita">शीर्ष पर पिन करें</string>
+    <string name="desc_rimuovi_pin">पिन हटाएं</string>
     <string name="desc_informazioni_app_icon">ऐप की जानकारी</string>
     <string name="desc_statistiche_globali">वैश्विक आँकड़े</string>
     <string name="hint_cerca_sfida">मैच, खिलाड़ी या नोट खोजें&#8230;</string>

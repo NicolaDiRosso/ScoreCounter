@@ -803,6 +803,18 @@
                                             onRestoreMatch = { index, restoredRecord ->
                                                 viewModel.restoreMatch(index, restoredRecord)
                                             },
+                                            onTogglePin = { recordToToggle ->
+                                                val success = viewModel.togglePinMatch(recordToToggle)
+                                                if (!success) {
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                                        snackbarHostState.showSnackbar(
+                                                            message = context.getString(R.string.msg_limite_pin_raggiunto),
+                                                            duration = SnackbarDuration.Short
+                                                        )
+                                                    }
+                                                }
+                                            },
                                             compact = false
                                         )
                                     }

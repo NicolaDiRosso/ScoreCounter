@@ -73,7 +73,11 @@ package com.n380.scorecounter.model
         // Campo opzionale/nullable per la nota della partita.
         // Assegnando il valore di default `null`, Gson deserializza correttamente i vecchi salvataggi DataStore
         // e i file di backup JSON privi di questo campo senza generare errori o crash.
-        val note: String? = null
+        val note: String? = null,
+        // 🧠 RETROCOMPATIBILITÀ GSON & PINNING MATCH:
+        // Se `isPinned == true`, la partita viene fissata in cima allo storico (max 2 sfide).
+        // Default `false` garantisce retrocompatibilità totale con i vecchi salvataggi su disco e i file JSON di backup.
+        val isPinned: Boolean = false
     )
 
     // 🧠 MODELLO DATI SERIALIZZABILE PER IL RIPRISTINO DELLA CRONOLOGIA AZIONI:

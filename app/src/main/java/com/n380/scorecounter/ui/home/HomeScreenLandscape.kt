@@ -35,6 +35,7 @@ import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
 import com.n380.scorecounter.ui.results.MatchAnalysisOverlayLandscape
 import com.n380.scorecounter.viewmodel.MatchViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 
 /**
@@ -522,6 +523,18 @@ private fun HomeHistoryGridTableContent(
                         },
                         onRestoreMatch = { index, restoredRecord ->
                             viewModel.restoreMatch(index, restoredRecord)
+                        },
+                        onTogglePin = { recordToToggle ->
+                            val success = viewModel.togglePinMatch(recordToToggle)
+                            if (!success) {
+                                coroutineScope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        message = context.getString(R.string.msg_limite_pin_raggiunto),
+                                        duration = SnackbarDuration.Short
+                                    )
+                                }
+                            }
                         },
                         compact = true
                     )

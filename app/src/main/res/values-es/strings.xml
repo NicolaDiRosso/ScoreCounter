@@ -51,6 +51,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">Nuevo desafío</string>
     <string name="titolo_storico_sfide">Historial de desafíos</string>
+    <string name="msg_limite_pin_raggiunto">Puedes fijar como máximo 2 partidas arriba</string>
+    <string name="desc_fissa_partita">Fijar arriba</string>
+    <string name="desc_rimuovi_pin">Desfijar</string>
     <string name="desc_informazioni_app_icon">Información de la app</string>
     <string name="desc_statistiche_globali">Estadísticas globales</string>
     <string name="hint_cerca_sfida">Buscar partida, jugador o nota&#8230;</string>

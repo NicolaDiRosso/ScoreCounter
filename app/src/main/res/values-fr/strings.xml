@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">Nouveau défi</string>
     <string name="titolo_storico_sfide">Historique des défis</string>
+    <string name="msg_limite_pin_raggiunto">Vous pouvez épingler au maximum 2 parties en haut</string>
+    <string name="desc_fissa_partita">Épingler en haut</string>
+    <string name="desc_rimuovi_pin">Désépingler</string>
     <string name="desc_informazioni_app_icon">Infos de l\'application</string>
     <string name="desc_statistiche_globali">Statistiques globales</string>
     <string name="hint_cerca_sfida">Chercher partie, joueur ou note&#8230;</string>

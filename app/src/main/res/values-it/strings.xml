@@ -50,6 +50,9 @@
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">Nuova sfida</string>
     <string name="titolo_storico_sfide">Storico sfide</string>
+    <string name="msg_limite_pin_raggiunto">Puoi fissare al massimo 2 sfide in cima</string>
+    <string name="desc_fissa_partita">Fissa in cima</string>
+    <string name="desc_rimuovi_pin">Rimuovi pin</string>
     <string name="desc_informazioni_app_icon">Informazioni app</string>
     <string name="desc_statistiche_globali">Statistiche globali</string>
     <string name="hint_cerca_sfida">Cerca sfida, giocatore o nota&#8230;</string>

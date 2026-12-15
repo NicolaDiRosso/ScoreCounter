@@ -289,6 +289,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 val savedList: List<MatchRecord> = gson.fromJson(jsonHistoryString, type)
                 history.clear()
                 history.addAll(savedList)
+                sortHistory()
             }
 
             // 2. CARICAMENTO DEI GIOCATORI PREFERITI (Con retrocompatibilità per vecchi salvataggi List<String>)
@@ -1005,7 +1006,59 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             history.add(record)
         }
-        // Dato che lo storico è persistente, se resuscitiamo una partita dobbiamo RI-SALVARE subito su disco fisico!
+        sortHistory()
+        saveHistoryToDataStore()
+    }
+
+    /**
+     * 🧠 ORDINAMENTO REATTIVO STORICO (Partite Fissate in Cima):
+     * Mantiene la lista `history` ordinata posizionando sempre prima le partite fissate (`isPinned == true`),
+     * seguite da quelle non fissate secondo il loro ordine cronologico decrescente.
+     */
+    fun sortHistory() {
+        val sorted = history.sortedWith(
+            compareByDescending<MatchRecord> { it.isPinned }
+                .thenByDescending { it.timestamp }
+        )
+        if (history != sorted) {
+            history.clear()
+            history.addAll(sorted)
+        }
+    }
+
+    /**
+     * 🧠 GESTIONE PINNING PARTITE (Limite Massimo 2 Sfide Fissate):
+     * - Se la sfida è già fissata (`isPinned == true`), la sblocca (`isPinned = false`), ri-ordina la lista,
+     *   salva le modifiche su DataStore e restituisce `true`.
+     * - Se la sfida non è fissata (`isPinned == false`):
+     *   - Verifica se le sfide attualmente fissate in `history` sono meno di 2 (`count { it.isPinned } < 2`).
+     *   - Se sono < 2, imposta `isPinned = true`, ri-ordina la lista, salva su DataStore e restituisce `true`.
+     *   - Se sono già 2, non modifica nulla e restituisce `false` per permettere alla UI di mostrare la Snackbar.
+     */
+    fun togglePinMatch(record: MatchRecord): Boolean {
+        val index = history.indexOfFirst { it.timestamp == record.timestamp && it.title == record.title }
+        if (index == -1) return false
+
+        val currentRecord = history[index]
+        if (currentRecord.isPinned) {
+            history[index] = currentRecord.copy(isPinned = false)
+            sortHistory()
+            saveHistoryToDataStore()
+            return true
+        } else {
+            val pinnedCount = history.count { it.isPinned }
+            if (pinnedCount < 2) {
+                history[index] = currentRecord.copy(isPinned = true)
+                sortHistory()
+                saveHistoryToDataStore()
+                return true
+            } else {
+                return false
+            }
+        }
+    }
+
+    private fun saveHistoryToDataStore() {
         viewModelScope.launch {
             val jsonString = gson.toJson(history)
             getApplication<Application>().dataStore.edit { prefs ->
@@ -1547,16 +1600,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             isLowestScoreWins = isLowestScoreWins // Salviamo il criterio di vittoria sul disco
         )
 
-        // history.add(0, ...) Inseriamo la nuova partita salvata IN CIMA alla lista grafica (Posizione 0), non in fondo!
         history.add(0, record)
+        sortHistory()
 
         // Scrittura fisica finale su Android
-        viewModelScope.launch {
-            val jsonString = gson.toJson(history)
-            getApplication<Application>().dataStore.edit { prefs ->
-                prefs[historyKey] = jsonString
-            }
-        }
+        saveHistoryToDataStore()
         // Partita finita e salvata correttamente: distruggiamo il file temporaneo salva-vita!
         clearBackup()
     }
