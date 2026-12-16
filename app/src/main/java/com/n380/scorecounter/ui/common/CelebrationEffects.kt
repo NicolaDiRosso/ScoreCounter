@@ -6,7 +6,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,33 +14,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
  * ====================================================================
- * 🧠 EFFETTO APTICO CELEBRATIVO PERSONALIZZATO ("Salita + Esplosione + Scintille")
+ * EFFETTO APTICO CELEBRATIVO PERSONALIZZATO ("Salita + Esplosione + Scintille")
  * ====================================================================
- * Funzione helper riutilizzabile che genera un feedback tattile articolato e realistico
- * sincronizzato con lo scoppio visivo dei coriandoli/fuochi d'artificio alla fine del match.
- *
- * PROGETTAZIONE DEL CONCETTO APTICO:
- * 1. Fase di salita (Build-up, ~150-200 ms): vibrazione dinamica in crescendo.
- * 2. Esplosione (Burst, ~100 ms): colpo pieno e deciso al picco dell'animazione.
- * 3. Scintille/Coda (Crackle, ~200 ms): micro-impulsi rapidi a intensità decrescente.
- *
- * ARCHITETTURA A DUE LIVELLI CON FALLBACK:
- * - Livello 1 — HD Haptics (API 30+ / Android 11+): `VibrationEffect.Composition`
- *   Verifica il supporto hardware per `PRIMITIVE_QUICK_RISE`, `PRIMITIVE_THUD` e `PRIMITIVE_TICK`.
- * - Livello 2 — Fallback Waveform con ampiezze modulate (API 26+): `VibrationEffect.createWaveform`
- *   Sfrutta il controllo d'ampiezza modulando i livelli da 0 a 255.
- * - Livello 3 — Fallback Base: `VibrationEffect.createOneShot` (~120 ms).
- *
- * SICUREZZA:
- * L'intero blocco è racchiuso in `try-catch` per evitare crash su dispositivi senza vibrazione.
  */
 fun triggerFireworksHaptic(context: Context) {
     try {
@@ -54,9 +46,6 @@ fun triggerFireworksHaptic(context: Context) {
 
         if (vibrator == null || !vibrator.hasVibrator()) return
 
-        // --------------------------------------------------------------------
-        // LIVELLO 1: HD HAPTICS VIA VIBRATIONEFFECT.COMPOSITION (API 30+)
-        // --------------------------------------------------------------------
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val canDoPrimitives = vibrator.areAllPrimitivesSupported(
                 VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
@@ -65,11 +54,8 @@ fun triggerFireworksHaptic(context: Context) {
             )
             if (canDoPrimitives) {
                 val composition = VibrationEffect.startComposition()
-                    // 1. Salita (Build-up): Quick Rise al 75% di intensità (~150 ms)
                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.75f)
-                    // 2. Esplosione (Burst): Thud al 100% di intensità (colpo secco e pieno)
                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f)
-                    // 3. Scintille/Coda (Crackle): Micro-impulsi Tick a scala decrescente
                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f, 20)
                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.20f, 30)
                     .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.10f, 40)
@@ -80,105 +66,298 @@ fun triggerFireworksHaptic(context: Context) {
             }
         }
 
-        // --------------------------------------------------------------------
-        // LIVELLO 2: FALLBACK WAVEFORM CON CONTROLLO D'AMPIEZZA (API 26+)
-        // --------------------------------------------------------------------
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (vibrator.hasAmplitudeControl()) {
-                // Sequenza temporale (ms): Inizio (0), Salita (180ms), Picco (100ms), Pausa (30ms), Scintilla 1 (50ms), Pausa (30ms), Scintilla 2 (40ms), Coda (50ms)
                 val timings = longArrayOf(0, 180, 100, 30, 50, 30, 40, 50)
-                // Modulazione ampiezza (0-255): 0 -> 120 (crescendo) -> 255 (esplosione) -> 0 -> 90 -> 0 -> 50 -> 0
                 val amplitudes = intArrayOf(0, 120, 255, 0, 90, 0, 50, 0)
-
                 val waveform = VibrationEffect.createWaveform(timings, amplitudes, -1)
                 vibrator.vibrate(waveform)
             } else {
-                // Impulso singolo secco per dispositivi privi di modulazione d'ampiezza
                 val oneShot = VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
                 vibrator.vibrate(oneShot)
             }
         } else {
-            // Fallback per versioni Android antecedenti ad API 26
             @Suppress("DEPRECATION")
             vibrator.vibrate(120)
         }
     } catch (_: Exception) {
-        // Silenziamo ogni eccezione per prevenire crash su emulatori o hardware privi di vibrazione
     }
 }
 
-// ====================================================================
-// IL MOTORE GRAFICO DEI CORIANDOLI
-// ====================================================================
+private enum class ExpressiveParticleShape {
+    RIBBON,       // Nastro sottile che ruota in 3D
+    PILL,         // Pillola Material 3
+    SQUIRCLE,     // Squircle compatto
+    FOUR_STAR     // Scintilla Material 3 a 4 punte
+}
+
+private enum class EmitterSource {
+    WINNER_BURST, // Esplosione radiale ampia dalla zona del vincitore
+    LEFT_CANNON,  // Cannone laterale sinistro verso l'alto-destra
+    RIGHT_CANNON  // Cannone laterale destro verso l'alto-sinistra
+}
+
+/**
+ * Modello immutabile pre-calcolato per ogni coriandolo.
+ * Zero allocazioni in fase di `draw` -> 60/120 fps garantiti su qualsiasi device.
+ */
+private class ExpressiveConfettiParticle(
+    val emitter: EmitterSource,
+    val launchAngleRad: Float,
+    val initialOffsetRatio: Float, // Evita qualsiasi grumo iniziale al frame 0
+    val velocityScale: Float,
+    val gravityScale: Float,
+    val flutterFreq: Float,
+    val flutterAmpDp: Float,
+    val flutterPhase: Float,
+    val initialRotationDeg: Float,
+    val spinSpeedDeg: Float,
+    val flipSpeed: Float,
+    val flipPhase: Float,
+    val widthDp: Float,
+    val heightDp: Float,
+    val depthAlpha: Float,
+    val shape: ExpressiveParticleShape,
+    val color: Color
+)
+
+/**
+ * ====================================================================
+ * CELEBRAZIONE MATERIAL 3 EXPRESSIVE (Snap Burst + Dispersione Rapida)
+ * ====================================================================
+ * - Durata rapida (1650 ms) con curva balistica scattante: nessuna lentezza
+ *   e nessun ammasso iniziale.
+ * - Pre-dispersione radiale + altissima varianza di velocità: i coriandoli
+ *   coprono subito l'intera larghezza dello schermo svanendo in modo pulito.
+ */
 @Composable
-fun ConfettiExplosion(colors: List<Color>, onAnimationFinished: () -> Unit) {
-    // Animatable: Il "timer/percentuale" dell'animazione. Parte da 0.0f (0%) e arriverà a 1.0f (100%).
+fun ConfettiExplosion(
+    colors: List<Color>,
+    winnerColors: List<Color> = emptyList(),
+    onAnimationFinished: () -> Unit
+) {
+    val palette = remember(colors, winnerColors) {
+        val goldAccent = Color(0xFFFFD54F)
+        val brightWinner = winnerColors.map { lerp(it, Color.White, 0.25f) }
+        val brightTheme = colors.map { lerp(it, Color.White, 0.20f) }
+        val merged = (winnerColors + brightWinner + listOf(goldAccent) + brightTheme + colors).distinct()
+        merged.ifEmpty { listOf(Color(0xFFFFD54F), Color(0xFF80D8FF), Color(0xFFFF80AB)) }
+    }
+
     val animationProgress = remember { Animatable(0f) }
 
-    // LaunchedEffect fa partire il codice interno asincrono solo UNA VOLTA appena la funzione appare sullo schermo del telefono.
     LaunchedEffect(Unit) {
         animationProgress.animateTo(
-            targetValue = 1f, // L'obiettivo è arrivare a 1
-            // tween: Stabilisce che ci vorranno esattamente 1200 millisecondi (1.2 secondi) di orologio reale.
-            // FastOutSlowInEasing fa sì che l'animazione parta "col botto" scattante in modo realistico e poi rallenti dolcemente cadendo.
-            animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing)
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1650, easing = LinearEasing)
         )
-        // Quando la funzione animateTo ha finito di viaggiare verso l'1 (l'animazione è morta), diciamo all'app madre che abbiamo terminato!
         onAnimationFinished()
     }
 
-    // Generazione della FISICA VETTORIALE dei coriandoli.
-    // Il "remember" ci garantisce che generiamo i 60 pallini casuali solo una singola volta all'inizio della scena,
-    // e non 60 volte al secondo per ogni frame video (cosa che distruggerebbe il processore fondendo il telefono)!
-    val particles = remember {
-        List(60) { // Creiamo 60 elementi (coriandoli fisici)
-            // 1. Direzione (Angolo Geometrico): Calcoliamo un angolo casuale da 0 a 360°.
-            // Nella matematica di Kotlin si usa il "Radiante" e non il grado centigrado. L'angolo giro completo (360°) equivale a 2 volte il Pi Greco.
-            val angle = Random.nextDouble(0.0, 2 * Math.PI)
+    // 105 particelle ben distanziate con ampia varianza di velocità
+    val particles = remember(palette) {
+        List(105) { index ->
+            val emitter = when {
+                index < 45 -> EmitterSource.WINNER_BURST
+                index % 2 == 0 -> EmitterSource.LEFT_CANNON
+                else -> EmitterSource.RIGHT_CANNON
+            }
 
-            // 2. Velocità Esplosiva: Una velocità sparata a caso tra 600 e 1800 per dare l'effetto di un'esplosione caotica e irregolare (non circolare perfetta).
-            val speed = Random.nextFloat() * 1200f + 600f
+            val depthLayer = index % 3
+            val depthScale = when (depthLayer) {
+                0 -> 0.72f
+                1 -> 0.96f
+                else -> 1.22f
+            }
+            val depthAlpha = when (depthLayer) {
+                0 -> 0.72f
+                1 -> 0.92f
+                else -> 1.0f
+            }
 
-            // 3. Colore Decorativo: Peschiamo un colore a caso dalla lista che ci hanno passato dai Material Colors poco fa!
-            val color = colors.random()
+            // Angoli molto ampi per evitare qualsiasi effetto "fascio stretto"
+            val angleDeg = when (emitter) {
+                EmitterSource.WINNER_BURST -> Random.nextDouble(0.0, 360.0)
+                EmitterSource.LEFT_CANNON -> Random.nextDouble(-85.0, -25.0)
+                EmitterSource.RIGHT_CANNON -> Random.nextDouble(-155.0, -95.0)
+            }
 
-            // Restituiamo in modo raggruppato una "Triple", ovvero un super-oggetto contenente queste tre specifiche caratteristiche vitali.
-            Triple(angle, speed, color)
+            val shape = when (Random.nextInt(10)) {
+                0, 1, 2, 3 -> ExpressiveParticleShape.RIBBON
+                4, 5, 6 -> ExpressiveParticleShape.PILL
+                7, 8 -> ExpressiveParticleShape.SQUIRCLE
+                else -> ExpressiveParticleShape.FOUR_STAR
+            }
+
+            val baseW = when (shape) {
+                ExpressiveParticleShape.FOUR_STAR -> Random.nextFloat() * 4f + 10f
+                ExpressiveParticleShape.SQUIRCLE -> Random.nextFloat() * 3f + 7f
+                else -> Random.nextFloat() * 2.5f + 5.5f
+            } * depthScale
+
+            val baseH = when (shape) {
+                ExpressiveParticleShape.RIBBON -> baseW * (Random.nextFloat() * 0.8f + 2.1f)
+                ExpressiveParticleShape.PILL -> baseW * (Random.nextFloat() * 0.4f + 1.6f)
+                else -> baseW
+            }
+
+            ExpressiveConfettiParticle(
+                emitter = emitter,
+                launchAngleRad = (angleDeg * PI / 180.0).toFloat(),
+                // Già leggermente dispersi al frame 0 per eliminare il "grumo" iniziale
+                initialOffsetRatio = Random.nextFloat() * 0.14f + 0.04f,
+                // Forte differenza di velocità tra particelle vicine e lontane
+                velocityScale = when (emitter) {
+                    EmitterSource.WINNER_BURST -> Random.nextFloat() * 0.95f + 0.35f
+                    else -> Random.nextFloat() * 0.85f + 0.65f
+                },
+                gravityScale = Random.nextFloat() * 0.35f + 0.85f,
+                flutterFreq = Random.nextFloat() * 5f + 7f,
+                flutterAmpDp = (Random.nextFloat() * 14f + 6f) * depthScale,
+                flutterPhase = Random.nextFloat() * (2f * PI.toFloat()),
+                initialRotationDeg = Random.nextFloat() * 360f,
+                spinSpeedDeg = (Random.nextFloat() * 520f + 240f) * if (Random.nextBoolean()) 1f else -1f,
+                flipSpeed = Random.nextFloat() * 11f + 9f,
+                flipPhase = Random.nextFloat() * (2f * PI.toFloat()),
+                widthDp = baseW,
+                heightDp = baseH,
+                depthAlpha = depthAlpha,
+                shape = shape,
+                color = palette[index % palette.size]
+            )
         }
     }
 
-    // Canvas: La tela digitale trasparente (nuda e cruda) che occupa tutto l'intero schermo in primo piano, usata per il rendering super-veloce in 2D.
+    val starPath = remember {
+        Path().apply {
+            val outer = 1f
+            moveTo(0f, -outer)
+            quadraticTo(0f, 0f, outer, 0f)
+            quadraticTo(0f, 0f, 0f, outer)
+            quadraticTo(0f, 0f, -outer, 0f)
+            quadraticTo(0f, 0f, 0f, -outer)
+            close()
+        }
+    }
+
     Canvas(modifier = Modifier.fillMaxSize()) {
-        // Identifichiamo la coordinata del punto esatto centrale dello schermo, dividendone semplicemente larghezza e altezza a metà.
-        val center = Offset(size.width / 2, size.height / 2)
+        val t = animationProgress.value
+        val w = size.width
+        val h = size.height
+        val isLandscape = w > h
 
-        // Progress avanzerà continuamente nel tempo, frame dopo frame (0.1, 0.2, ... 1.0)
-        val progress = animationProgress.value
+        val crownOrigin = if (isLandscape) {
+            Offset(w * 0.26f, h * 0.26f)
+        } else {
+            Offset(w * 0.50f, h * 0.23f)
+        }
+        val leftCannonOrigin = if (isLandscape) {
+            Offset(w * 0.04f, h * 0.62f)
+        } else {
+            Offset(w * 0.05f, h * 0.54f)
+        }
+        val rightCannonOrigin = if (isLandscape) {
+            Offset(w * 0.52f, h * 0.62f)
+        } else {
+            Offset(w * 0.95f, h * 0.54f)
+        }
 
-        // Per OGNUNO dei 60 pallini memorizzati (coriandoli), disegniamo e aggiorniamo la sua posizione esatta in questo preciso millisecondo logico.
-        particles.forEach { (angle, speed, color) ->
-            // Distanza viaggiata dal centro = velocità di base moltiplicata per il tempo percentuale trascorso.
-            val distance = speed * progress
-
-            // Gravità Terrestre: Un numero finto che cresce in modo esponenziale per far "cadere" la Y del pallino verso il basso simulando il suo peso!
-            val gravity = progress * progress * 800f
-
-            // Calcolo effettivo della posizione (X e Y cartesiane):
-            // - il Coseno trigonometrico di un angolo calcola la distanza e lo spostamento orizzontale (X)
-            // - il Seno trigonometrico dell'angolo calcola la distanza logica verticale (Y) aggiungendo anche il peso in basso della gravità.
-            val x = center.x + (cos(angle) * distance).toFloat()
-            val y = center.y + (sin(angle) * distance).toFloat() + gravity
-
-            // Trasparenza visiva o sfumatura (Alpha): 1.0 è solido e opaco, 0.0 è invisibile e trasparente come il vetro.
-            // Sottraendo matematicamente 'progress' a 1, i coriandoli svaniranno gradualmente come fumo man mano che il tempo passa alla fine dell'esplosione.
-            val alpha = (1f - progress).coerceIn(0f, 1f)
-
-            // Finiti i calcoli, diciamo fisicamente alla tela in C++ (Canvas) di dipingere un cerchio solido con quelle esatte coordinate appena trovate.
+        // Flash radiale rapido dietro la card del 1° posto (primi ~240 ms)
+        if (t < 0.15f) {
+            val pulse = (t / 0.15f).coerceIn(0f, 1f)
+            val easedPulse = 1f - (1f - pulse).pow(3)
             drawCircle(
-                color = color.copy(alpha = alpha),
-                radius = 18f, // Raggio: La grandezza totale misurata in pixel fisici del nostro coriandolo
-                center = Offset(x, y)
+                color = palette.first().copy(alpha = (1f - pulse) * 0.26f),
+                radius = minOf(w, h) * (0.06f + 0.36f * easedPulse),
+                center = crownOrigin
             )
+        }
+
+        // Curva balistica scattante: apertura esplosiva immediata (1 - (1 - t)^3.2)
+        val burstEase = 1f - (1f - t).pow(3.2f)
+        val maxSpread = if (isLandscape) w * 0.52f else w * 0.78f
+        val gravityDrop = h * 0.42f
+
+        // Dissolvenza fluida nell'ultimo 35% così non spariscono di colpo
+        val globalAlpha = when {
+            t > 0.65f -> ((1f - t) / 0.35f).coerceIn(0f, 1f)
+            else -> 1f
+        }
+
+        particles.forEach { p ->
+            val origin = when (p.emitter) {
+                EmitterSource.WINNER_BURST -> crownOrigin
+                EmitterSource.LEFT_CANNON -> leftCannonOrigin
+                EmitterSource.RIGHT_CANNON -> rightCannonOrigin
+            }
+
+            // Spostamento radiale già aperto al frame 0 + slancio immediato
+            val radialDistance = maxSpread * p.velocityScale * (p.initialOffsetRatio + burstEase)
+
+            // Leggera oscillazione solo nella seconda metà quando rallentano
+            val flutterStrength = ((t - 0.15f) / 0.85f).coerceIn(0f, 1f)
+            val flutterX = sin(t * p.flutterFreq + p.flutterPhase) *
+                    p.flutterAmpDp.dp.toPx() * flutterStrength
+
+            // Caduta gravitazionale contenuta per non trascinare un "mucchio" in basso
+            val fallY = gravityDrop * p.gravityScale * (t * t)
+
+            val x = origin.x + cos(p.launchAngleRad) * radialDistance + flutterX
+            val y = origin.y + sin(p.launchAngleRad) * radialDistance + fallY
+
+            if (y > h + 50f || x < -50f || x > w + 50f) return@forEach
+
+            val flipCos = cos(t * p.flipSpeed + p.flipPhase)
+            val scaleX3D = 0.22f + 0.78f * abs(flipCos)
+            val rotationDeg = p.initialRotationDeg + p.spinSpeedDeg * t
+
+            val alpha = (globalAlpha * p.depthAlpha).coerceIn(0f, 1f)
+            val highlightBoost = (1f - abs(flipCos)).coerceIn(0f, 1f) * 0.35f
+            val finalColor = lerp(p.color, Color.White, highlightBoost).copy(alpha = alpha)
+
+            val particleW = p.widthDp.dp.toPx()
+            val particleH = p.heightDp.dp.toPx()
+
+            withTransform({
+                translate(left = x, top = y)
+                rotate(degrees = rotationDeg, pivot = Offset.Zero)
+                scale(scaleX = scaleX3D, scaleY = 1f, pivot = Offset.Zero)
+            }) {
+                when (p.shape) {
+                    ExpressiveParticleShape.RIBBON -> {
+                        drawRoundRect(
+                            color = finalColor,
+                            topLeft = Offset(-particleW / 2f, -particleH / 2f),
+                            size = Size(particleW, particleH),
+                            cornerRadius = CornerRadius(particleW * 0.3f, particleW * 0.3f)
+                        )
+                    }
+                    ExpressiveParticleShape.PILL -> {
+                        drawRoundRect(
+                            color = finalColor,
+                            topLeft = Offset(-particleW / 2f, -particleH / 2f),
+                            size = Size(particleW, particleH),
+                            cornerRadius = CornerRadius(particleW / 2f, particleW / 2f)
+                        )
+                    }
+                    ExpressiveParticleShape.SQUIRCLE -> {
+                        drawRoundRect(
+                            color = finalColor,
+                            topLeft = Offset(-particleW / 2f, -particleW / 2f),
+                            size = Size(particleW, particleW),
+                            cornerRadius = CornerRadius(particleW * 0.36f, particleW * 0.36f)
+                        )
+                    }
+                    ExpressiveParticleShape.FOUR_STAR -> {
+                        val starRadius = particleW * 0.75f
+                        withTransform({
+                            scale(scaleX = starRadius, scaleY = starRadius, pivot = Offset.Zero)
+                        }) {
+                            drawPath(path = starPath, color = finalColor)
+                        }
+                    }
+                }
+            }
         }
     }
 }

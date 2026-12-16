@@ -100,7 +100,7 @@ fun ResultsScreen(
 
     // Appena entriamo in questa schermata, l'esplosione è VERA di default!
     // In questo modo, l'animazione partirà all'istante in cui compare la grafica.
-    var showConfetti by remember { mutableStateOf(true) }
+    var showConfetti by rememberSaveable { mutableStateOf(true) }
 
     // 🧠 STATO UNIVOCO E ONE-SHOT PER IL FEEDBACK APTICO CELEBRATIVO:
     // 'rememberSaveable' memorizza che la vibrazione celebrativa è già stata eseguita per questa partita.
@@ -951,16 +951,19 @@ fun ResultsScreen(
             // =========================================================
             // Se la variabile è "true" scoppiano i coriandoli!
             if (showConfetti) {
+                val topScore = rankedPlayers.firstOrNull()?.score
+                val winnerColors = remember(rankedPlayers, topScore) {
+                    if (topScore == null) emptyList()
+                    else rankedPlayers.filter { it.score == topScore }.map { Color(it.color) }
+                }
                 ConfettiExplosion(
-                    // Forniamo i colori ufficiali del Material Theme
                     colors = listOf(
                         MaterialTheme.colorScheme.primary,
                         MaterialTheme.colorScheme.secondary,
-                        MaterialTheme.colorScheme.tertiary,
-                        MaterialTheme.colorScheme.error
+                        MaterialTheme.colorScheme.tertiary
                     ),
+                    winnerColors = winnerColors,
                     onAnimationFinished = {
-                        // Quando l'animazione ha finito, settiamo a false così smette di disegnare
                         showConfetti = false
                     }
                 )
