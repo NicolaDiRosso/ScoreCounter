@@ -208,6 +208,17 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     var hideMatchAwards by mutableStateOf(false)
         private set
 
+    // 8.6 ANIMAZIONE CORIANDOLI CELEBRATIVI:
+    /**
+     * 🧠 SPIEGAZIONE DIDATTICA:
+     * Memorizza se mostrare l'effetto grafico dei coriandoli celebrativi (`ConfettiExplosion`)
+     * all'apertura della schermata dei risultati a fine partita.
+     * - Di default è TRUE (abilitato al primo avvio).
+     */
+    private val showMatchConfettiKey = booleanPreferencesKey("show_match_confetti_preference")
+    var showMatchConfetti by mutableStateOf(true)
+        private set
+
     // 9. COLORE PERSONALIZZATO SALVATO (DataStore HSL):
     /**
     - 🧠 SPIEGAZIONE DIDATTICA:
@@ -442,6 +453,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 hideMatchAwards = false
             }
 
+            // CARICAMENTO PREFERENZA ANIMAZIONE CORIANDOLI
+            try {
+                val savedConfetti = preferences[showMatchConfettiKey]
+                if (savedConfetti != null) {
+                    showMatchConfetti = savedConfetti
+                }
+            } catch (_: Exception) {
+                showMatchConfetti = true
+            }
+
             // CARICAMENTO PREFERENZA COLORE PERSONALIZZATO SALVATO
             try {
                 val savedCustom = preferences[savedCustomColorKey]
@@ -539,6 +560,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         confirmQuickActions = true
         dynamicLeaderboardSorting = false
         hideMatchAwards = false
+        showMatchConfetti = true
         backgroundStyle = BackgroundStyle.ICONS
         savedCustomColor = 0xFF9C27B0.toInt()
 
@@ -560,6 +582,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 prefs[confirmQuickActionsKey] = true
                 prefs[dynamicLeaderboardSortingKey] = false
                 prefs[hideMatchAwardsKey] = false
+                prefs[showMatchConfettiKey] = true
                 prefs[appBackgroundKey] = 0
                 prefs[savedCustomColorKey] = 0xFF9C27B0.toInt()
             }
@@ -607,6 +630,21 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit { prefs ->
                 prefs[hideMatchAwardsKey] = enabled
+            }
+        }
+    }
+
+    /**
+     * IMPOSTAZIONE E PERSISTENZA ANIMAZIONE CORIANDOLI CELEBRATIVI
+     * 🧠 SPIEGAZIONE DIDATTICA:
+     * 1. Aggiorna lo stato booleano `showMatchConfetti` in memoria.
+     * 2. Scrive la preferenza asincronamente nel DataStore su disco.
+     */
+    fun setShowMatchConfettiPreference(enabled: Boolean) {
+        showMatchConfetti = enabled
+        viewModelScope.launch {
+            getApplication<Application>().dataStore.edit { prefs ->
+                prefs[showMatchConfettiKey] = enabled
             }
         }
     }

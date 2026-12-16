@@ -949,8 +949,8 @@ fun ResultsScreen(
             // =========================================================
             // ESECUZIONE DELL'ANIMAZIONE CORIANDOLI (Sovrapposta in alto)
             // =========================================================
-            // Se la variabile è "true" scoppiano i coriandoli!
-            if (showConfetti) {
+            // Se la preferenza nelle Impostazioni è attiva e `showConfetti` è "true", scoppiano i coriandoli!
+            if (viewModel.showMatchConfetti && showConfetti) {
                 val topScore = rankedPlayers.firstOrNull()?.score
                 val winnerColors = remember(rankedPlayers, topScore) {
                     if (topScore == null) emptyList()

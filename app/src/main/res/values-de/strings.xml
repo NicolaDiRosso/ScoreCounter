@@ -487,6 +487,8 @@
     <string name="desc_ordinamento_classifica">Spieler während des Spiels automatisch nach Punktstand sortieren</string>
     <string name="opt_nascondi_premi">Spielauszeichnungen ausblenden</string>
     <string name="desc_nascondi_premi">Auszeichnungen und Trophäen in Spielanalyse und Ergebnissen ausblenden</string>
+    <string name="opt_coriandoli_vittoria">Konfetti-Animation</string>
+    <string name="desc_coriandoli_vittoria">Feierliches Konfetti am Ende des Spiels anzeigen</string>
     <string name="btn_chiudi_impostazioni">Schließen</string>
     <string name="desc_impostazioni_icon">Einstellungen</string>
     <string name="label_criterio_vittoria">Siegpunktzahl:</string>

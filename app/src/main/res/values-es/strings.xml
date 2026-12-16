@@ -488,6 +488,8 @@
     <string name="desc_ordinamento_classifica">Reordena automáticamente a los jugadores por puntuación en la partida</string>
     <string name="opt_nascondi_premi">Ocultar premios de la partida</string>
     <string name="desc_nascondi_premi">Ocultar la sección de premios y trofeos en el análisis y resultados de la partida</string>
+    <string name="opt_coriandoli_vittoria">Animación de confeti</string>
+    <string name="desc_coriandoli_vittoria">Mostrar confeti de celebración al finalizar la partida</string>
     <string name="btn_chiudi_impostazioni">Cerrar</string>
     <string name="desc_impostazioni_icon">Ajustes</string>
     <string name="label_criterio_vittoria">Puntuación ganadora:</string>

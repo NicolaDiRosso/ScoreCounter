@@ -668,7 +668,7 @@
             }
 
             // ESPLOSIONE CORIANDOLI
-            if (showConfetti) {
+            if (viewModel.showMatchConfetti && showConfetti) {
                 val topScore = rankedPlayers.firstOrNull()?.score
                 val winnerColors = remember(rankedPlayers, topScore) {
                     if (topScore == null) emptyList()

@@ -487,6 +487,8 @@
     <string name="desc_ordinamento_classifica">対戦中にスコアの高い順にプレイヤーを自動並べ替え</string>
     <string name="opt_nascondi_premi">対戦アワードを非表示</string>
     <string name="desc_nascondi_premi">対戦の分析および結果画面でアワードセクションとトロフィーを非表示にします</string>
+    <string name="opt_coriandoli_vittoria">紙つぶてアニメーション</string>
+    <string name="desc_coriandoli_vittoria">試合終了時にお祝いの紙つぶてを表示します</string>
     <string name="btn_chiudi_impostazioni">閉じる</string>
     <string name="desc_impostazioni_icon">設定</string>
     <string name="label_criterio_vittoria">勝利スコア：</string>

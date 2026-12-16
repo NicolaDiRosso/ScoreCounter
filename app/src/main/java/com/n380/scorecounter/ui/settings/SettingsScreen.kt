@@ -972,6 +972,24 @@ fun SettingsScreen(
                         )
 
                         // ------------------------------------------------------------
+                        // C.4b: ANIMAZIONE CORIANDOLI CELEBRATIVI (Interruttore Switch On/Off)
+                        // ------------------------------------------------------------
+                        SettingsSwitchItem(
+                            title = stringResource(R.string.opt_coriandoli_vittoria),
+                            subtitle = stringResource(R.string.desc_coriandoli_vittoria),
+                            isChecked = viewModel.showMatchConfetti,
+                            onCheckedChange = { checked ->
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                viewModel.setShowMatchConfettiPreference(checked)
+                            }
+                        )
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+
+                        // ------------------------------------------------------------
                         // C.5: PUNTEGGI NEGATIVI (Interruttore Switch On/Off)
                         // ------------------------------------------------------------
                         SettingsSwitchItem(
