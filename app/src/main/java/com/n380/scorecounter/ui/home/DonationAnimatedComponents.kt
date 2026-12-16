@@ -17,7 +17,6 @@
     import androidx.compose.foundation.layout.Box
     import androidx.compose.foundation.layout.Column
     import androidx.compose.foundation.layout.Row
-    import androidx.compose.foundation.layout.fillMaxHeight
     import androidx.compose.foundation.layout.fillMaxSize
     import androidx.compose.foundation.layout.fillMaxWidth
     import androidx.compose.foundation.layout.height
@@ -69,6 +68,7 @@
      * Incornicia la foto profilo (`R.drawable.developer_avatar`) dentro un
      * anello gradiente rotante (`primary` -> `tertiary` -> `secondary`)
      * accompagnato da un micro-badge flottante con icona codice (`< />`).
+     * Supporta dimensioni dinamiche fluide (es. da 84.dp a 40.dp allo scroll).
      */
     @Composable
     fun DeveloperAnimatedAvatar(
@@ -105,6 +105,9 @@
             label = "avatarBadgeFloat"
         )
 
+        // Proporzioni adattive del micro-badge in base alla dimensione corrente dell'avatar
+        val badgeSize = (avatarSize * 0.34f).coerceIn(16.dp, 28.dp)
+        val badgeIconSize = (badgeSize * 0.56f).coerceIn(9.dp, 16.dp)
         val avatarDescription = stringResource(R.string.desc_foto_sviluppatore)
 
         Box(
@@ -119,7 +122,7 @@
                     .fillMaxSize()
                     .graphicsLayer { rotationZ = ringRotation }
             ) {
-                val strokeWidth = 2.5.dp.toPx()
+                val strokeWidth = if (avatarSize >= 70.dp) 3.dp.toPx() else 2.3.dp.toPx()
                 val radius = (size.minDimension - strokeWidth) / 2f
 
                 drawCircle(
@@ -156,7 +159,7 @@
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .graphicsLayer { translationY = badgeFloatOffset.dp.toPx() }
-                    .size(if (avatarSize >= 60.dp) 23.dp else 19.dp),
+                    .size(badgeSize),
                 shape = CircleShape,
                 color = primaryColor,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
@@ -166,7 +169,7 @@
                         imageVector = Icons.Filled.Code,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(if (avatarSize >= 60.dp) 13.dp else 10.dp)
+                        modifier = Modifier.size(badgeIconSize)
                     )
                 }
             }
@@ -177,8 +180,7 @@
      * ====================================================================
      * ILLUSTRAZIONE VETTORIALE COMPOSE: TAZZA DI CAFFÈ CON VAPORE ANIMATO
      * ====================================================================
-     * Disegna interamente tramite `Canvas` una tazza calda su piattino
-     * (evitando di ripetere l'icona `LocalCafe` già presente nel titolo):
+     * Disegna interamente tramite `Canvas` una tazza calda su piattino:
      * - Corpo tazza arrotondato con riflesso chiaro sulla ceramica.
      * - Manico curvo sulla destra e piattino d'appoggio alla base.
      * - Tre scie di vapore sinusoidali animate in modo continuo.
@@ -224,7 +226,7 @@
                 )
             }
 
-            // Coordinate proporzionali del corpo della tazza (spostata leggermente a sinistra per lasciare spazio al manico)
+            // Coordinate proporzionali del corpo della tazza
             val cupLeft = w * 0.16f
             val cupTop = h * 0.39f
             val cupWidth = w * 0.56f
@@ -294,16 +296,14 @@
      * VETRINA ANIMATA: DAL CAFFÈ ALL'ALBO DEI MECENATI
      * ====================================================================
      * Mostra due card perfettamente allineate in altezza:
-     * 1. A sinistra: riquadro Material You con la tazza disegnata in Compose
-     *    e vapore animato (`AnimatedCoffeeCupArtwork`).
-     * 2. Al centro: connettore con onda luminosa continua (senza pallini)
-     *    che scorre verso destra accompagnando la freccia.
-     * 3. A destra: tessera celebrativa ("Il tuo nickname • Per sempre")
-     *    che si illumina con un riflesso diagonale al passaggio dell'onda.
+     * 1. A sinistra: riquadro Material You con la tazza disegnata in Compose.
+     * 2. Al centro: connettore con onda luminosa continua verso destra.
+     * 3. A destra: tessera celebrativa ("Il tuo nickname • Per sempre").
      */
     @Composable
     fun CoffeeToSupporterShowcase(
         compact: Boolean = false,
+        isTablet: Boolean = false,
         modifier: Modifier = Modifier
     ) {
         val primaryColor = MaterialTheme.colorScheme.primary
@@ -330,8 +330,16 @@
         }
 
         // Altezza identica per entrambi i riquadri (tazza a sinistra e tessera mecenate a destra)
-        val itemCardHeight = if (compact) 46.dp else 56.dp
-        val outerHeight = if (compact) 62.dp else 74.dp
+        val itemCardHeight = when {
+            isTablet -> 68.dp
+            compact -> 44.dp
+            else -> 56.dp
+        }
+        val outerHeight = when {
+            isTablet -> 92.dp
+            compact -> 58.dp
+            else -> 74.dp
+        }
         val accessibilityDesc = stringResource(R.string.desc_animazione_supporto)
 
         Surface(
@@ -339,28 +347,28 @@
                 .fillMaxWidth()
                 .height(outerHeight)
                 .semantics { contentDescription = accessibilityDesc },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(if (isTablet) 16.dp else 14.dp),
             color = primaryColor.copy(alpha = 0.08f),
             border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.22f))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (compact) 8.dp else 10.dp),
+                    .padding(horizontal = if (isTablet) 14.dp else if (compact) 8.dp else 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isTablet) 12.dp else if (compact) 6.dp else 8.dp)
             ) {
                 // 1. RIQUADRO SINISTRO: TAZZA DI CAFFÈ DISEGNATA IN COMPOSE (STESSA ALTEZZA DEL BADGE)
                 Surface(
                     modifier = Modifier.size(itemCardHeight),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(if (isTablet) 14.dp else 12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.35f))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(if (compact) 5.dp else 6.dp),
+                            .padding(if (isTablet) 8.dp else if (compact) 4.dp else 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         AnimatedCoffeeCupArtwork(
@@ -373,12 +381,11 @@
                     }
                 }
 
-                // 2. CONNETTORE CENTRALE CON ONDA LUMINOSA CONTINUA (NESSUN PALLINO)
+                // 2. CONNETTORE CENTRALE CON ONDA LUMINOSA CONTINUA
                 Box(
-                    modifier = Modifier.width(if (compact) 26.dp else 32.dp),
+                    modifier = Modifier.width(if (isTablet) 42.dp else if (compact) 24.dp else 32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Traccia orizzontale con gradiente luminoso che scorre da sinistra a destra
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -403,9 +410,8 @@
                         )
                     }
 
-                    // Freccia direzionale centrata con leggero impulso luminoso
                     Surface(
-                        modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                        modifier = Modifier.size(if (isTablet) 24.dp else if (compact) 17.dp else 20.dp),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.30f))
@@ -415,7 +421,7 @@
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
                                 tint = primaryColor,
-                                modifier = Modifier.size(if (compact) 11.dp else 12.dp)
+                                modifier = Modifier.size(if (isTablet) 14.dp else if (compact) 10.dp else 12.dp)
                             )
                         }
                     }
@@ -431,7 +437,7 @@
                             scaleX = pulseScale
                             scaleY = pulseScale
                         },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(if (isTablet) 14.dp else 12.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         width = (1f + 0.9f * badgeHighlight).dp,
@@ -460,14 +466,14 @@
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = if (compact) 7.dp else 9.dp),
+                                .padding(horizontal = if (isTablet) 12.dp else if (compact) 7.dp else 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(if (isTablet) 10.dp else if (compact) 6.dp else 8.dp)
                         ) {
                             // Coccarda celebrativa
                             Surface(
-                                modifier = Modifier.size(if (compact) 26.dp else 30.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.size(if (isTablet) 38.dp else if (compact) 25.dp else 30.dp),
+                                shape = RoundedCornerShape(if (isTablet) 10.dp else 8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -475,7 +481,7 @@
                                         imageVector = Icons.Filled.MilitaryTech,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(if (compact) 15.dp else 18.dp)
+                                        modifier = Modifier.size(if (isTablet) 22.dp else if (compact) 14.dp else 18.dp)
                                     )
                                 }
                             }
@@ -483,30 +489,38 @@
                             // Testo anteprima nickname + stato "Per sempre"
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                verticalArrangement = Arrangement.spacedBy(if (isTablet) 3.dp else 1.dp)
                             ) {
                                 AutoResizedText(
                                     text = stringResource(R.string.preview_badge_nickname),
-                                    style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                                    style = when {
+                                        isTablet -> MaterialTheme.typography.titleMedium
+                                        compact -> MaterialTheme.typography.labelMedium
+                                        else -> MaterialTheme.typography.labelLarge
+                                    },
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Favorite,
                                         contentDescription = null,
                                         tint = primaryColor,
-                                        modifier = Modifier.size(if (compact) 10.dp else 11.dp)
+                                        modifier = Modifier.size(if (isTablet) 13.dp else if (compact) 10.dp else 11.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.preview_badge_per_sempre),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = if (compact) 10.sp else 11.sp
-                                        ),
+                                        style = if (isTablet) {
+                                            MaterialTheme.typography.labelMedium
+                                        } else {
+                                            MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = if (compact) 10.sp else 11.sp
+                                            )
+                                        },
                                         fontWeight = FontWeight.Bold,
                                         color = primaryColor
                                     )
