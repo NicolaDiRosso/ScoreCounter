@@ -20,6 +20,14 @@
     <string name="titolo_donazione_caffe">Offrez-moi un café</string>
     <string name="msg_donazione_caffe">Si ScoreCounter vous est utile lors de vos parties et que vous le souhaitez, vous pouvez m\'offrir un café via PayPal pour soutenir le développement de l\'application.</string>
     <string name="btn_donazione_chiudi">Merci !</string>
+    <string name="desc_foto_sviluppatore">Photo de profil de Nicola, développeur de ScoreCounter</string>
+    <string name="msg_donazione_intro_breve">J\'ai créé ScoreCounter pour rendre chaque partie entre amis simple et rapide, et j\'ai décidé de le partager gratuitement.</string>
+    <string name="step_donazione_importo">Offrez-moi un café sur PayPal</string>
+    <string name="step_donazione_nickname">Indiquez votre pseudo lors du don</string>
+    <string name="step_donazione_albo">Votre nom reste pour toujours au tableau d\'honneur</string>
+    <string name="preview_badge_nickname">Votre pseudo</string>
+    <string name="preview_badge_per_sempre">Pour toujours</string>
+    <string name="desc_animazione_supporto">Animation illustrative : offrez-moi un café sur PayPal avec votre pseudo pour intégrer pour toujours le tableau d\'honneur des soutiens</string>
     <string name="titolo_sostenitori">Les mécènes</string>
     <string name="desc_card_sostenitori">Découvrez qui soutient l\'application</string>
     <string name="titolo_grazie_sostenitori">Un grand merci à vous tous</string>

@@ -20,6 +20,14 @@
     <string name="titolo_donazione_caffe">Buy me a coffee</string>
     <string name="msg_donazione_caffe">If ScoreCounter is useful and you\'d like to, you can buy me a coffee via PayPal. Starting from €1 and up, by indicating your nickname during donation, your name will be added forever to the dedicated thanks section of the app. Heartfelt thanks! ❤️</string>
     <string name="btn_donazione_chiudi">Thank you!</string>
+    <string name="desc_foto_sviluppatore">Profile picture of Nicola, developer of ScoreCounter</string>
+    <string name="msg_donazione_intro_breve">I created ScoreCounter to make every game with friends simple and fast, and decided to share it for free with everyone.</string>
+    <string name="step_donazione_importo">Buy me a coffee on PayPal</string>
+    <string name="step_donazione_nickname">Enter your nickname in the donation</string>
+    <string name="step_donazione_albo">Your name stays in the hall of fame forever</string>
+    <string name="preview_badge_nickname">Your nickname</string>
+    <string name="preview_badge_per_sempre">Forever</string>
+    <string name="desc_animazione_supporto">Illustrative animation: buy me a coffee on PayPal with your nickname to join the supporters hall of fame forever</string>
     <string name="titolo_sostenitori">The patrons</string>
     <string name="desc_card_sostenitori">Discover who supports the app</string>
     <string name="titolo_grazie_sostenitori">A special thank you to all of you</string>

@@ -20,6 +20,14 @@
     <string name="titolo_donazione_caffe">コーヒーをご馳走する</string>
     <string name="msg_donazione_caffe">ScoreCounterがあなたの試合に役立ち、気に入っていただけた場合は、アプリの開発をサポートするためにPayPal経由でコーヒーをご馳走していただけます。</string>
     <string name="btn_donazione_chiudi">ありがとう！</string>
+    <string name="desc_foto_sviluppatore">ScoreCounterの開発者、ニコラのプロフィール写真</string>
+    <string name="msg_donazione_intro_breve">友達とのすべてのゲームをシンプルでスピーディーにするためにScoreCounterを開発し、無料で公開することにしました。</string>
+    <string name="step_donazione_importo">PayPalでコーヒーをご馳走する</string>
+    <string name="step_donazione_nickname">寄付時にニックネームを記入する</string>
+    <string name="step_donazione_albo">あなたの名前が永遠に殿堂に残り続けます</string>
+    <string name="preview_badge_nickname">ニックネーム</string>
+    <string name="preview_badge_per_sempre">永遠に</string>
+    <string name="desc_animazione_supporto">イラストアニメーション：ニックネームを添えてPayPalでコーヒーをご馳走すると、サポーター殿堂に永遠に掲載されます</string>
     <string name="titolo_sostenitori">メセナ（支援者）</string>
     <string name="desc_card_sostenitori">アプリをサポートしている人を見る</string>
     <string name="titolo_grazie_sostenitori">皆様への特別な感謝</string>

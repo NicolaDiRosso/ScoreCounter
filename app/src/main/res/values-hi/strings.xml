@@ -20,6 +20,14 @@
     <string name="titolo_donazione_caffe">मुझे एक कॉफी पिलाएं</string>
     <string name="msg_donazione_caffe">यदि ScoreCounter आपके मैचों के दौरान उपयोगी है, तो आप ऐप के विकास का समर्थन करने के लिए PayPal के माध्यम से मुझे कॉफी के लिए आमंत्रित कर सकते हैं।</string>
     <string name="btn_donazione_chiudi">धन्यवाद!</string>
+    <string name="desc_foto_sviluppatore">निकोला की प्रोफ़ाइल तस्वीर, ScoreCounter के डेवलपर</string>
+    <string name="msg_donazione_intro_breve">मैंने दोस्तों के साथ हर गेम को सरल और तेज़ बनाने के लिए ScoreCounter बनाया, और इसे सभी के साथ मुफ्त में साझा करने का निर्णय लिया।</string>
+    <string name="step_donazione_importo">PayPal पर मुझे एक कॉफी दें</string>
+    <string name="step_donazione_nickname">दान में अपना उपनाम दर्ज करें</string>
+    <string name="step_donazione_albo">आपका नाम हमेशा के लिए सम्मान सूची में रहेगा</string>
+    <string name="preview_badge_nickname">आपका उपनाम</string>
+    <string name="preview_badge_per_sempre">हमेशा के लिए</string>
+    <string name="desc_animazione_supporto">विवरण एनिमेटेड दृश्य: समर्थकों की सम्मान सूची में हमेशा के लिए जुड़ने के लिए अपने उपनाम के साथ PayPal पर कॉफी खरीदें</string>
     <string name="titolo_sostenitori">संरक्षक</string>
     <string name="desc_card_sostenitori">देखें कि ऐप का समर्थन कौन करता है</string>
     <string name="titolo_grazie_sostenitori">आप सभी का विशेष धन्यवाद</string>

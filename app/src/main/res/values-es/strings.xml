@@ -19,6 +19,14 @@
     <string name="msg_donazione_promessa">100% sin publicidad, para siempre</string>
     <string name="titolo_donazione_caffe">Invítame a un café</string>
     <string name="msg_donazione_caffe">Si ScoreCounter te es útil durante tus partidas y te apetece, puedes invitarme a un café a través de PayPal para apoyar el desarrollo de la app.</string>
+    <string name="desc_foto_sviluppatore">Foto de perfil de Nicola, desarrollador de ScoreCounter</string>
+    <string name="msg_donazione_intro_breve">Creé ScoreCounter para hacer que cada partida con amigos sea sencilla y rápida, decidiendo compartirlo gratis con todos.</string>
+    <string name="step_donazione_importo">Invítame a un café en PayPal</string>
+    <string name="step_donazione_nickname">Indica tu apodo en la donación</string>
+    <string name="step_donazione_albo">Tu nombre permanece para siempre en el muro</string>
+    <string name="preview_badge_nickname">Tu apodo</string>
+    <string name="preview_badge_per_sempre">Para siempre</string>
+    <string name="desc_animazione_supporto">Animación ilustrativa: invítame a un café en PayPal con tu apodo para entrar para siempre en el muro de colaboradores</string>
 
     <string name="btn_donazione_chiudi">¡Gracias!</string>
     <string name="titolo_sostenitori">Los mecenas</string>
