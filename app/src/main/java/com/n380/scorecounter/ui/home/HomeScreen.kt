@@ -44,7 +44,6 @@
     import com.n380.scorecounter.model.MatchRecord
     import com.n380.scorecounter.ui.common.AppSnackbarHost
     import com.n380.scorecounter.ui.common.AutoResizedText
-    import com.n380.scorecounter.ui.settings.BackupRestoreDialog
     import com.n380.scorecounter.ui.common.FilledActionPill
     import com.n380.scorecounter.ui.common.SlideUpAnimatedVisibility
     import com.n380.scorecounter.ui.results.MatchAnalysisOverlay
@@ -65,6 +64,7 @@
         onNavigateToSettings: () -> Unit = {},
         onNavigateToDonation: () -> Unit = {},
         onNavigateToAbout: () -> Unit = {},
+        onNavigateToBackup: () -> Unit = {},
         autoFocusSearch: Boolean = false,
         onSearchAutoFocusConsumed: () -> Unit = {}
     ) {
@@ -112,9 +112,6 @@
         // rememberSaveable fa in modo che il dato sopravviva non solo alle ricomposizioni,
         // ma anche ai cambi di configurazione del sistema (come la rotazione del display).
         var expandedMatchIndex by rememberSaveable { mutableIntStateOf(-1) }
-
-        // Stato per la visibilità del dialogo "Backup e Ripristino Dati"
-        var showBackupDialog by rememberSaveable { mutableStateOf(false) }
 
         // Stato per l'apertura del Menu a Tendina "Altre Opzioni"
         var showTopMenu by remember { mutableStateOf(false) }
@@ -282,23 +279,6 @@
         }
 
         // --------------------------------------------------------------------
-        // DIALOGO MODALE: BACKUP E RIPRISTINO DATI
-        // --------------------------------------------------------------------
-        if (showBackupDialog) {
-            BackupRestoreDialog(
-                viewModel = viewModel,
-                onDismiss = { showBackupDialog = false },
-                onImportSuccess = { successMessage ->
-                    showBackupDialog = false // 🧠 CHIUDE TUTTI I POPUP DEL BACKUP
-                    coroutineScope.launch {
-                        // 🧠 MOSTRA IL BANNER (SNACKBAR) SULLA HOME CON IL MESSAGGIO DI CONFERMA
-                        snackbarHostState.showSnackbar(successMessage)
-                    }
-                }
-            )
-        }
-
-        // --------------------------------------------------------------------
         // RILEVAMENTO ORIENTAMENTO SCHERMO (RESPONSIVE ROUTING)
         // --------------------------------------------------------------------
         // LocalConfiguration.current ci permette di leggere in tempo reale se il telefono è ruotato in Landscape.
@@ -316,7 +296,7 @@
                 onNavigateToSettings = onNavigateToSettings,
                 onShowDonationDialog = onNavigateToDonation,
                 onShowAboutDialog = onNavigateToAbout,
-                onShowBackupDialog = { showBackupDialog = true },
+                onNavigateToBackup = onNavigateToBackup,
                 expandedMatchIndex = expandedMatchIndex,
                 onExpandedMatchIndexChange = { expandedMatchIndex = it },
                 timeFormatter = timeFormatter,
@@ -613,7 +593,7 @@
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                             showTopMenu = false
-                                            showBackupDialog = true
+                                            onNavigateToBackup()
                                         }
                                     )
 

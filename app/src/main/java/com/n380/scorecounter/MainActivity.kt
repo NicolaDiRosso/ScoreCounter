@@ -35,6 +35,7 @@ import com.n380.scorecounter.ui.counter.CounterScreen
 import com.n380.scorecounter.ui.creatematch.CreateMatchScreen
 import com.n380.scorecounter.ui.stats.GlobalStatsScreen
 import com.n380.scorecounter.ui.home.AboutAppScreen
+import com.n380.scorecounter.ui.home.BackupScreen
 import com.n380.scorecounter.ui.home.HomeScreen
 import com.n380.scorecounter.ui.home.DonationScreen
 import com.n380.scorecounter.ui.home.SupportersScreen
@@ -300,6 +301,7 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToSettings = { navController.navigate("settings") },
                                 onNavigateToDonation = { navController.navigate("donation") },
                                 onNavigateToAbout = { navController.navigate("about") },
+                                onNavigateToBackup = { navController.navigate("backup") },
                                 autoFocusSearch = autoFocusSearch,
                                 onSearchAutoFocusConsumed = { autoFocusSearch = false }
                             )
@@ -414,6 +416,14 @@ class MainActivity : ComponentActivity() {
                         // ROTTA 10: Albo Celebrativo dei Sostenitori
                         composable("supporters") {
                             SupportersScreen(
+                                viewModel = matchViewModel,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        // ROTTA 11: Schermata Backup e Ripristino Dati
+                        composable("backup") {
+                            BackupScreen(
                                 viewModel = matchViewModel,
                                 onNavigateBack = { navController.popBackStack() }
                             )

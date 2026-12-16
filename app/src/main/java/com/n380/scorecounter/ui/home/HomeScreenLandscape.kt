@@ -77,7 +77,7 @@ fun HomeScreenLandscape(
     onNavigateToSettings: () -> Unit = {},
     onShowDonationDialog: () -> Unit,
     onShowAboutDialog: () -> Unit,
-    onShowBackupDialog: () -> Unit,
+    onNavigateToBackup: () -> Unit,
     expandedMatchIndex: Int,
     onExpandedMatchIndexChange: (Int) -> Unit,
     timeFormatter: SimpleDateFormat,
@@ -199,7 +199,7 @@ fun HomeScreenLandscape(
                             iconTintColor = MaterialTheme.colorScheme.onSecondary,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onShowBackupDialog()
+                                onNavigateToBackup()
                             }
                         )
 
