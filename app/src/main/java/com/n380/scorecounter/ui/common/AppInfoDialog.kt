@@ -12,12 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,17 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -86,7 +83,8 @@ data class InfoGroupedSectionItem(
 /**
  * Strategia di contenuto supportata dal dialog unificato:
  * - [SimpleCards]: Lista di card singole (espandibili a fisarmonica o sempre aperte).
- * - [GroupedSections]: Lista di macro-sezioni con elenco puntato strutturato.
+ * - [GroupedSections]: Lista di macro-sezioni con elenco puntato strutturato
+ *   (espandibili/richiudibili se [collapsible] = true, con stato iniziale definito da [initiallyExpanded]).
  */
 sealed interface AppInfoContent {
     data class SimpleCards(
@@ -95,7 +93,9 @@ sealed interface AppInfoContent {
     ) : AppInfoContent
 
     data class GroupedSections(
-        val sections: List<InfoGroupedSectionItem>
+        val sections: List<InfoGroupedSectionItem>,
+        val collapsible: Boolean = true,
+        val initiallyExpanded: Boolean = false
     ) : AppInfoContent
 }
 
@@ -120,7 +120,7 @@ object AppInfoPresets {
 
     /**
      * 1. Dialog "Info funzionalità" (Schermata partita - CounterScreen):
-     *    7 card espandibili con altezza dialog bloccata allo stato chiuso e scorrimento interno.
+     *    7 card espandibili con altezza dialog aderente al contenuto e scorrimento interno.
      */
     fun featureInfo(): AppInfoDialogConfig = AppInfoDialogConfig(
         titleRes = R.string.titolo_info_funzionalita,
@@ -144,7 +144,8 @@ object AppInfoPresets {
 
     /**
      * 2. Dialog "Guida alla nuova sfida" (Creazione partita - CreateMatchScreen):
-     *    3 macro-card raggruppate con voci puntate e icone circolari non cliccabili.
+     *    3 macro-card raggruppate compatte all'apertura (chiuse di default),
+     *    così l'utente può espandere liberamente solo le sezioni che desidera leggere.
      */
     fun createMatchInfo(): AppInfoDialogConfig = AppInfoDialogConfig(
         titleRes = R.string.titolo_info_nuova_sfida,
@@ -153,6 +154,8 @@ object AppInfoPresets {
         headerIconDescRes = R.string.desc_info_icon,
         dismissOnClickOutside = true,
         content = AppInfoContent.GroupedSections(
+            collapsible = true,
+            initiallyExpanded = false,
             sections = listOf(
                 // CARD 1: Regole del gioco
                 InfoGroupedSectionItem(
@@ -213,13 +216,52 @@ object AppInfoPresets {
 
 /**
  * ====================================================================
+ * ANIMAZIONE D'INGRESSO A CASCATA (Staggered Reveal su graphicsLayer)
+ * ====================================================================
+ * Applica una comparsa sfalsata per indice (55 ms per elemento) operando
+ * esclusivamente sul layer grafico GPU (`graphicsLayer`), senza provocare
+ * ricalcoli del layout e garantendo fluidità anche su dispositivi di fascia media.
+ */
+@Composable
+private fun dialogStaggeredModifier(
+    index: Int,
+    started: Boolean
+): Modifier {
+    val delay = (index * 55).coerceAtMost(240)
+    val alpha by animateFloatAsState(
+        targetValue = if (started) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 260,
+            delayMillis = delay,
+            easing = FastOutSlowInEasing
+        ),
+        label = "dialogItemAlpha"
+    )
+    val offsetY by animateFloatAsState(
+        targetValue = if (started) 0f else 22f,
+        animationSpec = tween(
+            durationMillis = 300,
+            delayMillis = delay,
+            easing = FastOutSlowInEasing
+        ),
+        label = "dialogItemOffsetY"
+    )
+    return Modifier.graphicsLayer {
+        this.alpha = alpha
+        translationY = offsetY
+    }
+}
+
+/**
+ * ====================================================================
  * SMART DISPATCHER ADATTIVO (Landscape Split-Screen & Portrait Modal)
  * ====================================================================
  * Uniforma il Design System Material 3 Expressive su tutti i dialog informativi:
  * - Nessun riquadro esterno superfluo attorno alle card ("scatola dentro scatola").
  * - Badge tonale con bordo sull'icona dell'intestazione.
- * - Altezza aderente al contenuto chiuso (zero spazio vuoto in basso) con
- *   blocco dimensionale e scorrimento interno quando si espandono le card.
+ * - Contenitore radice a dimensione fissa nel `Dialog` per evitare il
+ *   ridimensionamento continuo della finestra Android (`WindowManager`) durante
+ *   l'espansione/compressione delle card, rendendo l'animazione fluida a 60/120 fps.
  */
 @Composable
 fun AppInfoDialog(
@@ -250,16 +292,13 @@ private fun AppInfoDialogLandscape(
     onDismissRequest: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxDialogHeight = screenHeight * 0.88f
     val maxInnerHeight = maxDialogHeight - 32.dp
 
-    // 🧠 BLOCCO ALTEZZA ALLO STATO CHIUSO:
-    // Misura l'altezza naturale del pannello destro al primo render (card richiuse)
-    // e la mantiene fissa quando l'utente espande una card, attivando lo scorrimento interno.
-    val shouldLockHeight = (config.content as? AppInfoContent.SimpleCards)?.expandable == true
-    var lockedRightPanelHeight by remember(config, true) { mutableStateOf<Dp?>(null) }
+    // Innesca l'animazione a cascata delle card all'apertura del dialog
+    var startStagger by remember(config) { mutableStateOf(false) }
+    LaunchedEffect(config) { startStagger = true }
 
     Dialog(
         onDismissRequest = {
@@ -271,138 +310,157 @@ private fun AppInfoDialogLandscape(
             dismissOnBackPress = config.dismissOnClickOutside
         )
     ) {
-        Surface(
+        // 🧠 CONTENITORE A DIMENSIONE FISSA:
+        // Evita che Android ridimensioni la `DialogWindow` ad ogni frame di animazione
+        // (causa principale di scatti durante `expandVertically` / `shrinkVertically`).
+        Box(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = maxDialogHeight),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                .fillMaxSize()
+                .systemBarsPadding()
+                .displayCutoutPadding(),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
+            // Area trasparente cliccabile attorno al dialog per la chiusura al tocco esterno
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // PANNELLO SINISTRO (~30%): Badge icona bordato + Titolo + Sottotitolo opzionale + Pulsante
-                Column(
-                    modifier = Modifier
-                        .weight(0.30f)
-                        .heightIn(max = maxInnerHeight)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Surface(
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = config.headerIcon,
-                                contentDescription = config.headerIconDescRes?.let { stringResource(it) },
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
+                        if (config.dismissOnClickOutside) onDismissRequest()
+                    }
+            )
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .wrapContentHeight()
+                    .heightIn(max = maxDialogHeight),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // PANNELLO SINISTRO (~30%): Badge icona bordato + Titolo + Sottotitolo opzionale + Pulsante
+                    Column(
+                        modifier = Modifier
+                            .weight(0.30f)
+                            .heightIn(max = maxInnerHeight)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = config.headerIcon,
+                                    contentDescription = config.headerIconDescRes?.let { stringResource(it) },
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = stringResource(config.titleRes),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        if (config.subtitleRes != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(config.subtitleRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Button(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onDismissRequest()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        ) {
+                            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            AutoResizedText(
+                                text = stringResource(R.string.btn_ho_capito),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = stringResource(config.titleRes),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center
-                    )
-
-                    if (config.subtitleRes != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(config.subtitleRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onDismissRequest()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        AutoResizedText(
-                            text = stringResource(R.string.btn_ho_capito),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-
-                // PANNELLO DESTRO (~70%): Contenuto adattivo senza riquadro esterno
-                val rightPanelModifier = if (shouldLockHeight && lockedRightPanelHeight != null) {
-                    Modifier
-                        .weight(0.70f)
-                        .height(lockedRightPanelHeight!!)
-                } else {
-                    Modifier
+                    // PANNELLO DESTRO (~70%): Contenuto adattivo senza riquadro esterno
+                    val rightPanelModifier = Modifier
                         .weight(0.70f)
                         .heightIn(max = maxInnerHeight)
-                        .onSizeChanged { size ->
-                            if (shouldLockHeight && lockedRightPanelHeight == null && size.height > 0) {
-                                lockedRightPanelHeight = with(density) { size.height.toDp() }
+
+                    when (val content = config.content) {
+                        is AppInfoContent.SimpleCards -> {
+                            // Griglia a 2 colonne per massimizzare la compattezza orizzontale
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                modifier = rightPanelModifier,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(vertical = 2.dp)
+                            ) {
+                                itemsIndexed(content.items) { index, item ->
+                                    InfoSimpleCard(
+                                        item = item,
+                                        expandable = content.expandable,
+                                        modifier = dialogStaggeredModifier(index, startStagger)
+                                    )
+                                }
                             }
                         }
-                }
 
-                when (val content = config.content) {
-                    is AppInfoContent.SimpleCards -> {
-                        // Griglia a 2 colonne per massimizzare la compattezza orizzontale
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = rightPanelModifier,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 2.dp)
-                        ) {
-                            items(content.items) { item ->
-                                InfoSimpleCard(
-                                    item = item,
-                                    expandable = content.expandable
-                                )
-                            }
-                        }
-                    }
-
-                    is AppInfoContent.GroupedSections -> {
-                        // Colonna singola per preservare la leggibilità delle righe puntate
-                        LazyColumn(
-                            modifier = rightPanelModifier,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 2.dp)
-                        ) {
-                            items(content.sections) { section ->
-                                InfoGroupedSectionCard(section = section)
+                        is AppInfoContent.GroupedSections -> {
+                            // Colonna singola scorrevole senza overhead di riciclo per animazioni fluide
+                            Column(
+                                modifier = rightPanelModifier
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                content.sections.forEachIndexed { index, section ->
+                                    InfoGroupedSectionCard(
+                                        section = section,
+                                        collapsible = content.collapsible,
+                                        initiallyExpanded = content.initiallyExpanded,
+                                        modifier = dialogStaggeredModifier(index, startStagger)
+                                    )
+                                }
                             }
                         }
                     }
@@ -421,15 +479,12 @@ private fun AppInfoDialogPortrait(
     onDismissRequest: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxDialogHeight = screenHeight * 0.88f
 
-    // 🧠 BLOCCO ALTEZZA ALLO STATO CHIUSO:
-    // L'elenco si dimensiona esattamente sulle card richiuse al primo render;
-    // espandendo le card, l'altezza resta invariata e si attiva lo scorrimento.
-    val shouldLockHeight = (config.content as? AppInfoContent.SimpleCards)?.expandable == true
-    var lockedListHeight by remember(config, false) { mutableStateOf<Dp?>(null) }
+    // Innesca l'animazione a cascata delle card all'apertura del dialog
+    var startStagger by remember(config) { mutableStateOf(false) }
+    LaunchedEffect(config) { startStagger = true }
 
     Dialog(
         onDismissRequest = {
@@ -441,123 +496,140 @@ private fun AppInfoDialogPortrait(
             dismissOnBackPress = config.dismissOnClickOutside
         )
     ) {
-        Surface(
+        // 🧠 CONTENITORE A DIMENSIONE FISSA:
+        // Mantiene costante la geometria della finestra di sistema mentre la card interna
+        // si espande e si contrae in modo morbido e continuo.
+        Box(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .wrapContentHeight()
-                .heightIn(max = maxDialogHeight),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.background,
-            shadowElevation = 12.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                .fillMaxSize()
+                .systemBarsPadding()
+                .displayCutoutPadding(),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            // Area trasparente cliccabile attorno al dialog per la chiusura al tocco esterno
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // 1. INTESTAZIONE UNIFICATA (Badge icona bordato + Titolo + Sottotitolo opzionale)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = config.headerIcon,
-                                contentDescription = config.headerIconDescRes?.let { stringResource(it) },
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                        if (config.dismissOnClickOutside) onDismissRequest()
                     }
+            )
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(config.titleRes),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (config.subtitleRes != null) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(config.subtitleRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                // 2. LISTA SCORREVOLE DELLE CARD (Senza contenitore esterno)
-                val listModifier = if (shouldLockHeight && lockedListHeight != null) {
-                    Modifier
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .wrapContentHeight()
+                    .heightIn(max = maxDialogHeight),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            ) {
+                Column(
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .height(lockedListHeight!!)
-                } else {
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .onSizeChanged { size ->
-                            if (shouldLockHeight && lockedListHeight == null && size.height > 0) {
-                                lockedListHeight = with(density) { size.height.toDp() }
-                            }
-                        }
-                }
-
-                LazyColumn(
-                    modifier = listModifier,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    when (val content = config.content) {
-                        is AppInfoContent.SimpleCards -> {
-                            items(content.items) { item ->
-                                InfoSimpleCard(
-                                    item = item,
-                                    expandable = content.expandable
+                    // 1. INTESTAZIONE UNIFICATA (Badge icona bordato + Titolo + Sottotitolo opzionale)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = config.headerIcon,
+                                    contentDescription = config.headerIconDescRes?.let { stringResource(it) },
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
 
-                        is AppInfoContent.GroupedSections -> {
-                            items(content.sections) { section ->
-                                InfoGroupedSectionCard(section = section)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(config.titleRes),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (config.subtitleRes != null) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(config.subtitleRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
-                }
 
-                // 3. PULSANTE INFERIORE DI CONFERMA
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onDismissRequest()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    AutoResizedText(
-                        text = stringResource(R.string.btn_ho_capito),
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    // 2. LISTA SCORREVOLE DELLE CARD (Column lineare per animazioni fluide senza scatti)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        when (val content = config.content) {
+                            is AppInfoContent.SimpleCards -> {
+                                content.items.forEachIndexed { index, item ->
+                                    InfoSimpleCard(
+                                        item = item,
+                                        expandable = content.expandable,
+                                        modifier = dialogStaggeredModifier(index, startStagger)
+                                    )
+                                }
+                            }
+
+                            is AppInfoContent.GroupedSections -> {
+                                content.sections.forEachIndexed { index, section ->
+                                    InfoGroupedSectionCard(
+                                        section = section,
+                                        collapsible = content.collapsible,
+                                        initiallyExpanded = content.initiallyExpanded,
+                                        modifier = dialogStaggeredModifier(index, startStagger)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. PULSANTE INFERIORE DI CONFERMA
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onDismissRequest()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        AutoResizedText(
+                            text = stringResource(R.string.btn_ho_capito),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                 }
             }
         }
@@ -577,20 +649,21 @@ private fun AppInfoDialogPortrait(
 @Composable
 private fun InfoSimpleCard(
     item: InfoSimpleCardItem,
-    expandable: Boolean
+    expandable: Boolean,
+    modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(!expandable) }
     val haptic = LocalHapticFeedback.current
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "chevronRotation"
     )
 
     val cardShape = RoundedCornerShape(14.dp)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .then(
@@ -643,11 +716,11 @@ private fun InfoSimpleCard(
                 AnimatedVisibility(
                     visible = isExpanded,
                     enter = expandVertically(
-                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(durationMillis = 200)),
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 220)),
                     exit = shrinkVertically(
-                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-                    ) + fadeOut(animationSpec = tween(durationMillis = 160))
+                        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 180))
                 ) {
                     Column(modifier = Modifier.padding(top = 6.dp)) {
                         HorizontalDivider(
@@ -681,14 +754,43 @@ private fun InfoSimpleCard(
 /**
  * Card raggruppata con intestazione di sezione, divisore e sotto-voci puntate
  * con segnaposto circolare piatto (Material 3 Expressive).
+ * Supporta inoltre la compressione/espansione fluida tramite [collapsible]
+ * e lo stato iniziale compatto tramite [initiallyExpanded].
  */
 @Composable
 private fun InfoGroupedSectionCard(
-    section: InfoGroupedSectionItem
+    section: InfoGroupedSectionItem,
+    collapsible: Boolean = true,
+    initiallyExpanded: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
+    var isExpanded by remember(section.sectionTitleRes, initiallyExpanded) {
+        mutableStateOf(!collapsible || initiallyExpanded)
+    }
+    val haptic = LocalHapticFeedback.current
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "sectionChevronRotation"
+    )
+
+    val cardShape = RoundedCornerShape(16.dp)
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .then(
+                if (collapsible) {
+                    Modifier.clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isExpanded = !isExpanded
+                    }
+                } else {
+                    Modifier
+                }
+            ),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
@@ -699,7 +801,9 @@ private fun InfoGroupedSectionCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
             ) {
                 Icon(
                     imageVector = section.sectionIcon,
@@ -712,58 +816,81 @@ private fun InfoGroupedSectionCard(
                     text = stringResource(section.sectionTitleRes),
                     fontWeight = FontWeight.ExtraBold,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
                 )
+                if (collapsible) {
+                    Icon(
+                        imageVector = Icons.Filled.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(chevronRotation)
+                    )
+                }
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(bottom = 8.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-            )
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            AnimatedVisibility(
+                visible = !collapsible || isExpanded,
+                enter = expandVertically(
+                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(durationMillis = 220)),
+                exit = shrinkVertically(
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+                ) + fadeOut(animationSpec = tween(durationMillis = 180))
             ) {
-                section.bullets.forEach { bullet ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Segnaposto circolare non cliccabile coerente col Design System
-                        Surface(
-                            modifier = Modifier.size(32.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = bullet.icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                        }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                    )
 
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = stringResource(bullet.keywordRes).removeSuffix(":"),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(bullet.descRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Start
-                            )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        section.bullets.forEach { bullet ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Segnaposto circolare non cliccabile coerente col Design System
+                                Surface(
+                                    modifier = Modifier.size(32.dp),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = bullet.icon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(bullet.keywordRes).removeSuffix(":"),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(bullet.descRes),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Start
+                                    )
+                                }
+                            }
                         }
                     }
                 }
