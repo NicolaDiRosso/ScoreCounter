@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info e supporto</string>
-    <string name="desc_informazioni_app">Il tuo segnapunti digitale semplice, veloce e senza pubblicità per ogni sfida tra amici.</string>
     <string name="sottotitolo_cosa_puoi_fare">Cosa puoi fare</string>
     <string name="feature_registra_partite">Registrare partite con punti e combo.</string>
     <string name="feature_analizza_grafici">Analizzare grafici per dimostrare la tua superiorità.</string>
     <string name="feature_assegna_titoli">Assegnare titoli onorifici particolari a chi se li merita.</string>
     <string name="feature_statistiche_duelli">Consultare statistiche globali e confronti testa a testa.</string>
-    <string name="feature_condividi_backup">Condividere report grafici e gestire backup locali.</string>
+    <string name="showcase_step_storico">Esplora lo storico delle partite e avvia una nuova sfida con un tap.</string>
+    <string name="showcase_step_configurazione">Personalizza regole, criteri di vittoria e giocatori al tavolo.</string>
+    <string name="showcase_step_contatore">Aggiorna i punteggi in tempo reale con incrementi rapidi e combo On Fire.</string>
+    <string name="showcase_step_risultati">Analizza i grafici dell\'andamento punteggi e assegna titoli speciali a fine match.</string>
+    <string name="showcase_step_statistiche">Esplora le statistiche globali e i duelli testa a testa tra i giocatori.</string>
+    <string name="desc_vetrina_anteprime">Vetrina interattiva delle funzioni di ScoreCounter</string>
+    <string name="desc_pagina_anteprima">Vai all\'anteprima %1$d di %2$d</string>
     <string name="msg_vinca_il_migliore">C\'è qualcosa che non funziona?</string>
     <string name="msg_segnalazione_bug">Se vuoi segnalare bug o inviare suggerimenti, premi il pulsante "Invia segnalazione" e mandami una email.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Segnalazione Bug</string>

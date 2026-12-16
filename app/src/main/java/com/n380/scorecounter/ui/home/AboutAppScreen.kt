@@ -8,7 +8,6 @@ import android.content.res.Configuration // Rilevamento orientamento schermo (Po
 import android.net.Uri // Parsing URI mailto e link HTTPS
 import androidx.activity.compose.BackHandler // Supporto tasto/gesture nativa "Indietro"
 import androidx.compose.foundation.BorderStroke // Bordi sottili per Surface e pulsanti Material 3
-import androidx.compose.foundation.background // Sfumatura sottile nelle card informative
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,21 +30,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,13 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,7 +81,11 @@ private const val PRIVACY_POLICY_URL = "https://github.com/NicolaDiRosso/ScoreCo
  *
  * Adotta il Design System Material 3 Expressive con tavola contenitiva
  * esterna (`surfaceVariant`) e 3 card interne unificate, calibrato
- * sia per Smartphone sia per Tablet in Portrait e Landscape split-screen.
+ * sia per Smartphone sia per Tablet in Portrait e Landscape split-screen:
+ * 1. `AboutFeaturesCard`: vetrina interattiva con 5 miniature vettoriali
+ *    animate (`AboutAppShowcaseSection`).
+ * 2. `AboutSupportCard`: segnalazione bug e invio suggerimenti via email.
+ * 3. `AboutTransparencyCard`: informativa offline/open-source + link GitHub/Privacy.
  */
 @Composable
 fun AboutAppScreen(
@@ -123,57 +118,13 @@ fun AboutAppScreen(
 
 /**
  * ====================================================================
- * RIGA FUNZIONALITÀ CON MINI-BADGE ICONA (Gerarchia Tipografica Equilibrata)
+ * CARD 1: VETRINA ANIMATA MATERIAL YOU ("COSA PUOI FARE")
  * ====================================================================
- * Sostituito il grassetto pesante ("SemiBold") con un peso normale ("Normal")
- * ed elevato il contrasto del testo al colore principale (`onSurface`),
- * garantendo leggibilità ottimale in tema chiaro e scuro senza effetto "muro di testo".
- */
-@Composable
-private fun AboutFeatureItem(
-    icon: ImageVector,
-    text: String,
-    compact: Boolean = false
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
-    ) {
-        Surface(
-            modifier = Modifier.size(if (compact) 26.dp else 30.dp),
-            shape = RoundedCornerShape(9.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f))
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(if (compact) 15.dp else 17.dp)
-                )
-            }
-        }
-
-        Text(
-            text = text,
-            style = if (compact) {
-                MaterialTheme.typography.bodySmall
-            } else {
-                MaterialTheme.typography.bodyMedium
-            },
-            fontWeight = FontWeight.Normal, // 🧠 Gerarchia equilibrata (peso normale anziché tutto in grassetto)
-            color = MaterialTheme.colorScheme.onSurface, // 🧠 Contrasto pieno adattivo
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/**
- * ====================================================================
- * CARD 1 UNIFICATA: INTRODUZIONE + SEZIONE "COSA PUOI FARE"
- * ====================================================================
+ * Ospita direttamente il carosello animato `AboutAppShowcaseSection`
+ * (definito in `AboutAppShowcaseComponents.kt`) sotto l'intestazione.
+ *
+ * Il parametro `compact` riduce padding, font e dimensioni della sagoma
+ * smartphone quando la schermata è visualizzata in Landscape su telefono.
  */
 @Composable
 private fun AboutFeaturesCard(
@@ -190,7 +141,7 @@ private fun AboutFeaturesCard(
     ) {
         Column(
             modifier = Modifier.padding(if (compact) 12.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
         ) {
             // Intestazione con icona incorniciata e titolo in colore primary
             SectionTitleWithBorderedIcon(
@@ -204,41 +155,11 @@ private fun AboutFeaturesCard(
                 compact = compact
             )
 
-            // Frase di descrizione breve e incisiva con contrasto pieno (onSurface)
-            Text(
-                text = stringResource(R.string.desc_informazioni_app),
-                style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface // 🧠 Contrasto pieno anziché grigio attenuato
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-
-            // Elenco delle funzionalità
-            AboutFeatureItem(
-                icon = Icons.Filled.Whatshot,
-                text = stringResource(R.string.feature_registra_partite),
-                compact = compact
-            )
-            AboutFeatureItem(
-                icon = Icons.Filled.Insights,
-                text = stringResource(R.string.feature_analizza_grafici),
-                compact = compact
-            )
-            AboutFeatureItem(
-                icon = Icons.Filled.EmojiEvents,
-                text = stringResource(R.string.feature_assegna_titoli),
-                compact = compact
-            )
-            AboutFeatureItem(
-                icon = Icons.Filled.BarChart,
-                text = stringResource(R.string.feature_statistiche_duelli),
-                compact = compact
-            )
-            AboutFeatureItem(
-                icon = Icons.Filled.Share,
-                text = stringResource(R.string.feature_condividi_backup),
-                compact = compact
-            )
+            // 🧠 VETRINA INTERATTIVA MATERIAL YOU:
+            // Mostra 5 miniature vettoriali animate dello smartphone che simulano
+            // l'intero flusso d'uso dell'app (Storico, Setup, Partita, Risultati,
+            // Statistiche & Duelli) adattandosi dinamicamente ai colori del tema.
+            AboutAppShowcaseSection(compact = compact)
         }
     }
 }

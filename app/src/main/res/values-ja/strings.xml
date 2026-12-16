@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">情報とサポート</string>
-    <string name="desc_informazioni_app">友達とのすべての対戦のための、シンプルで高速な広告なしのデジタルスコア記録ツール。</string>
     <string name="sottotitolo_cosa_puoi_fare">できること</string>
     <string name="feature_registra_partite">ポイントやコンボを含めた試合の記録。</string>
     <string name="feature_analizza_grafici">グラフを分析して自分の圧倒的な強さを証明。</string>
     <string name="feature_assegna_titoli">ふさわしいプレイヤーに特別な名誉称号を付与。</string>
     <string name="feature_statistiche_duelli">総合統計や直接対決（VS）データを分析。</string>
-    <string name="feature_condividi_backup">グラフレポートの共有やローカルバックアップの管理。</string>
+    <string name="showcase_step_storico">試合履歴を閲覧し、タップして新しいチャレンジを開始します。</string>
+    <string name="showcase_step_configurazione">ルール、勝利条件、テーブルのプレイヤーをカスタマイズします。</string>
+    <string name="showcase_step_contatore">クイックインクリメントとオンファイアコンボでリアルタイムにスコアを更新します。</string>
+    <string name="showcase_step_risultati">スコア推移グラフを分析し、試合終了時に特別な称号を授与します。</string>
+    <string name="showcase_step_statistiche">総合統計やプレイヤー間の直接対決データを探索します。</string>
+    <string name="desc_vetrina_anteprime">ScoreCounter機能のインタラクティブショーケース</string>
+    <string name="desc_pagina_anteprima">プレビュー %1$d / %2$d に移動</string>
     <string name="msg_vinca_il_migliore">何か不具合がありますか？</string>
     <string name="msg_segnalazione_bug">バグの報告やご提案がある場合は、「フィードバック」ボタンを押してメールをお送りください.</string>
     <string name="oggetto_email_feedback">ScoreCounter: フィードバック/バグ報告</string>

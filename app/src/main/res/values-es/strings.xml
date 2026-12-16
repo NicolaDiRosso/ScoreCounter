@@ -33,13 +33,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info y soporte</string>
-    <string name="desc_informazioni_app">Tu marcador digital sencillo, rápido y sin publicidad para cada partida con amigos.</string>
     <string name="sottotitolo_cosa_puoi_fare">Qué puedes hacer</string>
     <string name="feature_registra_partite">Registrar partidas con puntos y combos.</string>
     <string name="feature_analizza_grafici">Analizar gráficos para demostrar tu superioridad.</string>
     <string name="feature_assegna_titoli">Asignar títulos honoríficos especiales a quienes se los merezcan.</string>
     <string name="feature_statistiche_duelli">Consultar estadísticas globales y duelos cara a cara.</string>
-    <string name="feature_condividi_backup">Compartir informes gráficos y gestionar copias de seguridad locales.</string>
+    <string name="showcase_step_storico">Explora tu historial de partidas e inicia un nuevo desafío con un toque.</string>
+    <string name="showcase_step_configurazione">Personaliza las reglas, los criterios de victoria y los jugadores en la mesa.</string>
+    <string name="showcase_step_contatore">Actualiza los puntos en tiempo real con incrementos rápidos y combos On Fire.</string>
+    <string name="showcase_step_risultati">Analiza los gráficos de tendencia de puntos y otorga títulos especiales al final de la partida.</string>
+    <string name="showcase_step_statistiche">Explora estadísticas globales y duelos cara a cara entre jugadores.</string>
+    <string name="desc_vetrina_anteprime">Escaparate interactivo de las funciones de ScoreCounter</string>
+    <string name="desc_pagina_anteprima">Ir a la vista previa %1$d de %2$d</string>
     <string name="msg_vinca_il_migliore">¿Hay algo que no funciona?</string>
     <string name="msg_segnalazione_bug">Si quieres informar sobre fallos o enviar sugerencias, presiona el botón "Enviar comentarios" y envíame un correo electrónico.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Reporte de error</string>

@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info et support</string>
-    <string name="desc_informazioni_app">Votre marqueur de score numérique simple, rapide et sans publicité pour chaque partie entre amis.</string>
     <string name="sottotitolo_cosa_puoi_fare">Ce que vous pouvez faire</string>
     <string name="feature_registra_partite">Enregistrer des parties avec points et combos.</string>
     <string name="feature_analizza_grafici">Analyser les graphiques pour prouver votre supériorité.</string>
     <string name="feature_assegna_titoli">Attribuer des titres honorifiques spéciaux à ceux qui le méritent.</string>
     <string name="feature_statistiche_duelli">Consulter les statistiques globales et les duels face à face.</string>
-    <string name="feature_condividi_backup">Partager des rapports graphiques et gérer des sauvegardes locales.</string>
+    <string name="showcase_step_storico">Parcourez votre historique de parties et lancez un nouveau défi d\'un simple toucher.</string>
+    <string name="showcase_step_configurazione">Personnalisez les règles, les critères de victoire et les joueurs autour de la table.</string>
+    <string name="showcase_step_contatore">Mettez à jour les scores en temps réel avec des incréments rapides et des combos On Fire.</string>
+    <string name="showcase_step_risultati">Analysez les graphiques d\'évolution des scores et attribuez des titres spéciaux à la fin de la partie.</string>
+    <string name="showcase_step_statistiche">Explorez les statistiques globales et les duels face à face entre joueurs.</string>
+    <string name="desc_vetrina_anteprime">Vitrine interactive des fonctionnalités de ScoreCounter</string>
+    <string name="desc_pagina_anteprima">Aller à l\'aperçu %1$d sur %2$d</string>
     <string name="msg_vinca_il_migliore">Quelque chose ne fonctionne pas ?</string>
     <string name="msg_segnalazione_bug">Si vous souhaitez signaler des bugs ou envoyer des suggestions, appuyez sur le bouton "Donner votre avis" et envoyez-moi un e-mail.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Rapport de bug</string>

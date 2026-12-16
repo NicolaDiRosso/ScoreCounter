@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info &amp; Support</string>
-    <string name="desc_informazioni_app">Dein einfacher, schneller und werbefreier digitaler Punktezähler für jedes Spiel mit Freunden.</string>
     <string name="sottotitolo_cosa_puoi_fare">Was du tun kannst</string>
     <string name="feature_registra_partite">Spiele mit Punkten und Combos aufzeichnen.</string>
     <string name="feature_analizza_grafici">Diagramme analysieren, um deine Überlegenheit zu beweisen.</string>
     <string name="feature_assegna_titoli">Besondere Ehrentitel an diejenigen vergeben, die sie verdienen.</string>
     <string name="feature_statistiche_duelli">Globale Statistiken und direkte Duelle ansehen.</string>
-    <string name="feature_condividi_backup">Diagrammberichte teilen und lokale Backups verwalten.</string>
+    <string name="showcase_step_storico">Durchstöbere deinen Spielverlauf und starte mit einem Tippen eine neue Herausforderung.</string>
+    <string name="showcase_step_configurazione">Passe Regeln, Gewinnkriterien und Spieler am Tisch an.</string>
+    <string name="showcase_step_contatore">Aktualisiere Punkte in Echtzeit mit schnellen Inkrementen und On-Fire-Combos.</string>
+    <string name="showcase_step_risultati">Analysiere Punktestand-Diagramme und vergib am Ende des Spiels besondere Titel.</string>
+    <string name="showcase_step_statistiche">Erforsche globale Statistiken und direkte Spieler-Duelle.</string>
+    <string name="desc_vetrina_anteprime">Interaktive Vorschau der ScoreCounter-Funktionen</string>
+    <string name="desc_pagina_anteprima">Zur Vorschau %1$d von %2$d wechseln</string>
     <string name="msg_vinca_il_migliore">Funktioniert etwas nicht?</string>
     <string name="msg_segnalazione_bug">Wenn du Bugs melden oder Vorschläge senden möchtest, drücke die Taste "Feedback senden" und sende mir eine E-Mail.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Fehlerbericht</string>

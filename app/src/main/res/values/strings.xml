@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">Info &amp; support</string>
-    <string name="desc_informazioni_app">Your simple, fast, ad-free digital scorekeeper for every game with friends.</string>
     <string name="sottotitolo_cosa_puoi_fare">What you can do</string>
     <string name="feature_registra_partite">Record matches with points and combos.</string>
     <string name="feature_analizza_grafici">Analyze charts to prove your superiority.</string>
     <string name="feature_assegna_titoli">Assign special honorary titles to those who deserve them.</string>
     <string name="feature_statistiche_duelli">Explore global statistics and head-to-head matchups.</string>
-    <string name="feature_condividi_backup">Share chart reports and manage local backups.</string>
+    <string name="showcase_step_storico">Browse your match history and start a new challenge with a tap.</string>
+    <string name="showcase_step_configurazione">Customize rules, winning criteria, and players at the table.</string>
+    <string name="showcase_step_contatore">Update scores in real time with quick increments and On Fire combos.</string>
+    <string name="showcase_step_risultati">Analyze score trend charts and award special titles at the end of the match.</string>
+    <string name="showcase_step_statistiche">Explore global statistics and head-to-head player duels.</string>
+    <string name="desc_vetrina_anteprime">Interactive showcase of ScoreCounter features</string>
+    <string name="desc_pagina_anteprima">Go to preview %1$d of %2$d</string>
     <string name="msg_vinca_il_migliore">Is something not working?</string>
     <string name="msg_segnalazione_bug">To report bugs or send suggestions, press the "Send feedback" button and send me an email.</string>
     <string name="oggetto_email_feedback">ScoreCounter: Feedback/Bug Report</string>

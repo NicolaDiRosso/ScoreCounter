@@ -32,13 +32,18 @@
 
     <!-- DIALOGO INFO E FEEDBACK IN HomeScreen -->
     <string name="titolo_info_app">जानकारी और सहायता</string>
-    <string name="desc_informazioni_app">दोस्तों के साथ हर खेल के लिए आपका सरल, तेज़ और विज्ञापन-मुक्त डिजिटल स्कोरकीपर।</string>
     <string name="sottotitolo_cosa_puoi_fare">आप क्या कर सकते हैं</string>
     <string name="feature_registra_partite">अंकों और कॉम्बो के साथ मैचों को रिकॉर्ड करना।</string>
     <string name="feature_analizza_grafici">अपनी श्रेष्ठता साबित करने के लिए चार्ट का विश्लेषण करना।</string>
     <string name="feature_assegna_titoli">जो इसके हकदार हैं उन्हें विशेष मानद उपाधियाँ देना।</string>
     <string name="feature_statistiche_duelli">वैश्विक आँकड़े और आमने-सामने के मुकाबले देखना।</string>
-    <string name="feature_condividi_backup">चार्ट रिपोर्ट साझा करना और स्थानीय बैकअप प्रबंधित करना।</string>
+    <string name="showcase_step_storico">अपने मैच इतिहास को ब्राउज़ करें और एक टैप से नई चुनौती शुरू करें।</string>
+    <string name="showcase_step_configurazione">नियमों, जीतने के मानदंडों और मेज पर मौजूद खिलाड़ियों को कस्टमाइज़ करें।</string>
+    <string name="showcase_step_contatore">त्वरित वृद्धि और ऑन फायर कॉम्बो के साथ वास्तविक समय में स्कोर अपडेट करें।</string>
+    <string name="showcase_step_risultati">स्कोर ट्रेंड चार्ट का विश्लेषण करें और मैच के अंत में विशेष उपाधियाँ प्रदान करें।</string>
+    <string name="showcase_step_statistiche">वैश्विक आँकड़े और खिलाड़ियों के आमने-सामने के मुकाबले देखें।</string>
+    <string name="desc_vetrina_anteprime">ScoreCounter की विशेषताओं का इंटरैक्टिव शोकेस</string>
+    <string name="desc_pagina_anteprima">पूर्वावलोकन %1$d / %2$d पर जाएं</string>
     <string name="msg_vinca_il_migliore">क्या कुछ काम नहीं कर रहा है?</string>
     <string name="msg_segnalazione_bug">यदि आप बग रिपोर्ट करना चाहते हैं या सुझाव भेजना चाहते हैं, तो "फ़ीडबैक भेजें" बटन दबाएं और मुझे एक ईमेल भेजें.</string>
     <string name="oggetto_email_feedback">ScoreCounter: फीडबैक/बग रिपोर्ट</string>
