@@ -420,7 +420,7 @@
     <string name="btn_unisci_dati">वर्तमान डेटा के साथ जोड़ें</string>
     <string name="btn_sostituisci_dati">सभी वर्तमान डेटा को बदलें</string>
     <string name="titolo_dialog_esporta_scelta">निर्यात मोड</string>
-    <string name="opt_salva_dispositivo">डिवाइस पर सहेजें</string>
+    <string name="opt_salva_dispositivo">फ़ाइल सहेजें</string>
     <string name="desc_salva_dispositivo">अपने फोन के फोल्डर में .json फाइल सहेजें</string>
     <string name="opt_condividi_backup">फ़ाइल साझा करें</string>
     <string name="desc_condividi_backup">व्हाट्सएप, ईमेल या क्लाउड के माध्यम से बैकअप भेजें</string>

@@ -420,7 +420,7 @@
     <string name="btn_unisci_dati">Fusionner avec données actuelles</string>
     <string name="btn_sostituisci_dati">Remplacer toutes les données</string>
     <string name="titolo_dialog_esporta_scelta">Mode d\'exportation</string>
-    <string name="opt_salva_dispositivo">Enregistrer sur l\'appareil</string>
+    <string name="opt_salva_dispositivo">Sauvegarder</string>
     <string name="desc_salva_dispositivo">Enregistrez le fichier .json dans un dossier de votre téléphone</string>
     <string name="opt_condividi_backup">Partager le fichier</string>
     <string name="desc_condividi_backup">Envoyez la sauvegarde via WhatsApp, e-mail ou cloud</string>

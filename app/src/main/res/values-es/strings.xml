@@ -421,7 +421,7 @@
     <string name="btn_unisci_dati">Combinar con datos actuales</string>
     <string name="btn_sostituisci_dati">Reemplazar todos los datos</string>
     <string name="titolo_dialog_esporta_scelta">Modo de exportación</string>
-    <string name="opt_salva_dispositivo">Guardar en el dispositivo</string>
+    <string name="opt_salva_dispositivo">Guardar archivo</string>
     <string name="desc_salva_dispositivo">Guarda el archivo .json en una carpeta del teléfono</string>
     <string name="opt_condividi_backup">Compartir archivo</string>
     <string name="desc_condividi_backup">Envía la copia de seguridad por WhatsApp, correo electrónico o nube</string>

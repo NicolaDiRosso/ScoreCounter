@@ -54,8 +54,12 @@ internal fun BackupScreenLandscape(
     // Distingue i tablet orizzontali dagli smartphone ruotati in landscape
     val isTabletLandscape = configuration.screenWidthDp >= 840 && configuration.screenHeightDp >= 500
 
-    // Stato condiviso con launcher di sistema e dialoghi di conferma importazione
-    val backupActions = rememberBackupActionsState(viewModel = viewModel)
+    // Stato condiviso con launcher di sistema e dialoghi di conferma importazione;
+    // passa `onNavigateBack` per chiudere automaticamente la schermata a importazione riuscita
+    val backupActions = rememberBackupActionsState(
+        viewModel = viewModel,
+        onNavigateBack = onNavigateBack
+    )
 
     Scaffold(
         modifier = Modifier

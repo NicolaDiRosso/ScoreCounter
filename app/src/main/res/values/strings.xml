@@ -448,7 +448,7 @@
     <string name="btn_unisci_dati">Merge with current data</string>
     <string name="btn_sostituisci_dati">Replace all current data</string>
     <string name="titolo_dialog_esporta_scelta">Export mode</string>
-    <string name="opt_salva_dispositivo">Save to device</string>
+    <string name="opt_salva_dispositivo">Save file</string>
     <string name="desc_salva_dispositivo">Save the .json file to a folder on your phone</string>
     <string name="opt_condividi_backup">Share file</string>
     <string name="desc_condividi_backup">Send backup via WhatsApp, Email, or Cloud</string>

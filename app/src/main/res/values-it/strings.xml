@@ -448,7 +448,7 @@
     <string name="btn_unisci_dati">Unisci ai dati attuali</string>
     <string name="btn_sostituisci_dati">Sostituisci tutti i dati</string>
     <string name="titolo_dialog_esporta_scelta">Modalità di esportazione</string>
-    <string name="opt_salva_dispositivo">Salva sul dispositivo</string>
+    <string name="opt_salva_dispositivo">Salva file</string>
     <string name="desc_salva_dispositivo">Salva il file .json in una cartella del telefono</string>
     <string name="opt_condividi_backup">Condividi file</string>
     <string name="desc_condividi_backup">Invia il backup tramite WhatsApp, Email o Cloud</string>
