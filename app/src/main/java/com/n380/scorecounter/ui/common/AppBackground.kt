@@ -26,13 +26,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -43,25 +44,25 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
-- Enumerazione degli stili di sfondo disponibili nell'applicazione.
-- - ICONS: Sfondo con griglia decorativa di icone tematiche in filigrana.
-- - SOLID: Sfondo a tinta unita basato sul colore di background del tema attivo.
-- - GRADIENT: Bagliore sfumato radiale basato sui colori dinamici Material You.
-- - DOTS: Trama regolare a puntini stile taccuino segnapunti.
-- - GEOMETRIC: Reticolato diagonale a rombi stile plancia da gioco.
-- - WAVES: Onde sinusoidali morbide e rilassanti sul fondo dello schermo.
-- - ANIMATED_ICONS: Griglia di icone tematiche in lento scorrimento diagonale continuo.
-- - ANIMATED_NUMBERS: Numeri e punteggi in filigrana che fluttuano lentamente verso l'alto.
-- - ANIMATED_PARTICLES: Particelle luminose (lucciole) con effetto parallasse morbido.
-- - ANIMATED_WAVES: Onde sinusoidali viventi che oscillano armoniosamente.
-- - ANIMATED_AURORA: Bagliori radiali Material You che respirano e si spostano lentamente.
-- - ANIMATED_STARS: Scintille e stelle di vittoria a 4 punte che pulsano in filigrana.
-- - HEXAGONS: Trama esagonale stile plancia strategica da tavolo.
-- - CONCENTRIC_RINGS: Cerchi concentrici minimalisti stile bersaglio/radar.
-- - PLUS_GRID: Reticolato tecnico di piccoli simboli '+' segnapunti.
-- - ANIMATED_HEXAGONS: Plancia esagonale con celle che si illuminano a onda.
-- - ANIMATED_RINGS: Impulsi circolari concentrici che si espandono e dissolvono.
-- - ANIMATED_SHAPES: Forme geometriche Material You che fluttuano e ruotano lentamente.
+ * Enumerazione degli stili di sfondo disponibili nell'applicazione.
+ * - ICONS: Sfondo con griglia decorativa di icone tematiche in filigrana.
+ * - SOLID: Sfondo a tinta unita basato sul colore di background del tema attivo.
+ * - GRADIENT: Bagliore sfumato radiale basato sui colori dinamici Material You.
+ * - DOTS: Trama regolare a puntini stile taccuino segnapunti.
+ * - GEOMETRIC: Reticolato diagonale a rombi stile plancia da gioco.
+ * - WAVES: Onde sinusoidali morbide e rilassanti sul fondo dello schermo.
+ * - ANIMATED_ICONS: Icone tematiche che galleggiano sul posto con micro-rotazione a pendolo e respiro morbido.
+ * - ANIMATED_NUMBERS: Numeri e punteggi in filigrana che fluttuano lentamente verso l'alto.
+ * - ANIMATED_PARTICLES: Particelle luminose (lucciole) con effetto parallasse morbido.
+ * - ANIMATED_WAVES: Onde sinusoidali viventi che oscillano armoniosamente.
+ * - ANIMATED_AURORA: Bagliori radiali Material You che respirano e si spostano lentamente.
+ * - ANIMATED_STARS: Scintille e stelle di vittoria a 4 punte che pulsano in filigrana.
+ * - HEXAGONS: Trama esagonale stile plancia strategica da tavolo.
+ * - CONCENTRIC_RINGS: Cerchi concentrici minimalisti stile bersaglio/radar.
+ * - PLUS_GRID: Reticolato tecnico di piccoli simboli '+' segnapunti.
+ * - ANIMATED_HEXAGONS: Plancia esagonale con celle che si illuminano a onda.
+ * - ANIMATED_RINGS: Impulsi circolari concentrici che si espandono e dissolvono.
+ * - ANIMATED_SHAPES: Forme geometriche Material You che fluttuano e ruotano lentamente.
  */
 enum class BackgroundStyle(val isAnimated: Boolean) {
     ICONS(isAnimated = false),
@@ -85,8 +86,8 @@ enum class BackgroundStyle(val isAnimated: Boolean) {
 
     companion object {
         /**
-        - Converte un intero letto dal DataStore nel corrispondente BackgroundStyle.
-        - Fornisce ICONS come piano di riserva (fallback) in caso di valori non validi.
+         * Converte un intero letto dal DataStore nel corrispondente BackgroundStyle.
+         * Fornisce ICONS come piano di riserva (fallback) in caso di valori non validi.
          */
         fun fromInt(value: Int): BackgroundStyle {
             return entries.getOrNull(value) ?: ICONS
@@ -95,17 +96,17 @@ enum class BackgroundStyle(val isAnimated: Boolean) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE PRINCIPALE SFONDO APP (AppBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Questo composable funge da selettore centrale per il rendering dello sfondo.
-- Applica sempre il colore solido di base del tema attivo (chiaro, scuro o Material You)
-- e, se lo stile lo prevede, sovrappone il livello decorativo corrispondente.
+ * ====================================================================
+ * COMPONENTE PRINCIPALE SFONDO APP (AppBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Questo composable funge da selettore centrale per il rendering dello sfondo.
+ * Applica sempre il colore solido di base del tema attivo (chiaro, scuro o Material You)
+ * e, se lo stile lo prevede, sovrappone il livello decorativo corrispondente.
  *
-- @param animate Se `false` (usato nelle miniature della griglia di selezione), renderizza
-- il fotogramma fisso senza allocare `rememberInfiniteTransition`, evitando di far girare
-- molte animazioni simultanee su dispositivi di fascia medio-bassa.
+ * @param animate Se `false` (usato nelle miniature della griglia di selezione), renderizza
+ * il fotogramma fisso senza allocare `rememberInfiniteTransition`, evitando di far girare
+ * molte animazioni simultanee su dispositivi di fascia medio-bassa.
  */
 @Composable
 fun AppBackground(
@@ -146,13 +147,13 @@ fun AppBackground(
 }
 
 /**
-- ====================================================================
-- HELPER INTERNO PER PROGRESSO INFINITO CONDIZIONALE
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Restituisce un valore animato continuo tra `0f` e `1f` solo quando `animate == true`.
-- Quando `animate == false` (miniature statiche), restituisce immediatamente `0.25f`
-- senza avviare alcun ciclo di animazione sul thread UI.
+ * ====================================================================
+ * HELPER INTERNO PER PROGRESSO INFINITO CONDIZIONALE
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Restituisce un valore animato continuo tra `0f` e `1f` solo quando `animate == true`.
+ * Quando `animate == false` (miniature statiche), restituisce immediatamente `0.25f`
+ * senza avviare alcun ciclo di animazione sul thread UI.
  */
 @Composable
 private fun rememberOptionalInfiniteProgress(
@@ -174,12 +175,12 @@ private fun rememberOptionalInfiniteProgress(
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO DECORATIVO GLOBALE A ICONE (PatternedBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna una griglia fitta di icone a tema (giochi, carte, coppe, dadi, stelle)
-- con opacità ridotta al 5%, creando un'elegante filigrana di sfondo a scacchiera sfalsata.
+ * ====================================================================
+ * COMPONENTE: SFONDO DECORATIVO GLOBALE A ICONE (PatternedBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna una griglia fitta di icone a tema (giochi, carte, coppe, dadi, stelle)
+ * con opacità ridotta al 5%, creando un'elegante filigrana di sfondo a scacchiera sfalsata.
  */
 @Composable
 fun PatternedBackground() {
@@ -272,13 +273,13 @@ fun PatternedBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO SFUMATO DINAMICO "AURORA" (AuroraGradientBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Sovrappone due bagliori radiali morbidissimi (uno in alto a sinistra con il colore
-- `primary` del tema e uno in basso a destra con il colore `tertiary`), mantenendo
-- l'opacità bassa (10% - 14%) per preservare il contrasto assoluto delle card.
+ * ====================================================================
+ * COMPONENTE: SFONDO SFUMATO DINAMICO "AURORA" (AuroraGradientBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Sovrappone due bagliori radiali morbidissimi (uno in alto a sinistra con il colore
+ * `primary` del tema e uno in basso a destra con il colore `tertiary`), mantenendo
+ * l'opacità bassa (10% - 14%) per preservare il contrasto assoluto delle card.
  */
 @Composable
 fun AuroraGradientBackground() {
@@ -307,13 +308,13 @@ fun AuroraGradientBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO TACCUINO A PUNTINI (DotGridBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna direttamente su Canvas una griglia regolare di piccoli puntini
-- (stile taccuino segnapunti / bullet journal) con opacità al 10%.
-- È leggerissimo per la GPU e si adatta sia allo schermo intero che alle miniature.
+ * ====================================================================
+ * COMPONENTE: SFONDO TACCUINO A PUNTINI (DotGridBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna direttamente su Canvas una griglia regolare di piccoli puntini
+ * (stile taccuino segnapunti / bullet journal) con opacità al 10%.
+ * È leggerissimo per la GPU e si adatta sia allo schermo intero che alle miniature.
  */
 @Composable
 fun DotGridBackground() {
@@ -341,12 +342,12 @@ fun DotGridBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO PLANCIA GEOMETRICA (GeometricBoardBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Crea un reticolato diagonale a rombi sottili ispirato alle plance dei giochi
-- da tavolo strategici, disegnando linee incrociate a 45° con opacità al 6%.
+ * ====================================================================
+ * COMPONENTE: SFONDO PLANCIA GEOMETRICA (GeometricBoardBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Crea un reticolato diagonale a rombi sottili ispirato alle plance dei giochi
+ * da tavolo strategici, disegnando linee incrociate a 45° con opacità al 6%.
  */
 @Composable
 fun GeometricBoardBackground() {
@@ -384,12 +385,12 @@ fun GeometricBoardBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO ONDE ZEN (WavesBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna tre onde sinusoidali morbide e stratificate nella fascia inferiore
-- e centrale dello schermo, usando il colore primario del tema a bassa opacità.
+ * ====================================================================
+ * COMPONENTE: SFONDO ONDE ZEN (WavesBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna tre onde sinusoidali morbide e stratificate nella fascia inferiore
+ * e centrale dello schermo, usando il colore primario del tema a bassa opacità.
  */
 @Composable
 fun WavesBackground() {
@@ -431,13 +432,13 @@ fun WavesBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO ALVEARE ESAGONALE (HexagonBoardBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna su Canvas una tassellatura regolare ad esagoni a punta in alto,
-- ispirata alle plance dei giochi strategici da tavolo (es. Catan), con
-- tratto sottile al 6% di opacità per un effetto tecnico e ordinato.
+ * ====================================================================
+ * COMPONENTE: SFONDO ALVEARE ESAGONALE (HexagonBoardBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna su Canvas una tassellatura regolare ad esagoni a punta in alto,
+ * ispirata alle plance dei giochi strategici da tavolo (es. Catan), con
+ * tratto sottile al 6% di opacità per un effetto tecnico e ordinato.
  */
 @Composable
 fun HexagonBoardBackground() {
@@ -477,13 +478,13 @@ fun HexagonBoardBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO BERSAGLIO CONCENTRICO (ConcentricRingsBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna una serie di cerchi concentrici sottili che si irradiano dal centro
-- dello schermo sfumando progressivamente verso i bordi esterni, richiamando
-- un bersaglio di precisione o un radar minimalista Material You.
+ * ====================================================================
+ * COMPONENTE: SFONDO BERSAGLIO CONCENTRICO (ConcentricRingsBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna una serie di cerchi concentrici sottili che si irradiano dal centro
+ * dello schermo sfumando progressivamente verso i bordi esterni, richiamando
+ * un bersaglio di precisione o un radar minimalista Material You.
  */
 @Composable
 fun ConcentricRingsBackground() {
@@ -510,12 +511,12 @@ fun ConcentricRingsBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE: SFONDO SEGNAPUNTI '+' (PlusGridBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna una griglia regolare di piccoli simboli '+' minimalisti, evocando
-- la carta millimetrata tecnica e il gesto di aggiungere punti in partita.
+ * ====================================================================
+ * COMPONENTE: SFONDO SEGNAPUNTI '+' (PlusGridBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna una griglia regolare di piccoli simboli '+' minimalisti, evocando
+ * la carta millimetrata tecnica e il gesto di aggiungere punti in partita.
  */
 @Composable
 fun PlusGridBackground() {
@@ -552,103 +553,113 @@ fun PlusGridBackground() {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 1 ANIMATO: ICONE ANIMATE (AnimatedIconsBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Versione animata di [PatternedBackground]: fa scorrere lentamente l'intera
-- griglia di icone in diagonale usando `rememberOptionalInfiniteProgress`.
-- IL TRUCCO DEL LOOP INFINITO SENZA SCATTI (SEAMLESS LOOP):
-- Poiché l'intero contenitore è già ruotato di `-40f` gradi, una traslazione
-- pura lungo l'asse X locale (`translationX`) produce uno scorrimento diagonale
-- lungo la trama. Traslando esattamente di `2 * colStepDp`, al 100% del ciclo
-- ogni icona si sovrappone al millesimo di pixel alla sua gemella successiva,
-- eliminando qualsiasi scatto al riavvio dell'animazione.
+ * ====================================================================
+ * COMPONENTE 1 ANIMATO: ICONE ANIMATE (AnimatedIconsBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Versione animata di [PatternedBackground] basata su un unico `Canvas` con
+ * `rememberVectorPainter` (estremamente leggera per GPU e memoria rispetto a
+ * decine di `Icon` composable): le icone restano disposte in una griglia a
+ * mattoni sfalsata e ciascuna galleggia sul posto lungo una piccola ellisse,
+ * dondola dolcemente a pendolo e respira in scala e opacità in modo sfasato.
+ * Tutte le formule usano multipli interi di `2 * PI`, garantendo un loop
+ * infinito perfettamente fluido senza alcuno scatto al riavvio.
  */
 @Composable
 fun AnimatedIconsBackground(animate: Boolean = true) {
-    val icons = listOf(
-        Icons.Filled.VideogameAsset,
-        Icons.Filled.Style,
-        Icons.Filled.Tv,
-        Icons.Filled.EmojiEvents,
-        Icons.Filled.Timer,
-        Icons.Filled.WorkspacePremium,
-        Icons.Filled.Casino,
-        Icons.Filled.SportsEsports,
-        Icons.Filled.Extension,
-        Icons.Filled.Star,
-        Icons.Filled.FlashOn,
-    )
+    val icons = remember {
+        listOf(
+            Icons.Filled.VideogameAsset,
+            Icons.Filled.Style,
+            Icons.Filled.Tv,
+            Icons.Filled.EmojiEvents,
+            Icons.Filled.Timer,
+            Icons.Filled.WorkspacePremium,
+            Icons.Filled.Casino,
+            Icons.Filled.SportsEsports,
+            Icons.Filled.Extension,
+            Icons.Filled.Star,
+            Icons.Filled.FlashOn,
+        )
+    }
 
-    val iconSize = 36.dp
-    val horizontalSpacing = 43.dp
-    val verticalSpacing = 15.dp
-    val diagonalAngle = -40f
+    // Conversione singola dei vettori in Painter riutilizzabili per il disegno su Canvas
+    val painters = icons.map { rememberVectorPainter(image = it) }
 
-    val rowStepDp = iconSize + verticalSpacing
-    val colStepDp = iconSize + horizontalSpacing
+    val iconColor = MaterialTheme.colorScheme.onBackground
+    val tintFilter = remember(iconColor) { ColorFilter.tint(iconColor) }
 
-    val density = LocalDensity.current
-    // Il periodo esatto lungo l'asse X locale è pari a 2 colonne complete
-    val loopXSpanPx = with(density) { (colStepDp * 2).toPx() }
-
-    // Animazione lineare lenta (16 secondi per attraversare 2 colonne)
+    // Ciclo continuo rilassante di 12 secondi (loop perfetto su 2 * PI)
     val progressState = rememberOptionalInfiniteProgress(
         animate = animate,
-        durationMillis = 16000,
+        durationMillis = 12000,
         label = "AnimatedIconsTransition"
     )
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        // Margine extra generoso (+ 320.dp) per garantire copertura totale anche durante lo scorrimento
-        val diagonalDp = (hypot(maxWidth.value, maxHeight.value) + 320f).dp
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val progress = progressState.value
+        val angleRad = progress * 2.0 * PI
+        val w = size.width
+        val h = size.height
 
-        val rows = (ceil(diagonalDp.value / rowStepDp.value).toInt() + 2).coerceAtLeast(2)
-        val cols = (ceil(diagonalDp.value / colStepDp.value).toInt() + 4).coerceAtLeast(4)
+        // Scala armoniosa nelle anteprime compatte lasciando invariate le dimensioni reali su schermo
+        val densityScale = (size.minDimension / 300.dp.toPx()).coerceIn(0.55f, 1.0f)
 
-        // Griglia periodica (modulo 2 sulle colonne) per garantire un loop senza salti
-        val periodicGrid = remember(rows, cols) {
-            List(rows) { r ->
-                List(cols) { c ->
-                    val index = ((r % 3) * 4 + (c % 2) * 3 + (r / 3) * 2) % icons.size
-                    icons[index]
-                }
-            }
-        }
+        val iconSizePx = 34.dp.toPx() * densityScale
+        val halfIconPx = iconSizePx / 2f
+        val iconDrawSize = Size(iconSizePx, iconSizePx)
+        val colStepPx = 74.dp.toPx() * densityScale
+        val rowStepPx = 66.dp.toPx() * densityScale
+        val floatAmpXPx = 3.5.dp.toPx() * densityScale
+        val floatAmpYPx = 6.dp.toPx() * densityScale
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-            modifier = Modifier
-                .requiredSize(diagonalDp)
-                .graphicsLayer {
-                    rotationZ = diagonalAngle
-                    // 🧠 FISICA GRAPHICSLAYER (SKIP RECOMPOSITION & LAYOUT PHASES):
-                    // Leggiamo `progressState.value` ESCLUSIVAMENTE all'interno del blocco lambda di `graphicsLayer`.
-                    // In questo modo, Compose salta le fasi di Recomposition e di Layout, applicando la traslazione
-                    // direttamente sull'hardware GPU a 60/120fps senza mai rieseguire i cicli Kotlin di righe e colonne.
-                    translationX = -progressState.value * loopXSpanPx
-                }
-        ) {
-            for (row in 0 until rows) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
-                    modifier = if (row % 2 == 0) Modifier else Modifier.padding(start = 36.dp)
-                ) {
-                    for (col in 0 until cols) {
-                        val icon = periodicGrid[row][col]
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f),
-                            modifier = Modifier
-                                .size(iconSize)
-                                .graphicsLayer {
-                                    rotationZ = -diagonalAngle
-                                }
+        val rows = ceil(h / rowStepPx).toInt() + 1
+        val cols = ceil(w / colStepPx).toInt() + 2
+
+        for (row in 0 until rows) {
+            val baseY = row * rowStepPx + rowStepPx * 0.4f
+            // Sfalsamento "a muro di mattoni" sulle righe dispari
+            val rowOffsetX = if (row % 2 != 0) colStepPx * 0.5f else 0f
+
+            for (col in 0 until cols) {
+                val baseX = col * colStepPx + colStepPx * 0.25f - rowOffsetX
+
+                // Salta eventuali celle completamente fuori dal riquadro visibile
+                if (baseX < -iconSizePx || baseX > w + iconSizePx ||
+                    baseY < -iconSizePx || baseY > h + iconSizePx
+                ) continue
+
+                // Fase deterministica sfasata per cella: ogni icona si muove col proprio ritmo
+                val phase = row * 0.85 + col * 1.15
+                val direction = if ((row + col) % 2 == 0) 1f else -1f
+
+                // Galleggiamento ellittico morbido sul posto
+                val x = baseX + cos(angleRad + phase * 1.3).toFloat() * floatAmpXPx
+                val y = baseY + sin(angleRad + phase).toFloat() * floatAmpYPx
+
+                // Lieve inclinazione di riposo + oscillazione a pendolo (±11°)
+                val baseTilt = (((row * 7 + col * 13) % 11) - 5) * 1.6f
+                val angle = baseTilt + sin(angleRad + phase + 0.7).toFloat() * 11f * direction
+
+                // Respiro sincronizzato su scala (0.90f–1.08f) e opacità discreta (3.2%–8.0%)
+                val breath = 0.5f + 0.5f * sin(angleRad + phase * 0.9 - row * 0.3).toFloat()
+                val scale = 0.90f + 0.18f * breath
+                val alpha = 0.032f + 0.048f * breath
+
+                val iconIndex = (row * 5 + col * 3 + (row / 2) * 2) % painters.size
+                val painter = painters[iconIndex]
+
+                withTransform({
+                    translate(left = x, top = y)
+                    rotate(degrees = angle, pivot = Offset.Zero)
+                    scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
+                    translate(left = -halfIconPx, top = -halfIconPx)
+                }) {
+                    with(painter) {
+                        draw(
+                            size = iconDrawSize,
+                            alpha = alpha,
+                            colorFilter = tintFilter
                         )
                     }
                 }
@@ -658,15 +669,15 @@ fun AnimatedIconsBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 2 ANIMATO: NUMERI FLUTTUANTI (AnimatedNumbersBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna su Canvas nativo (tramite `nativeCanvas.drawText`) una costellazione
-- di numeri e punteggi (+1, 10, 100, +5, 7, 42, ecc.) che salgono lentamente
-- dal basso verso l'alto con un leggero ondeggiamento orizzontale e rotazione
-- armoniosa. Il margine esterno di 80.dp sopra e sotto assicura che ogni numero
-- esca completamente dall'area visibile prima di rientrare dal basso.
+ * ====================================================================
+ * COMPONENTE 2 ANIMATO: NUMERI FLUTTUANTI (AnimatedNumbersBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna su Canvas nativo (tramite `nativeCanvas.drawText`) una costellazione
+ * di numeri e punteggi (+1, 10, 100, +5, 7, 42, ecc.) che salgono lentamente
+ * dal basso verso l'alto con un leggero ondeggiamento orizzontale e rotazione
+ * armoniosa. Il margine esterno di 80.dp sopra e sotto assicura che ogni numero
+ * esca completamente dall'area visibile prima di rientrare dal basso.
  */
 @Composable
 fun AnimatedNumbersBackground(animate: Boolean = true) {
@@ -746,13 +757,13 @@ fun AnimatedNumbersBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 3 ANIMATO: LUCCIOLE / PARTICELLE (AnimatedParticlesBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna su Canvas 22 sfere morbide con effetto parallasse (particelle grandi più
-- luminose e veloci, particelle piccole più tenui e lente) basate sui colori
-- `primary` e `tertiary` del tema Material You, salendo dolcemente verso l'alto.
+ * ====================================================================
+ * COMPONENTE 3 ANIMATO: LUCCIOLE / PARTICELLE (AnimatedParticlesBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna su Canvas 22 sfere morbide con effetto parallasse (particelle grandi più
+ * luminose e veloci, particelle piccole più tenui e lente) basate sui colori
+ * `primary` e `tertiary` del tema Material You, salendo dolcemente verso l'alto.
  */
 @Composable
 fun AnimatedParticlesBackground(animate: Boolean = true) {
@@ -816,14 +827,14 @@ fun AnimatedParticlesBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 4 ANIMATO: ONDE VIVE (AnimatedWavesBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Versione fluida e animata di [WavesBackground]: fa scorrere continuamente
-- la fase delle tre onde sinusoidali sul fondo dello schermo in un loop
-- perfetto (variazione di fase esatta di `2 * PI`), creando l'effetto di una
-- marea calma e rilassante.
+ * ====================================================================
+ * COMPONENTE 4 ANIMATO: ONDE VIVE (AnimatedWavesBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Versione fluida e animata di [WavesBackground]: fa scorrere continuamente
+ * la fase delle tre onde sinusoidali sul fondo dello schermo in un loop
+ * perfetto (variazione di fase esatta di `2 * PI`), creando l'effetto di una
+ * marea calma e rilassante.
  */
 @Composable
 fun AnimatedWavesBackground(animate: Boolean = true) {
@@ -878,13 +889,13 @@ fun AnimatedWavesBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 5 ANIMATO: AURORA VIVA (AnimatedAuroraBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Versione viva di [AuroraGradientBackground]: i due bagliori radiali
-- Material You (`primary` e `tertiary`) orbitano lentamente lungo traiettorie
-- ellittiche morbide e modulano dolcemente il loro raggio (effetto "respiro").
+ * ====================================================================
+ * COMPONENTE 5 ANIMATO: AURORA VIVA (AnimatedAuroraBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Versione viva di [AuroraGradientBackground]: i due bagliori radiali
+ * Material You (`primary` e `tertiary`) orbitano lentamente lungo traiettorie
+ * ellittiche morbide e modulano dolcemente il loro raggio (effetto "respiro").
  */
 @Composable
 fun AnimatedAuroraBackground(animate: Boolean = true) {
@@ -930,13 +941,13 @@ fun AnimatedAuroraBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 6 ANIMATO: STELLE E SCINTILLE (AnimatedStarsBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna su Canvas una costellazione di stelle a 4 punte (scintille di vittoria)
-- che pulsano lentamente di dimensione e luminosità in modo sfasato, creando
-- un'atmosfera elegante e festosa ma sempre discreta (opacità max 11%).
+ * ====================================================================
+ * COMPONENTE 6 ANIMATO: STELLE E SCINTILLE (AnimatedStarsBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna su Canvas una costellazione di stelle a 4 punte (scintille di vittoria)
+ * che pulsano lentamente di dimensione e luminosità in modo sfasato, creando
+ * un'atmosfera elegante e festosa ma sempre discreta (opacità max 11%).
  */
 @Composable
 fun AnimatedStarsBackground(animate: Boolean = true) {
@@ -1007,13 +1018,13 @@ fun AnimatedStarsBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 7 ANIMATO: ALVEARE VIVO (AnimatedHexagonsBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Versione animata di [HexagonBoardBackground]: oltre al reticolato esagonale,
-- illumina e spegne dolcemente singole caselle della plancia secondo un'onda
-- diagonale continua e sfasata, simulando una mappa strategica interattiva.
+ * ====================================================================
+ * COMPONENTE 7 ANIMATO: ALVEARE VIVO (AnimatedHexagonsBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Versione animata di [HexagonBoardBackground]: oltre al reticolato esagonale,
+ * illumina e spegne dolcemente singole caselle della plancia secondo un'onda
+ * diagonale continua e sfasata, simulando una mappa strategica interattiva.
  */
 @Composable
 fun AnimatedHexagonsBackground(animate: Boolean = true) {
@@ -1077,13 +1088,13 @@ fun AnimatedHexagonsBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 8 ANIMATO: ONDE RADAR / IMPULSI (AnimatedRingsBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Genera 5 anelli concentrici che nascono dal centro dello schermo, si espandono
-- verso i bordi e sfumano gradualmente fino a scomparire (alpha = 0) prima di
-- ricominciare dal centro in un ciclo infinito perfettamente continuo.
+ * ====================================================================
+ * COMPONENTE 8 ANIMATO: ONDE RADAR / IMPULSI (AnimatedRingsBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Genera 5 anelli concentrici che nascono dal centro dello schermo, si espandono
+ * verso i bordi e sfumano gradualmente fino a scomparire (alpha = 0) prima di
+ * ricominciare dal centro in un ciclo infinito perfettamente continuo.
  */
 @Composable
 fun AnimatedRingsBackground(animate: Boolean = true) {
@@ -1121,13 +1132,13 @@ fun AnimatedRingsBackground(animate: Boolean = true) {
 }
 
 /**
-- ====================================================================
-- COMPONENTE 9 ANIMATO: FORME MATERIAL / PEDINE (AnimatedShapesBackground)
-- ====================================================================
-- 🧠 SPIEGAZIONE DIDATTICA:
-- Disegna una costellazione di forme geometriche tipiche del linguaggio
-- Material 3 Expressive e delle pedine da tavolo (cerchi, quadrati arrotondati,
-- pillole e triangoli) che salgono lentamente ruotando su se stesse.
+ * ====================================================================
+ * COMPONENTE 9 ANIMATO: FORME MATERIAL / PEDINE (AnimatedShapesBackground)
+ * ====================================================================
+ * 🧠 SPIEGAZIONE DIDATTICA:
+ * Disegna una costellazione di forme geometriche tipiche del linguaggio
+ * Material 3 Expressive e delle pedine da tavolo (cerchi, quadrati arrotondati,
+ * pillole e triangoli) che salgono lentamente ruotando su se stesse.
  */
 @Composable
 fun AnimatedShapesBackground(animate: Boolean = true) {
@@ -1235,7 +1246,7 @@ fun AnimatedShapesBackground(animate: Boolean = true) {
 }
 
 /**
-- Modello dati immutabile per ciascun numero fluttuante disegnato su Canvas.
+ * Modello dati immutabile per ciascun numero fluttuante disegnato su Canvas.
  */
 private data class NumberParticle(
     val label: String,
@@ -1249,7 +1260,7 @@ private data class NumberParticle(
 )
 
 /**
-- Modello dati immutabile per ciascuna particella luminosa (lucciola) su Canvas.
+ * Modello dati immutabile per ciascuna particella luminosa (lucciola) su Canvas.
  */
 private data class GlowParticle(
     val xRatio: Float,
@@ -1263,7 +1274,7 @@ private data class GlowParticle(
 )
 
 /**
-- Modello dati immutabile per ciascuna stella a 4 punte su Canvas.
+ * Modello dati immutabile per ciascuna stella a 4 punte su Canvas.
  */
 private data class StarParticle(
     val xRatio: Float,
@@ -1277,7 +1288,7 @@ private enum class ShapeKind {
 }
 
 /**
-- Modello dati immutabile per ciascuna forma geometrica fluttuante su Canvas.
+ * Modello dati immutabile per ciascuna forma geometrica fluttuante su Canvas.
  */
 private data class ShapeParticle(
     val kind: ShapeKind,
