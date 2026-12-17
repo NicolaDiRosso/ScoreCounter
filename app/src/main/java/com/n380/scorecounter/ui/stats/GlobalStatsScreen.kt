@@ -48,6 +48,7 @@ import com.n380.scorecounter.model.getHistoricalTestaATesta
 import com.n380.scorecounter.model.getWinnerFormattedNames
 import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
+import com.n380.scorecounter.ui.common.ExpandableChevronBadge
 import com.n380.scorecounter.ui.common.formatDate // Per mostrare la data nelle card espanse
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -901,11 +902,6 @@ private fun UnifiedGlobalStatCard(
     emptyMessage: String = ""
 ) {
     val haptic = LocalHapticFeedback.current
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "stat_card_arrow_rotation"
-    )
 
     // Forma condivisa tra ritaglio del ripple (.clip) e contenitore Card
     val cardShape = RoundedCornerShape(20.dp)
@@ -949,23 +945,9 @@ private fun UnifiedGlobalStatCard(
                         .padding(end = 8.dp)
                 )
                 if (onToggleExpand != null) {
-                    // Indicatore circolare con freccia rotante coerente con lo stile dell'app
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.size(22.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.ExpandMore,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .rotate(arrowRotation)
-                            )
-                        }
-                    }
+                    // 🧠 REFACTORING: Eredita il componente condiviso `ExpandableChevronBadge` (principio DRY).
+                    // Uniforma la freccia rotante in un badge tonale circolare coerente con HomeScreen e AppInfoDialog.
+                    ExpandableChevronBadge(isExpanded = isExpanded)
                 }
             }
 

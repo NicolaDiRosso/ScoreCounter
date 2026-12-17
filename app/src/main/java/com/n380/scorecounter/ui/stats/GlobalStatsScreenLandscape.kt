@@ -1,9 +1,6 @@
 package com.n380.scorecounter.ui.stats
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,7 +24,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -49,6 +45,7 @@ import com.n380.scorecounter.model.getHistoricalTestaATesta
 import com.n380.scorecounter.model.getWinnerFormattedNames
 import com.n380.scorecounter.model.getWinnerNames
 import com.n380.scorecounter.ui.common.AutoResizedText
+import com.n380.scorecounter.ui.common.ExpandableChevronBadge
 import com.n380.scorecounter.ui.common.formatDate
 import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -774,11 +771,6 @@ private fun UnifiedGlobalStatCardLandscape(
     emptyMessage: String = ""
 ) {
     val haptic = LocalHapticFeedback.current
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "land_stat_card_arrow_rotation"
-    )
 
     // Forma condivisa tra ritaglio del ripple (.clip) e contenitore Card
     val cardShape = RoundedCornerShape(18.dp)
@@ -820,23 +812,9 @@ private fun UnifiedGlobalStatCardLandscape(
                         .padding(end = 6.dp)
                 )
                 if (onToggleExpand != null) {
-                    // Indicatore circolare con freccia rotante coerente con lo stile dell'app
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.size(22.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.ExpandMore,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .rotate(arrowRotation)
-                            )
-                        }
-                    }
+                    // 🧠 REFACTORING: Eredita il componente condiviso `ExpandableChevronBadge` (principio DRY).
+                    // Uniforma la freccia rotante in un badge tonale circolare coerente con HomeScreen e AppInfoDialog.
+                    ExpandableChevronBadge(isExpanded = isExpanded)
                 }
             }
 

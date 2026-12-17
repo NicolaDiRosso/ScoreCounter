@@ -21,7 +21,6 @@
     import androidx.compose.foundation.ExperimentalFoundationApi // Supporto a combinedClickable sul grafico
     import androidx.compose.foundation.combinedClickable // Tap e pressione prolungata sul mini-grafico
     import androidx.compose.foundation.layout.* // Layout di base (Box, Row, Column, Spacer, Padding, Alignment)
-    import androidx.compose.foundation.shape.CircleShape // Forma circolare per il pulsante chevron
     import androidx.compose.foundation.shape.RoundedCornerShape // Angoli arrotondati Material 3 Expressive
     import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
     import androidx.compose.material.icons.filled.Delete // Icona eliminazione partita
@@ -63,6 +62,7 @@
     import com.n380.scorecounter.model.getWinnerFormattedNames // Formattazione nomi vincitori
     import com.n380.scorecounter.model.getWinnerNames // Lista nomi vincitori
     import com.n380.scorecounter.ui.common.AutoResizedText
+    import com.n380.scorecounter.ui.common.ExpandableChevronBadge
     import com.n380.scorecounter.ui.common.ScoreChart
     import com.n380.scorecounter.ui.common.buildMatchShareText
     import com.n380.scorecounter.ui.common.formatDate
@@ -127,13 +127,6 @@
         )
 
         val cardBorderWidth = if (isPinActionMode) 2.dp else 1.dp
-
-        // Rotazione fluida (0° -> 180°) della freccia di espansione
-        val chevronRotation by animateFloatAsState(
-            targetValue = if (expanded) 180f else 0f,
-            animationSpec = tween(220),
-            label = "historyChevronRotation"
-        )
 
         val cardCornerRadius = if (compact) 16.dp else 18.dp
         // Padding differenziato (orizzontale più ampio, verticale compatto) per ridurre
@@ -410,23 +403,14 @@
                             }
                         }
 
-                        // Indicatore circolare con freccia rotante
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            modifier = Modifier.size(if (compact) 22.dp else 26.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.ExpandMore,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .size(if (compact) 16.dp else 18.dp)
-                                        .graphicsLayer { rotationZ = chevronRotation }
-                                )
-                            }
-                        }
+                        // 🧠 REFACTORING: Eredita il componente condiviso `ExpandableChevronBadge` (principio DRY).
+                        // Sostituita la superficie custom con il badge tonale unificato con rotazione fluida.
+                        ExpandableChevronBadge(
+                            isExpanded = expanded,
+                            size = if (compact) 22.dp else 26.dp,
+                            iconSize = if (compact) 16.dp else 18.dp,
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        )
                     }
                 }
 
