@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource // 🌍 I18N: Import per il sistema di traduzione nativo Android
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -466,7 +467,10 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_cecchino),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_punti_positivi, punti),
+                                            valueText = stringResource(
+                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
+                                                punti
+                                            ),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
@@ -490,7 +494,10 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_gambero),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_punti_negativi, punti),
+                                            valueText = stringResource(
+                                                if (match.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
+                                                punti
+                                            ),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
@@ -502,7 +509,10 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_fenice),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_punti_positivi, punti),
+                                            valueText = stringResource(
+                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
+                                                punti
+                                            ),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
@@ -514,7 +524,7 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_dittatore),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_turni, turni),
+                                            valueText = pluralStringResource(R.plurals.plural_turni, turni, turni),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
@@ -526,7 +536,7 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_predatore),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_sorpassi, sorpassi),
+                                            valueText = pluralStringResource(R.plurals.plural_sorpassi, sorpassi, sorpassi),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }
@@ -550,7 +560,7 @@ fun MatchAnalysisOverlay(
                                             title = stringResource(R.string.premio_lumaca),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_variazioni, variazioni),
+                                            valueText = pluralStringResource(R.plurals.plural_variazioni, variazioni, variazioni),
                                             modifier = Modifier.padding(horizontal = 4.dp)
                                         )
                                     }

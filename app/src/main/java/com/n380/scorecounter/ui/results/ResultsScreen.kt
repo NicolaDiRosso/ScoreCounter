@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per la traduzione
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
@@ -774,7 +775,10 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_cecchino), // 🌍 I18N
                                             playerName = sniperPlayer.name,
                                             playerColorInt = sniperPlayer.color,
-                                            valueText = stringResource(R.string.label_punti_positivi, maxJump), // 🌍 I18N: Placeholder %d
+                                            valueText = stringResource(
+                                                if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
+                                                maxJump
+                                            ), // 🌍 I18N: Placeholder %d
                                             modifier = staggeredModifier(rankedPlayers.size + 3).padding(
                                                 horizontal = 4.dp
                                             )
@@ -810,7 +814,10 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_gambero), // 🌍 I18N
                                             playerName = gamberoPlayer.name,
                                             playerColorInt = gamberoPlayer.color,
-                                            valueText = stringResource(R.string.label_punti_negativi, pointsLost), // 🌍 I18N: Placeholder %d
+                                            valueText = stringResource(
+                                                if (viewModel.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
+                                                pointsLost
+                                            ), // 🌍 I18N: Placeholder %d
                                             modifier = staggeredModifier(rankedPlayers.size + 5).padding(
                                                 horizontal = 4.dp
                                             )
@@ -828,7 +835,10 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_fenice), // 🌍 I18N
                                             playerName = comebackPlayer.name,
                                             playerColorInt = comebackPlayer.color,
-                                            valueText = stringResource(R.string.label_punti_positivi, recoveryPoints), // 🌍 I18N: Placeholder %d
+                                            valueText = stringResource(
+                                                if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
+                                                recoveryPoints
+                                            ), // 🌍 I18N: Placeholder %d
                                             modifier = staggeredModifier(rankedPlayers.size + 6).padding(
                                                 horizontal = 4.dp
                                             )
@@ -846,7 +856,7 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_dittatore),
                                             playerName = dictatorPlayer.name,
                                             playerColorInt = dictatorPlayer.color,
-                                            valueText = stringResource(R.string.label_turni, turns),
+                                            valueText = pluralStringResource(R.plurals.plural_turni, turns, turns),
                                             modifier = staggeredModifier(rankedPlayers.size + 7).padding(
                                                 horizontal = 4.dp
                                             )
@@ -864,7 +874,7 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_predatore),
                                             playerName = predatorPlayer.name,
                                             playerColorInt = predatorPlayer.color,
-                                            valueText = stringResource(R.string.label_sorpassi, overtakes),
+                                            valueText = pluralStringResource(R.plurals.plural_sorpassi, overtakes, overtakes),
                                             modifier = staggeredModifier(rankedPlayers.size + 8).padding(
                                                 horizontal = 4.dp
                                             )
@@ -900,7 +910,7 @@ fun ResultsScreen(
                                             title = stringResource(R.string.premio_lumaca),
                                             playerName = snailPlayer.name,
                                             playerColorInt = snailPlayer.color,
-                                            valueText = stringResource(R.string.label_variazioni, variations),
+                                            valueText = pluralStringResource(R.plurals.plural_variazioni, variations, variations),
                                             modifier = staggeredModifier(rankedPlayers.size + 10).padding(
                                                 horizontal = 4.dp
                                             )

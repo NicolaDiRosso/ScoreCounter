@@ -132,7 +132,8 @@ fun buildMatchShareText(
             appendLine("*$cleanAwardsHeader*")
 
             cecchinoData?.let { (name, value) ->
-                appendLine("🎯 *${context.getString(R.string.premio_cecchino)}:* $name (+$value $pointsSuffix)")
+                val prefix = if (isLowestScoreWins) "-" else "+"
+                appendLine("🎯 *${context.getString(R.string.premio_cecchino)}:* $name ($prefix$value $pointsSuffix)")
             }
 
             inarrestabileData?.let { (name, value) ->
@@ -140,19 +141,21 @@ fun buildMatchShareText(
             }
 
             gamberoData?.let { (name, value) ->
-                appendLine("🦞 *${context.getString(R.string.premio_gambero)}:* $name (-$value $pointsSuffix)")
+                val prefix = if (isLowestScoreWins) "+" else "-"
+                appendLine("🦞 *${context.getString(R.string.premio_gambero)}:* $name ($prefix$value $pointsSuffix)")
             }
 
             feniceData?.let { (name, value) ->
-                appendLine("🦅 *${context.getString(R.string.premio_fenice)}:* $name (+$value $pointsSuffix)")
+                val prefix = if (isLowestScoreWins) "-" else "+"
+                appendLine("🦅 *${context.getString(R.string.premio_fenice)}:* $name ($prefix$value $pointsSuffix)")
             }
 
             dittatoreData?.let { (name, value) ->
-                appendLine("👑 *${context.getString(R.string.premio_dittatore)}:* $name (${context.getString(R.string.label_turni, value)})")
+                appendLine("👑 *${context.getString(R.string.premio_dittatore)}:* $name (${context.resources.getQuantityString(R.plurals.plural_turni, value, value)})")
             }
 
             predatoreData?.let { (name, value) ->
-                appendLine("🐺 *${context.getString(R.string.premio_predatore)}:* $name (${context.getString(R.string.label_sorpassi, value)})")
+                appendLine("🐺 *${context.getString(R.string.premio_predatore)}:* $name (${context.resources.getQuantityString(R.plurals.plural_sorpassi, value, value)})")
             }
 
             testaATestaData?.let { (p1Name, p2Name) ->
@@ -160,11 +163,7 @@ fun buildMatchShareText(
             }
 
             lumacaData?.let { (name, value) ->
-                val variationsText = if (value == 1) {
-                    context.getString(R.string.label_una_variazione)
-                } else {
-                    context.getString(R.string.label_variazioni, value)
-                }
+                val variationsText = context.resources.getQuantityString(R.plurals.plural_variazioni, value, value)
                 appendLine("🐌 *${context.getString(R.string.premio_lumaca)}:* $name ($variationsText)")
             }
 

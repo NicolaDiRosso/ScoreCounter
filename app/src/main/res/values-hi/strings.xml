@@ -270,23 +270,23 @@
     <string name="titolo_guida_premi">पुरस्कार मार्गदर्शिका</string>
 
     <string name="titolo_cecchino_guida">🎯 स्नाइपर (The Sniper)</string>
-    <string name="msg_cecchino">उस खिलाड़ी को दिया जाता है जो एक ही बार में अंकों में सबसे बड़ी एकल सकारात्मक छलांग लगाता है।</string>
+    <string name="msg_cecchino">उस खिलाड़ी को दिया जाता है जो एक ही मोड़ में अंकों की सबसे अच्छी बढ़त या वापसी हासिल करता है।</string>
     <string name="premio_cecchino">स्नाइपर</string>
 
-    <string name="titolo_inarrestabile_guida">🔥 अजेय (The Unstoppable)</string>
+    <string name="titolo_inarrestabile_guida">🔥 आग लगाने वाला (The Arsonist)</string>
     <string name="msg_inarrestabile">उस खिलाड़ी को दिया जाता है जो लगातार \'On Fire\' कॉम्बो को सबसे अधिक बार ट्रिगर करता है।</string>
-    <string name="premio_inarrestabile">अजेय</string>
+    <string name="premio_inarrestabile">आग लगाने वाला</string>
 
     <string name="titolo_gambero_guida">🦞 केंकड़ा (The Crawfish)</string>
-    <string name="msg_gambero">उस खिलाड़ी को दिया जाता है जो मैच में नकारात्मक अंकों की सबसे बड़ी कुल मात्रा संचित करता है।</string>
+    <string name="msg_gambero">उस खिलाड़ी को दिया जाता है जिसका मैच के दौरान स्कोर में सबसे अधिक गिरावट होती है।</string>
     <string name="premio_gambero">केंकड़ा</string>
 
     <string name="titolo_fenice_guida">🦅 फिनिक्स (The Phoenix)</string>
-    <string name="msg_fenice">सबसे शानदार वापसी करने वाले खिलाड़ी को दिया जाता है, जिसकी गणना उसके सबसे कम अंक और अंतिम स्कोर के बीच की जाती है।</string>
+    <string name="msg_fenice">सबसे शानदार वापसी करने वाले खिलाड़ी को दिया जाता है, जिसकी गणना उसके सबसे खराब स्कोर से अंतिम परिणाम तक की जाती है।</string>
     <string name="premio_fenice">फिनिक्स</string>
 
     <string name="titolo_dittatore_guida">👑 तानाशाह</string>
-    <string name="msg_dittatore">उस खिलाड़ी को दिया जाता है जो प्रथम स्थान पर सबसे अधिक मोड़ बिताता है (टाई के मामले में, उच्चतम अंतिम स्कोर वाला)।</string>
+    <string name="msg_dittatore">उस खिलाड़ी को दिया जाता है जो प्रथम स्थान पर सबसे अधिक मोड़ बिताता है (टाई के मामले में, सर्वश्रेष्ठ अंतिम स्कोर वाला)।</string>
     <string name="premio_dittatore">तानाशाह</string>
 
     <string name="titolo_predatore_guida">🐺 शिकारी</string>
@@ -310,10 +310,22 @@
     <string name="label_punti_positivi">+%d अंक</string>
     <string name="label_punti_negativi">-%d अंक</string>
     <string name="label_combo">x%d</string>
-    <string name="label_turni">%d बारी</string>
-    <string name="label_sorpassi">%d ओवरटेक</string>
-    <string name="label_variazioni">%d बदलाव</string>
-    <string name="label_una_variazione">1 बदलाव</string>
+    <plurals name="plural_sorpassi">
+        <item quantity="one">%d ओवरटेक</item>
+        <item quantity="other">%d ओवरटेक</item>
+    </plurals>
+    <plurals name="plural_turni">
+        <item quantity="one">%d बारी</item>
+        <item quantity="other">%d बारी</item>
+    </plurals>
+    <plurals name="plural_variazioni">
+        <item quantity="one">%d बदलाव</item>
+        <item quantity="other">%d बदलाव</item>
+    </plurals>
+    <plurals name="plural_volte_on_fire">
+        <item quantity="one">%d बार On Fire</item>
+        <item quantity="other">%d बार On Fire</item>
+    </plurals>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s और %2$s</string>
 
@@ -359,7 +371,7 @@
     <string name="label_giocata_il">📅 इस तारीख को खेला गया: %s</string>
     <string name="msg_nessuna_partita_cronometrata">कोई समयबद्ध मैच नहीं है।</string>
 
-    <string name="titolo_dittatore">👑 तानाशाह (The Dictator)</string>
+    <string name="titolo_dittatore">👑 मैच प्रभुत्वशाली</string>
     <string name="label_ha_dominato_in">\'%s\' में दबदबा बनाया</string>
     <string name="label_dal_secondo_posto">दूसरे स्थान से</string>
     <string name="label_data_dominio">📅 दबदबा बनाने की तारीख: %s</string>

@@ -298,23 +298,23 @@
     <string name="titolo_guida_premi">Awards guide</string>
 
     <string name="titolo_cecchino_guida">🎯 The sniper</string>
-    <string name="msg_cecchino">Awarded to the player who makes the largest single positive jump in points.</string>
+    <string name="msg_cecchino">Awarded to the player who achieves the best score gain or recovery in a single turn.</string>
     <string name="premio_cecchino">The sniper</string>
 
-    <string name="titolo_inarrestabile_guida">🔥 The unstoppable</string>
+    <string name="titolo_inarrestabile_guida">🔥 The arsonist</string>
     <string name="msg_inarrestabile">Awarded to the player who triggers the consecutive \'On Fire\' combo the most times.</string>
-    <string name="premio_inarrestabile">The unstoppable</string>
+    <string name="premio_inarrestabile">The arsonist</string>
 
     <string name="titolo_gambero_guida">🦞 The crawfish</string>
-    <string name="msg_gambero">Awarded to the player who accumulates the highest total of negative points in the match.</string>
+    <string name="msg_gambero">Awarded to the player who suffers the greatest total score worsening during the match.</string>
     <string name="premio_gambero">The crawfish</string>
 
     <string name="titolo_fenice_guida">🦅 The phoenix</string>
-    <string name="msg_fenice">Awarded to the player with the most epic comeback, calculated between their lowest point and the final score.</string>
+    <string name="msg_fenice">Awarded to the player with the most epic comeback, calculated from their worst point to the final result.</string>
     <string name="premio_fenice">The phoenix</string>
 
     <string name="titolo_dittatore_guida">👑 The dictator</string>
-    <string name="msg_dittatore">Awarded to the player who spends the most turns in 1st position (in case of a tie, the one with the highest final score).</string>
+    <string name="msg_dittatore">Awarded to the player who spends the most turns in 1st position (in case of a tie, the one with the best final score).</string>
     <string name="premio_dittatore">The dictator</string>
 
     <string name="titolo_predatore_guida">🐺 The predator</string>
@@ -338,10 +338,22 @@
     <string name="label_punti_positivi">+%d pt</string>
     <string name="label_punti_negativi">-%d pt</string>
     <string name="label_combo">x%d</string>
-    <string name="label_turni">%d turns</string>
-    <string name="label_sorpassi">%d overtakes</string>
-    <string name="label_variazioni">%d variations</string>
-    <string name="label_una_variazione">1 variation</string>
+    <plurals name="plural_sorpassi">
+        <item quantity="one">1 overtake</item>
+        <item quantity="other">%d overtakes</item>
+    </plurals>
+    <plurals name="plural_turni">
+        <item quantity="one">1 turn</item>
+        <item quantity="other">%d turns</item>
+    </plurals>
+    <plurals name="plural_variazioni">
+        <item quantity="one">1 variation</item>
+        <item quantity="other">%d variations</item>
+    </plurals>
+    <plurals name="plural_volte_on_fire">
+        <item quantity="one">1 time On Fire</item>
+        <item quantity="other">%d times On Fire</item>
+    </plurals>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 
@@ -387,7 +399,7 @@
     <string name="label_giocata_il">📅 Played on: %s</string>
     <string name="msg_nessuna_partita_cronometrata">No timed matches.</string>
 
-    <string name="titolo_dittatore">👑 The dictator</string>
+    <string name="titolo_dittatore">👑 Match dominator</string>
     <string name="label_ha_dominato_in">Dominated in \'%s\'</string>
     <string name="label_dal_secondo_posto">from 2nd place</string>
     <string name="label_data_dominio">📅 Domination date: %s</string>

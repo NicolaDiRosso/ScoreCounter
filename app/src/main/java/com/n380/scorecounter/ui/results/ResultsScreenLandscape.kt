@@ -28,7 +28,9 @@
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import androidx.compose.ui.platform.LocalContext
     import androidx.compose.ui.platform.LocalHapticFeedback
-    import androidx.compose.ui.res.stringResource
+    import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.graphics.Color
@@ -544,7 +546,7 @@
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
                                                         valueText = stringResource(
-                                                            R.string.label_punti_positivi,
+                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
                                                             data.second
                                                         )
                                                     )
@@ -570,7 +572,7 @@
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
                                                         valueText = stringResource(
-                                                            R.string.label_punti_negativi,
+                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
                                                             data.second
                                                         )
                                                     )
@@ -583,7 +585,7 @@
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
                                                         valueText = stringResource(
-                                                            R.string.label_punti_positivi,
+                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
                                                             data.second
                                                         )
                                                     )
@@ -595,8 +597,9 @@
                                                         title = stringResource(R.string.premio_dittatore),
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            R.string.label_turni,
+                                                        valueText = pluralStringResource(
+                                                            R.plurals.plural_turni,
+                                                            data.second,
                                                             data.second
                                                         )
                                                     )
@@ -608,8 +611,9 @@
                                                         title = stringResource(R.string.premio_predatore),
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            R.string.label_sorpassi,
+                                                        valueText = pluralStringResource(
+                                                            R.plurals.plural_sorpassi,
+                                                            data.second,
                                                             data.second
                                                         )
                                                     )
@@ -635,8 +639,9 @@
                                                         title = stringResource(R.string.premio_lumaca),
                                                         playerName = data.first.name,
                                                         playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            R.string.label_variazioni,
+                                                        valueText = pluralStringResource(
+                                                            R.plurals.plural_variazioni,
+                                                            data.second,
                                                             data.second
                                                         )
                                                     )

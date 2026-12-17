@@ -7,11 +7,9 @@ import androidx.compose.foundation.BorderStroke // Per i bordi del dock e delle 
 import androidx.compose.foundation.clickable // Per rendere le card interattive
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
@@ -24,11 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate // Per ruotare fluidamente la freccia di espansione
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Per il feedback tattile al click
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource // Import fondamentale per la lettura dei dizionari XML
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,7 +116,7 @@ fun GlobalStatsScreen(
 
     // 4. RECORD DI PUNTI (Il punteggio più alto mai registrato da un vincitore):
     // maxByOrNull scansiona tutto lo storico e trova LA PARTITA in cui 'winningScore' era il più alto in assoluto.
-    val highestScoreRecord = viewModel.history.maxByOrNull { it.winningScore }
+    val highestScoreRecord = viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
 
     // 5. LA PARTITA INFINITA (La partita più lunga in assoluto)
     // 1. filter: Filtriamo lo storico tenendo SOLO le partite che hanno almeno 1 secondo (ignoriamo quelle finite subito).
@@ -132,14 +130,19 @@ fun GlobalStatsScreen(
     val dictatorMatch = viewModel.history
         .filter { it.allPlayers.size >= 2 }
         .maxByOrNull { match ->
-            // Essendo la lista già ordinata per punteggio durante il salvataggio,
-            // il 1° è sempre allPlayers[0] e il 2° è sempre allPlayers[1]
-            match.allPlayers[0].score - match.allPlayers[1].score
+            if (match.isLowestScoreWins) {
+                match.allPlayers[1].score - match.allPlayers[0].score
+            } else {
+                match.allPlayers[0].score - match.allPlayers[1].score
+            }
         }
 
-    // Calcoliamo e salviamo in memoria di quanti punti esatti è stato questo distacco record
     val dictatorMargin = if (dictatorMatch != null) {
-        dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+        if (dictatorMatch.isLowestScoreWins) {
+            dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
+        } else {
+            dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+        }
     } else 0
 
     // ====================================================================
@@ -627,7 +630,8 @@ fun GlobalStatsScreen(
                                             }
                                         } else null,
                                         metricText = if (hasDictator) {
-                                            "+$dictatorMargin${stringResource(R.string.suffix_pt)}"
+                                            val sign = if (dictatorMatch?.isLowestScoreWins == true) "-" else "+"
+                                            "$sign$dictatorMargin${stringResource(R.string.suffix_pt)}"
                                         } else null,
                                         metricSubLabel = if (hasDictator) {
                                             stringResource(R.string.label_dal_secondo_posto)
@@ -661,7 +665,11 @@ fun GlobalStatsScreen(
                                         } else null,
                                         metricText = if (hasArsonist) "${topArsonist?.value}" else null,
                                         metricSubLabel = if (hasArsonist) {
-                                            stringResource(R.string.label_volte_on_fire)
+                                            pluralStringResource(
+                                                R.plurals.plural_volte_on_fire,
+                                                topArsonist?.value ?: 0,
+                                                topArsonist?.value ?: 0
+                                            )
                                         } else null,
                                         metricAccentColor = Color(0xFFF3AF38),
                                         expandedDateText = if (hasArsonist) {
@@ -685,7 +693,7 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalSniper.first.title
                                             ),
-                                            metricText = "+${globalSniper.third}${stringResource(R.string.suffix_pt)}",
+                                            metricText = "${if (globalSniper.first.isLowestScoreWins) "-" else "+"}${globalSniper.third}${stringResource(R.string.suffix_pt)}",
                                             expandedDescription = stringResource(R.string.desc_miglior_cecchino),
                                             expandedDateText = stringResource(
                                                 R.string.label_giocata_il,
@@ -709,7 +717,7 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalCrab.first.title
                                             ),
-                                            metricText = "-${globalCrab.third}${stringResource(R.string.suffix_pt)}",
+                                            metricText = "${if (globalCrab.first.isLowestScoreWins) "+" else "-"}${globalCrab.third}${stringResource(R.string.suffix_pt)}",
                                             metricAccentColor = MaterialTheme.colorScheme.error,
                                             expandedDescription = stringResource(R.string.desc_re_gamberi),
                                             expandedDateText = stringResource(
@@ -734,7 +742,7 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalPhoenix.first.title
                                             ),
-                                            metricText = "+${globalPhoenix.third}${stringResource(R.string.suffix_pt)}",
+                                            metricText = "${if (globalPhoenix.first.isLowestScoreWins) "-" else "+"}${globalPhoenix.third}${stringResource(R.string.suffix_pt)}",
                                             expandedDescription = stringResource(R.string.desc_fenice_suprema),
                                             expandedDateText = stringResource(
                                                 R.string.label_giocata_il,
@@ -758,7 +766,11 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalDictator.first.title
                                             ),
-                                            metricText = "${globalDictator.third} turni",
+                                            metricText = pluralStringResource(
+                                                R.plurals.plural_turni,
+                                                globalDictator.third,
+                                                globalDictator.third
+                                            ),
                                             expandedDescription = stringResource(R.string.desc_dittatore_assoluto),
                                             expandedDateText = stringResource(
                                                 R.string.label_giocata_il,
@@ -782,7 +794,11 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalPredator.first.title
                                             ),
-                                            metricText = "${globalPredator.third} sorpassi",
+                                            metricText = pluralStringResource(
+                                                R.plurals.plural_sorpassi,
+                                                globalPredator.third,
+                                                globalPredator.third
+                                            ),
                                             expandedDescription = stringResource(R.string.desc_predatore_alfa),
                                             expandedDateText = stringResource(
                                                 R.string.label_giocata_il,
@@ -806,7 +822,11 @@ fun GlobalStatsScreen(
                                                 R.string.label_in_partita,
                                                 globalSnail.first.title
                                             ),
-                                            metricText = "${globalSnail.third} var.",
+                                            metricText = pluralStringResource(
+                                                R.plurals.plural_variazioni,
+                                                globalSnail.third,
+                                                globalSnail.third
+                                            ),
                                             expandedDescription = stringResource(R.string.desc_lumaca_d_oro),
                                             expandedDateText = stringResource(
                                                 R.string.label_giocata_il,

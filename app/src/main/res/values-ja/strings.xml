@@ -270,23 +270,23 @@
     <string name="titolo_guida_premi">受賞ガイド</string>
 
     <string name="titolo_cecchino_guida">🎯 スナイパー</string>
-    <string name="msg_cecchino">1回で最も高いプラス加点を獲得したプレイヤーに贈られます。</string>
+    <string name="msg_cecchino">1ターンで最も優れた得点獲得または挽回を達成したプレイヤーに贈られます。</string>
     <string name="premio_cecchino">スナイパー</string>
 
-    <string name="titolo_inarrestabile_guida">🔥 アンストッパブル</string>
+    <string name="titolo_inarrestabile_guida">🔥 インセンディアリー</string>
     <string name="msg_inarrestabile">「On Fire」コンボを最も多く発動させたプレイヤーに贈られます。</string>
-    <string name="premio_inarrestabile">アンストッパブル</string>
+    <string name="premio_inarrestabile">インセンディアリー</string>
 
     <string name="titolo_gambero_guida">🦞 後退王</string>
-    <string name="msg_gambero">試合中に最も多くのマイナスポイントを累積したプレイヤーに贈られます。</string>
+    <string name="msg_gambero">試合中にスコアの最も大きな悪化を被ったプレイヤーに贈られます。</string>
     <string name="premio_gambero">後退王</string>
 
     <string name="titolo_fenice_guida">🦅 フェニックス</string>
-    <string name="msg_fenice">最も低い時点のスコアと最終スコアの差が最大だった、最も見事な逆転劇を演じた人に贈られます。</string>
+    <string name="msg_fenice">最も悪い時点のスコアから最終結果まで、最も大きな逆転劇を演じた人に贈られます。</string>
     <string name="premio_fenice">フェニックス</string>
 
     <string name="titolo_dittatore_guida">👑 独裁者</string>
-    <string name="msg_dittatore">1位の位置で最も多くのターンを過ごしたプレイヤーに贈られます（同点の場合は最終スコアが最も高いプレイヤー）。</string>
+    <string name="msg_dittatore">1位の位置で最も多くのターンを過ごしたプレイヤーに贈られます（同点の場合は最も優れた最終スコアのプレイヤー）。</string>
     <string name="premio_dittatore">独裁者</string>
 
     <string name="titolo_predatore_guida">🐺 捕食者</string>
@@ -310,10 +310,18 @@
     <string name="label_punti_positivi">+%d 点</string>
     <string name="label_punti_negativi">-%d 点</string>
     <string name="label_combo">x%d</string>
-    <string name="label_turni">%d ターン</string>
-    <string name="label_sorpassi">%d 回追い抜き</string>
-    <string name="label_variazioni">%d 回変動</string>
-    <string name="label_una_variazione">1 回変動</string>
+    <plurals name="plural_sorpassi">
+        <item quantity="other">%d 回追い抜き</item>
+    </plurals>
+    <plurals name="plural_turni">
+        <item quantity="other">%d ターン</item>
+    </plurals>
+    <plurals name="plural_variazioni">
+        <item quantity="other">%d 回変動</item>
+    </plurals>
+    <plurals name="plural_volte_on_fire">
+        <item quantity="other">%d 回 On Fire</item>
+    </plurals>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 
@@ -359,7 +367,7 @@
     <string name="label_giocata_il">📅 プレイ日: %s</string>
     <string name="msg_nessuna_partita_cronometrata">時間計測された試合はありません。</string>
 
-    <string name="titolo_dittatore">👑 独裁者</string>
+    <string name="titolo_dittatore">👑 マッチドミネーター</string>
     <string name="label_ha_dominato_in">「%s」を圧倒</string>
     <string name="label_dal_secondo_posto">2位に大差をつけて</string>
     <string name="label_data_dominio">📅 圧倒した日: %s</string>

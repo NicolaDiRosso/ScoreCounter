@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -341,7 +342,7 @@ fun MatchAnalysisOverlayLandscape(
                                             playerName = player.name,
                                             playerColorInt = player.color,
                                             valueText = stringResource(
-                                                R.string.label_punti_positivi,
+                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
                                                 punti
                                             )
                                         )
@@ -364,7 +365,7 @@ fun MatchAnalysisOverlayLandscape(
                                             playerName = player.name,
                                             playerColorInt = player.color,
                                             valueText = stringResource(
-                                                R.string.label_punti_negativi,
+                                                if (match.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
                                                 punti
                                             )
                                         )
@@ -377,7 +378,7 @@ fun MatchAnalysisOverlayLandscape(
                                             playerName = player.name,
                                             playerColorInt = player.color,
                                             valueText = stringResource(
-                                                R.string.label_punti_positivi,
+                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
                                                 punti
                                             )
                                         )
@@ -389,7 +390,7 @@ fun MatchAnalysisOverlayLandscape(
                                             title = stringResource(R.string.premio_dittatore),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_turni, turni)
+                                            valueText = pluralStringResource(R.plurals.plural_turni, turni, turni)
                                         )
                                     }
 
@@ -399,10 +400,7 @@ fun MatchAnalysisOverlayLandscape(
                                             title = stringResource(R.string.premio_predatore),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                R.string.label_sorpassi,
-                                                sorpassi
-                                            )
+                                            valueText = pluralStringResource(R.plurals.plural_sorpassi, sorpassi, sorpassi)
                                         )
                                     }
 
@@ -426,10 +424,7 @@ fun MatchAnalysisOverlayLandscape(
                                             title = stringResource(R.string.premio_lumaca),
                                             playerName = player.name,
                                             playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                R.string.label_variazioni,
-                                                variazioni
-                                            )
+                                            valueText = pluralStringResource(R.plurals.plural_variazioni, variazioni, variazioni)
                                         )
                                     }
 

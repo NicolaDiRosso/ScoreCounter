@@ -1342,8 +1342,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         // MACCHINA A STATI: SISTEMA COMBO E STATUS "ON FIRE"
         // ============================================================================
         // Fase 1: Classificazione dell'input.
-        // Verifichiamo se l'azione in corso è positiva (punti guadagnati) o negativa (penalità).
-        if (actualAmount > 0) {
+        // Verifichiamo se l'azione in corso è positiva (punti guadagnati o riduzione punti in modalità Punteggio Minimo).
+        val isGoodMove = if (isLowestScoreWins) actualAmount < 0 else actualAmount > 0
+        if (isGoodMove) {
 
             // STATO 1: CONTINUITA' (Il giocatore mantiene l'iniziativa)
             if (lastScorer == player) {
@@ -1662,21 +1663,27 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         var absoluteMaxJump = 0
 
         for (player in players) {
-            // ---> MAGIA DI KOTLIN (Programmazione Funzionale) <---
-            // zipWithNext { a, b -> b - a } crea le coppie contigue e calcola la differenza.
-            // maxOrNull() trova la differenza più alta. Se la lista è vuota, ritorna null (gestito con l'operatore Elvis ?: 0).
-            val playerMaxJump = player.scoreHistory
-                .zipWithNext { previousScore, currentScore -> currentScore - previousScore }
-                .maxOrNull() ?: 0
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), un colpo vincente è la massima RIDUZIONE di punti (prev - curr).
+            // In Punteggio Massimo, è il massimo AUMENTO di punti (curr - prev).
+            val playerMaxJump = if (isLowestScoreWins) {
+                player.scoreHistory
+                    .zipWithNext { previousScore, currentScore -> previousScore - currentScore }
+                    .maxOrNull() ?: 0
+            } else {
+                player.scoreHistory
+                    .zipWithNext { previousScore, currentScore -> currentScore - previousScore }
+                    .maxOrNull() ?: 0
+            }
 
             // Se il salto di questo giocatore è il più alto registrato finora, diventa lui il "bestPlayer"
-            if (playerMaxJump > absoluteMaxJump) {
+            if (playerMaxJump > absoluteMaxJump && playerMaxJump > 0) {
                 absoluteMaxJump = playerMaxJump
                 bestPlayer = player
             }
         }
 
-        // Ritorna il vincitore solo se ha effettivamente guadagnato punti (salto > 0)
+        // Ritorna il vincitore solo se ha effettivamente guadagnato/recuperato punti (salto > 0)
         return if (bestPlayer != null && absoluteMaxJump > 0) {
             Pair(bestPlayer, absoluteMaxJump)
         } else {
@@ -1729,28 +1736,28 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         var maxPointsLost = 0
 
         for (player in players) {
-            // ---> MAGIA DI KOTLIN: filter & sum <---
-            // 1. zipWithNext: calcola la differenza tra ogni punteggio consecutivo.
-            // 2. filter { it < 0 }: agisce come un setaccio, tiene SOLO i numeri negativi (i malus).
-            // 3. sum(): somma tutti i malus rimasti (es. -5 e -10 diventa -15).
-            val totalNegativePoints = player.scoreHistory
-                .zipWithNext { previousScore, currentScore -> currentScore - previousScore }
-                .filter { it < 0 }
-                .sum()
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), il peggioramento è accumulare punti in aumento (curr - prev > 0).
+            // In Punteggio Massimo, il peggioramento è perdere punti (curr - prev < 0).
+            val pointsWorsened = if (isLowestScoreWins) {
+                player.scoreHistory
+                    .zipWithNext { previousScore, currentScore -> currentScore - previousScore }
+                    .filter { it > 0 }
+                    .sum()
+            } else {
+                player.scoreHistory
+                    .zipWithNext { previousScore, currentScore -> currentScore - previousScore }
+                    .filter { it < 0 }
+                    .map { abs(it) }
+                    .sum()
+            }
 
-            // La variabile 'totalNegativePoints' ora è un numero negativo (es. -20).
-            // Per comodità visiva, usiamo la matematica assoluta (abs) per trasformarlo
-            // in positivo (es. 20) così sarà più facile stamparlo a schermo ("Hai perso 20 punti").
-            val pointsLost = abs(totalNegativePoints)
-
-            // Se questo giocatore ha perso più punti del record precedente, diventa lui il Gambero
-            if (pointsLost > maxPointsLost) {
-                maxPointsLost = pointsLost
+            if (pointsWorsened > maxPointsLost && pointsWorsened > 0) {
+                maxPointsLost = pointsWorsened
                 worstPlayer = player
             }
         }
 
-        // Ritorna il risultato solo se qualcuno ha effettivamente perso almeno un punto
         return if (worstPlayer != null && maxPointsLost > 0) {
             Pair(worstPlayer, maxPointsLost)
         } else {
@@ -1773,29 +1780,28 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         var maxRecovery = 0
 
         for (player in players) {
-            // Se il giocatore non ha una cronologia, non c'è partita da analizzare
             if (player.scoreHistory.isEmpty()) continue
 
-            // 🧠 TEORIA KOTLIN: La funzione 'minOrNull()' e l'operatore Elvis '?:'
-            // In Kotlin, 'minOrNull()' esegue queste operazioni:
-            // 1. Scansiona la lista e restituisce il numero più piccolo.
-            // 2. (Null Safety) Se la lista dovesse essere completamente vuota, invece di lanciare
-            //    una letale Exception (crash), restituisce educatamente 'null'.
-            // L'operatore Elvis '?: 0' agisce come piano B: se la parte di sinistra restituisce null,
-            // assegna automaticamente il valore 0 alla variabile lowestScore.
-            val lowestScore = player.scoreHistory.minOrNull() ?: 0
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), il punto peggiore toccato è il massimo (maxOrNull),
+            // e la rimonta va calcolata dal punto massimo fino al punteggio finale inferiore: `worstScore - finalScore`.
+            // In Punteggio Massimo, il punto peggiore è il minimo (minOrNull) e la rimonta è `finalScore - lowestScore`.
+            val (worstScore, finalScore) = if (isLowestScoreWins) {
+                val highest = player.scoreHistory.maxOrNull() ?: 0
+                Pair(highest, player.score)
+            } else {
+                val lowest = player.scoreHistory.minOrNull() ?: 0
+                Pair(lowest, player.score)
+            }
 
-            // Il "recupero" è la distanza matematica tra il finale e il punto più basso
-            val recovery = player.score - lowestScore
+            val recovery = if (isLowestScoreWins) worstScore - finalScore else finalScore - worstScore
 
-            // Se il recupero è maggiore di 0 ed è il migliore visto finora, aggiorniamo il record
-            if (recovery > maxRecovery) {
+            if (recovery > maxRecovery && recovery > 0) {
                 maxRecovery = recovery
                 comebackPlayer = player
             }
         }
 
-        // Ritorna il Pair solo se c'è stato effettivamente un recupero valido
         return if (comebackPlayer != null && maxRecovery > 0) {
             Pair(comebackPlayer, maxRecovery)
         } else {
@@ -2044,8 +2050,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
         for (player in players) {
             val history = player.scoreHistory
-            val secondHalfPoints = history.last() - history[halfIndex]
-            val totalPoints = history.last() - history[0]
+            val secondHalfPoints = if (isLowestScoreWins) {
+                history[halfIndex] - history.last()
+            } else {
+                history.last() - history[halfIndex]
+            }
+            val totalPoints = if (isLowestScoreWins) {
+                history[0] - history.last()
+            } else {
+                history.last() - history[0]
+            }
 
             if (totalPoints > 0 && secondHalfPoints > 0) {
                 val percentage = secondHalfPoints.toDouble() / totalPoints.toDouble()

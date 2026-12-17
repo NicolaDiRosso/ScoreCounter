@@ -270,23 +270,23 @@
     <string name="titolo_guida_premi">Guide des trophées</string>
 
     <string name="titolo_cecchino_guida">🎯 Le sniper</string>
-    <string name="msg_cecchino">Attribué au joueur qui réalise le plus grand bond positif de points en un seul coup.</string>
+    <string name="msg_cecchino">Attribué au joueur qui réalise le meilleur gain ou rétablissement de points en un seul tour.</string>
     <string name="premio_cecchino">Le sniper</string>
 
-    <string name="titolo_inarrestabile_guida">🔥 L\'inarrêtable</string>
+    <string name="titolo_inarrestabile_guida">🔥 L\'incendiaire</string>
     <string name="msg_inarrestabile">Attribué au joueur qui active le plus de fois le combo consécutif \'On Fire\'.</string>
-    <string name="premio_inarrestabile">L\'inarrêtable</string>
+    <string name="premio_inarrestabile">L\'incendiaire</string>
 
     <string name="titolo_gambero_guida">🦞 L\'écrevisse</string>
-    <string name="msg_gambero">Attribué au joueur qui accumule la plus grande quantité de points négatifs au total dans la partie.</string>
+    <string name="msg_gambero">Attribué au joueur qui subit la plus forte dégradation totale de score au cours de la partie.</string>
     <string name="premio_gambero">L\'écrevisse</string>
 
     <string name="titolo_fenice_guida">🦅 Le phénix</string>
-    <string name="msg_fenice">Attribué à celui qui réalise la remontée la plus épique, calculée entre son point le plus bas et le score final.</string>
+    <string name="msg_fenice">Attribué à celui qui réalise la remontée la plus épique, depuis son pire score jusqu\'au résultat final.</string>
     <string name="premio_fenice">Le phénix</string>
 
     <string name="titolo_dittatore_guida">👑 Le dictateur</string>
-    <string name="msg_dittatore">Décerné au joueur qui passe le plus de tours à la 1ère place (en cas d\'égalité, celui qui a le score final le plus élevé).</string>
+    <string name="msg_dittatore">Décerné au joueur qui passe le plus de tours à la 1ère place (en cas d\'égalité, celui qui a le meilleur score final).</string>
     <string name="premio_dittatore">Le dictateur</string>
 
     <string name="titolo_predatore_guida">🐺 Le prédateur</string>
@@ -310,10 +310,22 @@
     <string name="label_punti_positivi">+%d pt</string>
     <string name="label_punti_negativi">-%d pt</string>
     <string name="label_combo">x%d</string>
-    <string name="label_turni">%d tours</string>
-    <string name="label_sorpassi">%d dépassements</string>
-    <string name="label_variazioni">%d variations</string>
-    <string name="label_una_variazione">1 variation</string>
+    <plurals name="plural_sorpassi">
+        <item quantity="one">%d dépassement</item>
+        <item quantity="other">%d dépassements</item>
+    </plurals>
+    <plurals name="plural_turni">
+        <item quantity="one">%d tour</item>
+        <item quantity="other">%d tours</item>
+    </plurals>
+    <plurals name="plural_variazioni">
+        <item quantity="one">%d variation</item>
+        <item quantity="other">%d variations</item>
+    </plurals>
+    <plurals name="plural_volte_on_fire">
+        <item quantity="one">%d fois On Fire</item>
+        <item quantity="other">%d fois On Fire</item>
+    </plurals>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 
@@ -359,7 +371,7 @@
     <string name="label_giocata_il">📅 Jouée le : %s</string>
     <string name="msg_nessuna_partita_cronometrata">Aucune partie chronométrée.</string>
 
-    <string name="titolo_dittatore">👑 Le dictateur</string>
+    <string name="titolo_dittatore">👑 Dominateur de partie</string>
     <string name="label_ha_dominato_in">A dominé dans \'%s\'</string>
     <string name="label_dal_secondo_posto">depuis la 2e place</string>
     <string name="label_data_dominio">📅 Date de domination : %s</string>

@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
@@ -27,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,15 +93,25 @@ fun GlobalStatsScreenLandscape(
     val bestPlayerNames = if (maxWins > 0) {
         winsMap.filterValues { it == maxWins }.keys.joinToString(", ")
     } else null
-    val highestScoreRecord = viewModel.history.maxByOrNull { it.winningScore }
+    val highestScoreRecord = viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
     val longestMatch = viewModel.history.filter { it.durationSeconds > 0 }.maxByOrNull { it.durationSeconds }
 
     val dictatorMatch = viewModel.history
         .filter { it.allPlayers.size >= 2 }
-        .maxByOrNull { match -> match.allPlayers[0].score - match.allPlayers[1].score }
+        .maxByOrNull { match ->
+            if (match.isLowestScoreWins) {
+                match.allPlayers[1].score - match.allPlayers[0].score
+            } else {
+                match.allPlayers[0].score - match.allPlayers[1].score
+            }
+        }
 
     val dictatorMargin = if (dictatorMatch != null) {
-        dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+        if (dictatorMatch.isLowestScoreWins) {
+            dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
+        } else {
+            dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+        }
     } else 0
 
     val allHistoricalPlayers = viewModel.history.flatMap { it.allPlayers }
@@ -494,7 +503,8 @@ fun GlobalStatsScreenLandscape(
                                 }
                             } else null,
                             metricText = if (hasDictator) {
-                                "+$dictatorMargin${stringResource(R.string.suffix_pt)}"
+                                val sign = if (dictatorMatch?.isLowestScoreWins == true) "-" else "+"
+                                "$sign$dictatorMargin${stringResource(R.string.suffix_pt)}"
                             } else null,
                             metricSubLabel = if (hasDictator) {
                                 stringResource(R.string.label_dal_secondo_posto)
@@ -526,7 +536,11 @@ fun GlobalStatsScreenLandscape(
                             } else null,
                             metricText = if (hasArsonist) "${topArsonist?.value}" else null,
                             metricSubLabel = if (hasArsonist) {
-                                stringResource(R.string.label_volte_on_fire)
+                                pluralStringResource(
+                                    R.plurals.plural_volte_on_fire,
+                                    topArsonist?.value ?: 0,
+                                    topArsonist?.value ?: 0
+                                )
                             } else null,
                             metricAccentColor = Color(0xFFF3AF38),
                             expandedDateText = if (hasArsonist) {
@@ -549,7 +563,7 @@ fun GlobalStatsScreenLandscape(
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
                             metricText = globalSniper?.let {
-                                "+${it.third}${stringResource(R.string.suffix_pt)}"
+                                "${if (it.first.isLowestScoreWins) "-" else "+"}${it.third}${stringResource(R.string.suffix_pt)}"
                             },
                             expandedDescription = stringResource(R.string.desc_miglior_cecchino),
                             expandedDateText = globalSniper?.let {
@@ -575,7 +589,7 @@ fun GlobalStatsScreenLandscape(
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
                             metricText = globalCrab?.let {
-                                "-${it.third}${stringResource(R.string.suffix_pt)}"
+                                "${if (it.first.isLowestScoreWins) "+" else "-"}${it.third}${stringResource(R.string.suffix_pt)}"
                             },
                             metricAccentColor = MaterialTheme.colorScheme.error,
                             expandedDescription = stringResource(R.string.desc_re_gamberi),
@@ -602,7 +616,7 @@ fun GlobalStatsScreenLandscape(
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
                             metricText = globalPhoenix?.let {
-                                "+${it.third}${stringResource(R.string.suffix_pt)}"
+                                "${if (it.first.isLowestScoreWins) "-" else "+"}${it.third}${stringResource(R.string.suffix_pt)}"
                             },
                             expandedDescription = stringResource(R.string.desc_fenice_suprema),
                             expandedDateText = globalPhoenix?.let {
@@ -627,7 +641,9 @@ fun GlobalStatsScreenLandscape(
                             subtitle = globalDictator?.let {
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
-                            metricText = globalDictator?.let { "${it.third} turni" },
+                            metricText = globalDictator?.let {
+                                pluralStringResource(R.plurals.plural_turni, it.third, it.third)
+                            },
                             expandedDescription = stringResource(R.string.desc_dittatore_assoluto),
                             expandedDateText = globalDictator?.let {
                                 stringResource(
@@ -651,7 +667,9 @@ fun GlobalStatsScreenLandscape(
                             subtitle = globalPredator?.let {
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
-                            metricText = globalPredator?.let { "${it.third} sorp." },
+                            metricText = globalPredator?.let {
+                                pluralStringResource(R.plurals.plural_sorpassi, it.third, it.third)
+                            },
                             expandedDescription = stringResource(R.string.desc_predatore_alfa),
                             expandedDateText = globalPredator?.let {
                                 stringResource(
@@ -707,7 +725,9 @@ fun GlobalStatsScreenLandscape(
                             subtitle = globalSnail?.let {
                                 stringResource(R.string.label_in_partita, it.first.title)
                             },
-                            metricText = globalSnail?.let { "${it.third} var." },
+                            metricText = globalSnail?.let {
+                                pluralStringResource(R.plurals.plural_variazioni, it.third, it.third)
+                            },
                             expandedDescription = stringResource(R.string.desc_lumaca_d_oro),
                             expandedDateText = globalSnail?.let {
                                 stringResource(

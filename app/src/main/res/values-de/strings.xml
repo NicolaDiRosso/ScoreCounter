@@ -270,23 +270,23 @@
     <string name="titolo_guida_premi">Leitfaden für Preise</string>
 
     <string name="titolo_cecchino_guida">🎯 Der Scharfschütze</string>
-    <string name="msg_cecchino">Wird dem Spieler verliehen, der den größten einzelnen positiven Punktesprung in einem einzigen Zug macht.</string>
+    <string name="msg_cecchino">Wird dem Spieler verliehen, der in einer einzigen Runde den besten Punktezuwachs oder die beste Erholung erzielt.</string>
     <string name="premio_cecchino">Der Scharfschütze</string>
 
-    <string name="titolo_inarrestabile_guida">🔥 Der Unaufhaltsame</string>
+    <string name="titolo_inarrestabile_guida">🔥 Der Brandstifter</string>
     <string name="msg_inarrestabile">Wird dem Spieler verliehen, der die aufeinanderfolgende \'On Fire\'-Combo am häufigsten auslöst.</string>
-    <string name="premio_inarrestabile">Der Unaufhaltsame</string>
+    <string name="premio_inarrestabile">Der Brandstifter</string>
 
     <string name="titolo_gambero_guida">🦞 Die Krabbe</string>
-    <string name="msg_gambero">Wird dem Spieler verliehen, der die größte Gesamtmenge an Minuspunkten im Spiel anhäuft.</string>
+    <string name="msg_gambero">Wird dem Spieler verliehen, der während des Spiels die größte Gesamtverschlechterung der Punktzahl erleidet.</string>
     <string name="premio_gambero">Die Krabbe</string>
 
     <string name="titolo_fenice_guida">🦅 Der Phönix</string>
-    <string name="msg_fenice">Wird dem Spieler mit der epischsten Aufholjagd verliehen, berechnet zwischen seinem niedrigsten Punkt und dem Endpunktestand.</string>
+    <string name="msg_fenice">Wird dem Spieler verliehen, der die größte Aufholjagd absolviert, vom schlechtesten Punkt bis zum Endergebnis.</string>
     <string name="premio_fenice">Der Phönix</string>
 
     <string name="titolo_dittatore_guida">👑 Der Diktator</string>
-    <string name="msg_dittatore">Wird dem Spieler verliehen, der die meisten Runden auf dem 1. Platz verbringt (bei Gleichstand derjenige mit der höchsten Endpunktzahl).</string>
+    <string name="msg_dittatore">Wird dem Spieler verliehen, der die meisten Runden auf dem 1. Platz verbringt (bei Gleichstand derjenige mit dem besten Endergebnis).</string>
     <string name="premio_dittatore">Der Diktator</string>
 
     <string name="titolo_predatore_guida">🐺 Das Raubtier</string>
@@ -310,10 +310,22 @@
     <string name="label_punti_positivi">+%d Pkt.</string>
     <string name="label_punti_negativi">-%d Pkt.</string>
     <string name="label_combo">x%d</string>
-    <string name="label_turni">%d Runden</string>
-    <string name="label_sorpassi">%d Überholmanöver</string>
-    <string name="label_variazioni">%d Variationen</string>
-    <string name="label_una_variazione">1 Variation</string>
+    <plurals name="plural_sorpassi">
+        <item quantity="one">1 Überholen</item>
+        <item quantity="other">%d Überholmanöver</item>
+    </plurals>
+    <plurals name="plural_turni">
+        <item quantity="one">1 Runde</item>
+        <item quantity="other">%d Runden</item>
+    </plurals>
+    <plurals name="plural_variazioni">
+        <item quantity="one">1 Variation</item>
+        <item quantity="other">%d Variationen</item>
+    </plurals>
+    <plurals name="plural_volte_on_fire">
+        <item quantity="one">1-mal On Fire</item>
+        <item quantity="other">%d-mal On Fire</item>
+    </plurals>
     <string name="label_percentuale">%d%%</string>
     <string name="label_testa_a_testa_valore">%1$s &amp; %2$s</string>
 
@@ -359,7 +371,7 @@
     <string name="label_giocata_il">📅 Gespielt am: %s</string>
     <string name="msg_nessuna_partita_cronometrata">Keine zeitgesteuerten Spiele.</string>
 
-    <string name="titolo_dittatore">👑 Der Diktator</string>
+    <string name="titolo_dittatore">👑 Spieldominator</string>
     <string name="label_ha_dominato_in">Hat dominiert in \'%s\'</string>
     <string name="label_dal_secondo_posto">vom 2. Platz</string>
     <string name="label_data_dominio">📅 Datum der Dominanz: %s</string>

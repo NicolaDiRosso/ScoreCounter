@@ -265,13 +265,21 @@ package com.n380.scorecounter.model
             val history = player.scoreHistory ?: emptyList()
             if (history.size < 2) continue
 
-            val maxPlayerJump = history.zipWithNext { prev, curr -> curr - prev }.maxOrNull() ?: 0
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), un colpo vincente è la massima RIDUZIONE di punti (prev - curr).
+            // In Punteggio Massimo, è il massimo AUMENTO di punti (curr - prev).
+            val maxPlayerJump = if (isLowestScoreWins) {
+                history.zipWithNext { prev, curr -> prev - curr }.maxOrNull() ?: 0
+            } else {
+                history.zipWithNext { prev, curr -> curr - prev }.maxOrNull() ?: 0
+            }
+
             if (maxPlayerJump > maxJump && maxPlayerJump > 0) {
                 maxJump = maxPlayerJump
                 sniper = player
             }
         }
-        return if (sniper != null) Pair(sniper, maxJump) else null
+        return if (sniper != null && maxJump > 0) Pair(sniper, maxJump) else null
     }
 
     fun MatchRecord.getHistoricalInarrestabile(): Pair<PlayerRecord, Int>? {
@@ -285,7 +293,7 @@ package com.n380.scorecounter.model
                 mvp = player
             }
         }
-        return if (mvp != null) Pair(mvp, maxCombo) else null
+        return if (mvp != null && maxCombo > 0) Pair(mvp, maxCombo) else null
     }
 
     fun MatchRecord.getHistoricalGambero(): Pair<PlayerRecord, Int>? {
@@ -295,17 +303,21 @@ package com.n380.scorecounter.model
             val history = player.scoreHistory ?: emptyList()
             if (history.size < 2) continue
 
-            val pointsLost = history.zipWithNext { prev, curr -> curr - prev }
-                .filter { it < 0 }
-                .sum()
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), il peggioramento è accumulare punti in aumento (curr - prev > 0).
+            // In Punteggio Massimo, il peggioramento è perdere punti (curr - prev < 0).
+            val pointsWorsened = if (isLowestScoreWins) {
+                history.zipWithNext { prev, curr -> curr - prev }.filter { it > 0 }.sum()
+            } else {
+                history.zipWithNext { prev, curr -> curr - prev }.filter { it < 0 }.map { abs(it) }.sum()
+            }
 
-            val absoluteLost = abs(pointsLost)
-            if (absoluteLost > maxPointsLost) {
-                maxPointsLost = absoluteLost
+            if (pointsWorsened > maxPointsLost && pointsWorsened > 0) {
+                maxPointsLost = pointsWorsened
                 worstPlayer = player
             }
         }
-        return if (worstPlayer != null) Pair(worstPlayer, maxPointsLost) else null
+        return if (worstPlayer != null && maxPointsLost > 0) Pair(worstPlayer, maxPointsLost) else null
     }
 
     fun MatchRecord.getHistoricalFenice(): Pair<PlayerRecord, Int>? {
@@ -315,15 +327,26 @@ package com.n380.scorecounter.model
             val history = player.scoreHistory ?: emptyList()
             if (history.isEmpty()) continue
 
-            val lowestScore = history.minOrNull() ?: 0
-            val recovery = player.score - lowestScore
+            // 🧠 ADATTAMENTO PUNTEGGIO MINIMO:
+            // In Punteggio Minimo (isLowestScoreWins == true), il punto peggiore toccato è il massimo (maxOrNull),
+            // e la rimonta va calcolata dal punto massimo fino al punteggio finale inferiore: `worstScore - finalScore`.
+            // In Punteggio Massimo, il punto peggiore è il minimo (minOrNull) e la rimonta è `finalScore - lowestScore`.
+            val (worstScore, finalScore) = if (isLowestScoreWins) {
+                val highest = history.maxOrNull() ?: 0
+                Pair(highest, player.score)
+            } else {
+                val lowest = history.minOrNull() ?: 0
+                Pair(lowest, player.score)
+            }
+
+            val recovery = if (isLowestScoreWins) worstScore - finalScore else finalScore - worstScore
 
             if (recovery > maxRecovery && recovery > 0) {
                 maxRecovery = recovery
                 comebackPlayer = player
             }
         }
-        return if (comebackPlayer != null) Pair(comebackPlayer, maxRecovery) else null
+        return if (comebackPlayer != null && maxRecovery > 0) Pair(comebackPlayer, maxRecovery) else null
     }
 
     /**
@@ -560,8 +583,18 @@ package com.n380.scorecounter.model
         for (player in allPlayers) {
             val history = player.scoreHistory ?: emptyList()
             if (history.size < numTurns) continue
-            val secondHalfPoints = history.last() - history[halfIndex]
-            val totalPoints = history.last() - history[0]
+
+            val secondHalfPoints = if (isLowestScoreWins) {
+                history[halfIndex] - history.last()
+            } else {
+                history.last() - history[halfIndex]
+            }
+
+            val totalPoints = if (isLowestScoreWins) {
+                history[0] - history.last()
+            } else {
+                history.last() - history[0]
+            }
             
             if (totalPoints > 0 && secondHalfPoints > 0) {
                 val percentage = secondHalfPoints.toDouble() / totalPoints.toDouble()
