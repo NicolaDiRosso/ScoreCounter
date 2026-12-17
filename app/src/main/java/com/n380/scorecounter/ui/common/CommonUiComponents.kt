@@ -1,6 +1,7 @@
 package com.n380.scorecounter.ui.common
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,9 +10,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -25,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush // Serve per la sfumatura laterale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -564,5 +568,53 @@ fun AppSnackbarHost(
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
             actionColor = MaterialTheme.colorScheme.inversePrimary
         )
+    }
+}
+
+// ====================================================================
+// COMPONENTE UNIFICATO: CHEVRON ROTANTE ESPANDIBILE (ExpandableChevronBadge)
+// ====================================================================
+/**
+ * Visualizza in modo elegante il badge tonale con la freccia di espansione `ExpandMore` rotante,
+ * mantenendo lo stile grafico a superficie arrotondata Material 3 Expressive condiviso tra
+ * `HomeScreen` (MatchHistoryCard), `GlobalStatsScreen` e `AppInfoDialog`.
+ *
+ * @param isExpanded Stato booleano che determina se la card è espansa (180°) o chiusa (0°).
+ * @param modifier Modificatore Compose opzionale.
+ * @param size Dimensione della superficie esterna (default 22.dp).
+ * @param iconSize Dimensione dell'icona della freccia (default 16.dp).
+ * @param tint Colore dell'icona freccia.
+ * @param containerColor Colore dello sfondo del badge.
+ */
+@Composable
+fun ExpandableChevronBadge(
+    isExpanded: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    iconSize: Dp = 16.dp,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+) {
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "chevronBadgeRotation"
+    )
+
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        modifier = modifier.size(size)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier
+                    .size(iconSize)
+                    .rotate(arrowRotation)
+            )
+        }
     }
 }

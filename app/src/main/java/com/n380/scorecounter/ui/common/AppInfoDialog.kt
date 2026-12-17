@@ -31,7 +31,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -654,11 +653,6 @@ private fun InfoSimpleCard(
 ) {
     var isExpanded by remember { mutableStateOf(!expandable) }
     val haptic = LocalHapticFeedback.current
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "chevronRotation"
-    )
 
     val cardShape = RoundedCornerShape(14.dp)
 
@@ -701,14 +695,9 @@ private fun InfoSimpleCard(
                 )
                 if (expandable) {
                     Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Filled.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .rotate(chevronRotation)
-                    )
+                    // 🧠 REFACTORING: Utilizzo del componente condiviso `ExpandableChevronBadge` da CommonUiComponents.kt.
+                    // Uniforma la freccia rotante in un badge tonale arrotondato a 8.dp coerente con HomeScreen e GlobalStatsScreen.
+                    ExpandableChevronBadge(isExpanded = isExpanded)
                 }
             }
 
@@ -768,11 +757,6 @@ private fun InfoGroupedSectionCard(
         mutableStateOf(!collapsible || initiallyExpanded)
     }
     val haptic = LocalHapticFeedback.current
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "sectionChevronRotation"
-    )
 
     val cardShape = RoundedCornerShape(16.dp)
 
@@ -820,14 +804,9 @@ private fun InfoGroupedSectionCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (collapsible) {
-                    Icon(
-                        imageVector = Icons.Filled.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .rotate(chevronRotation)
-                    )
+                    // 🧠 REFACTORING: Utilizzo del componente condiviso `ExpandableChevronBadge` da CommonUiComponents.kt.
+                    // Uniforma la freccia rotante in un badge tonale arrotondato a 8.dp coerente con HomeScreen e GlobalStatsScreen.
+                    ExpandableChevronBadge(isExpanded = isExpanded)
                 }
             }
 
