@@ -1,6 +1,9 @@
 package com.n380.scorecounter.ui.stats
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +32,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.HeadToHeadStats
@@ -50,18 +54,18 @@ import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.viewmodel.MatchViewModel
 
 /**
- * ====================================================================
- * SCHERMATA DIDATTICA: GlobalStatsScreenLandscape (Statistiche in Orizzontale)
- * ====================================================================
- * 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (REATTIVITÀ ORIZZONTALE):
+- ====================================================================
+- SCHERMATA DIDATTICA: GlobalStatsScreenLandscape (Statistiche in Orizzontale)
+- ====================================================================
+- 🧠 CONCETTI TEORICI CHIAVE DI JETPACK COMPOSE (REATTIVITÀ ORIZZONTALE):
  *
- * 1. ARCHITETTURA A 2 PANNELLI (Row + Weights):
- *    - Pannello Sinistro (weight = 0.36f): Contiene il Titolo, il Selettore a schede,
- *      la Tavola contenitiva (Statistiche Generali oppure Selettori + Tabellone VS),
- *      ed il pulsante "Chiudi Statistiche" distanziato in basso.
- *    - Pannello Destro (weight = 0.64f): Contiene una Griglia Adattiva a 2-3 colonne (LazyVerticalGrid)
- *      che mostra i record storici (in modalità Generali) oppure le metriche incrociate (in modalità VS).
- * ====================================================================
+- 1. ARCHITETTURA A 2 PANNELLI (Row + Weights):
+-    - Pannello Sinistro (weight = 0.36f): Contiene il Titolo, il Selettore a schede,
+-      la Tavola contenitiva (Statistiche Generali oppure Selettori + Tabellone VS),
+-      ed il pulsante "Chiudi Statistiche" distanziato in basso.
+-    - Pannello Destro (weight = 0.64f): Contiene una Griglia Adattiva a 2-3 colonne (LazyVerticalGrid)
+-      che mostra i record storici (in modalità Generali) oppure le metriche incrociate (in modalità VS).
+- ====================================================================
  */
 @Composable
 fun GlobalStatsScreenLandscape(
@@ -82,75 +86,113 @@ fun GlobalStatsScreenLandscape(
 
     // --------------------------------------------------------------------
     // MATEMATICA E CALCOLO DEI RECORD STORICI
+    // 🧠 FIX PERFORMANCE ANIMAZIONI: Avvolgiamo i calcoli in `remember` così espandere o
+    // chiudere una card non riscansiona tutto lo storico sul thread UI ad ogni tap!
     // --------------------------------------------------------------------
     val totalMatches = viewModel.history.size
-    val totalSeconds = viewModel.history.sumOf { it.durationSeconds }
+    val totalSeconds = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.sumOf { it.durationSeconds }
+    }
     // 🧠 GESTIONE PAREGGIO: Con flatMap { it.getWinnerNames() }, in caso di pareggio a pari merito
     // ogni vincitore riceve correttamente +1 vittoria nelle statistiche globali.
-    val winsMap = viewModel.history.flatMap { it.getWinnerNames() }.groupingBy { it }.eachCount()
-    val maxWins = winsMap.values.maxOrNull() ?: 0
-    val bestPlayer = winsMap.maxByOrNull { it.value }
-    val bestPlayerNames = if (maxWins > 0) {
-        winsMap.filterValues { it == maxWins }.keys.joinToString(", ")
-    } else null
-    val highestScoreRecord = viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
-    val longestMatch = viewModel.history.filter { it.durationSeconds > 0 }.maxByOrNull { it.durationSeconds }
+    val winsMap = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.flatMap { it.getWinnerNames() }.groupingBy { it }.eachCount()
+    }
+    val maxWins = remember(winsMap) { winsMap.values.maxOrNull() ?: 0 }
+    val bestPlayer = remember(winsMap) { winsMap.maxByOrNull { it.value } }
+    val bestPlayerNames = remember(winsMap, maxWins) {
+        if (maxWins > 0) {
+            winsMap.filterValues { it == maxWins }.keys.joinToString(", ")
+        } else null
+    }
+    val highestScoreRecord = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
+    }
+    val longestMatch = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.filter { it.durationSeconds > 0 }.maxByOrNull { it.durationSeconds }
+    }
 
-    val dictatorMatch = viewModel.history
-        .filter { it.allPlayers.size >= 2 }
-        .maxByOrNull { match ->
-            if (match.isLowestScoreWins) {
-                match.allPlayers[1].score - match.allPlayers[0].score
-            } else {
-                match.allPlayers[0].score - match.allPlayers[1].score
+    val dictatorMatch = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .filter { it.allPlayers.size >= 2 }
+            .maxByOrNull { match ->
+                if (match.isLowestScoreWins) {
+                    match.allPlayers[1].score - match.allPlayers[0].score
+                } else {
+                    match.allPlayers[0].score - match.allPlayers[1].score
+                }
             }
-        }
+    }
 
-    val dictatorMargin = if (dictatorMatch != null) {
-        if (dictatorMatch.isLowestScoreWins) {
-            dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
-        } else {
-            dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
-        }
-    } else 0
+    val dictatorMargin = remember(dictatorMatch) {
+        if (dictatorMatch != null) {
+            if (dictatorMatch.isLowestScoreWins) {
+                dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
+            } else {
+                dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+            }
+        } else 0
+    }
 
-    val allHistoricalPlayers = viewModel.history.flatMap { it.allPlayers }
-    val fireStatsMap = allHistoricalPlayers
-        .groupBy { it.name }
-        .mapValues { entry -> entry.value.sumOf { it.fireComboCount } }
-    val topArsonist = fireStatsMap.maxByOrNull { it.value }
+    val allHistoricalPlayers = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.flatMap { it.allPlayers }
+    }
+    val fireStatsMap = remember(allHistoricalPlayers) {
+        allHistoricalPlayers
+            .groupBy { it.name }
+            .mapValues { entry -> entry.value.sumOf { it.fireComboCount } }
+    }
+    val topArsonist = remember(fireStatsMap) {
+        fireStatsMap.maxByOrNull { it.value }
+    }
 
-    val globalSniper = viewModel.history
-        .mapNotNull { match -> match.getHistoricalCecchino()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalSniper = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalCecchino()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalCrab = viewModel.history
-        .mapNotNull { match -> match.getHistoricalGambero()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalCrab = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalGambero()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalPhoenix = viewModel.history
-        .mapNotNull { match -> match.getHistoricalFenice()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalPhoenix = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalFenice()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalDictator = viewModel.history
-        .mapNotNull { match -> match.getHistoricalDittatore()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalDictator = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalDittatore()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalPredator = viewModel.history
-        .mapNotNull { match -> match.getHistoricalPredatore()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalPredator = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalPredatore()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalNeckAndNeck = viewModel.history
-        .mapNotNull { match -> match.getHistoricalTestaATesta()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.second.score }
+    val globalNeckAndNeck = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalTestaATesta()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.second.score }
+    }
 
-    val globalSnail = viewModel.history
-        .mapNotNull { match -> match.getHistoricalLumaca()?.let { Triple(match, it.first, it.second) } }
-        .minByOrNull { it.third }
+    val globalSnail = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalLumaca()?.let { Triple(match, it.first, it.second) } }
+            .minByOrNull { it.third }
+    }
 
-    val globalDiesel = viewModel.history
-        .mapNotNull { match -> match.getHistoricalDiesel()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalDiesel = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalDiesel()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
     // Stati di espansione locale per le card dei record
     var isExpRecord by remember { mutableStateOf(false) }
@@ -769,12 +811,12 @@ fun GlobalStatsScreenLandscape(
 }
 
 /**
- * ====================================================================
- * COMPONENTE UNIFICATO: UnifiedGlobalStatCardLandscape (Landscape)
- * ====================================================================
- * Mantiene il nome/titolo a sinistra protetto con `weight(1f)` e `maxLines = 1`
- * nello stato chiuso (evitando collisioni con il badge numerico anche con nomi
- * doppi come nel "Testa a Testa Epico") e allinea tutte le metriche in pillole tabulari.
+- ====================================================================
+- COMPONENTE UNIFICATO: UnifiedGlobalStatCardLandscape (Landscape)
+- ====================================================================
+- Mantiene il nome/titolo a sinistra protetto con `weight(1f)` e `maxLines = 1`
+- nello stato chiuso (evitando collisioni con il badge numerico anche con nomi
+- doppi come nel "Testa a Testa Epico") e allinea tutte le metriche in pillole tabulari.
  */
 @Composable
 private fun UnifiedGlobalStatCardLandscape(
@@ -794,6 +836,29 @@ private fun UnifiedGlobalStatCardLandscape(
 
     // Forma condivisa tra ritaglio del ripple (.clip) e contenitore Card
     val cardShape = RoundedCornerShape(18.dp)
+
+    // 🧠 FIX FLUIDITÀ E SINCRONIZZAZIONE ANIMAZIONI:
+    // Stessa durata e stessa curva (`tween` + `FastOutSlowInEasing`) sia per la crescita
+    // di `primaryValue`/`subtitle` sia per `expandVertically`/`shrinkVertically`, così
+    // la card intera si espande e richiude come un blocco unico perfettamente fluido.
+    val cardSizeAnimSpec = remember {
+        tween<IntSize>(
+            durationMillis = 300,
+            easing = FastOutSlowInEasing
+        )
+    }
+    val expandFadeSpec = remember {
+        tween<Float>(
+            durationMillis = 250,
+            easing = FastOutSlowInEasing
+        )
+    }
+    val collapseFadeSpec = remember {
+        tween<Float>(
+            durationMillis = 180,
+            easing = FastOutSlowInEasing
+        )
+    }
 
     Card(
         modifier = Modifier
@@ -846,10 +911,13 @@ private fun UnifiedGlobalStatCardLandscape(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // 🧠 FIX SCATTO `maxLines`: `animateContentSize` applicato solo alla colonna testo
+                    // anima il cambio da 1 riga a N righe senza doppia animazione sulla Column esterna.
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 8.dp),
+                            .padding(end = 8.dp)
+                            .animateContentSize(animationSpec = cardSizeAnimSpec),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
@@ -895,8 +963,14 @@ private fun UnifiedGlobalStatCardLandscape(
                 if (hasExpandedContent) {
                     AnimatedVisibility(
                         visible = isExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
+                        enter = expandVertically(
+                            animationSpec = cardSizeAnimSpec,
+                            expandFrom = Alignment.Top
+                        ) + fadeIn(animationSpec = expandFadeSpec),
+                        exit = shrinkVertically(
+                            animationSpec = cardSizeAnimSpec,
+                            shrinkTowards = Alignment.Top
+                        ) + fadeOut(animationSpec = collapseFadeSpec)
                     ) {
                         Column(
                             modifier = Modifier.padding(top = 8.dp),
@@ -935,10 +1009,10 @@ private fun UnifiedGlobalStatCardLandscape(
 }
 
 /**
- * Versione compatta per Landscape della pillola metrica con cifre tabulari (`tnum`).
- * 🧠 UNIFORMITÀ DIMENSIONALE:
- * `widthIn(min = 72.dp, max = 92.dp)` allinea verticalmente tutte le pillole nella
- * griglia a 2 colonne senza comprimere i nomi nella colonna di sinistra.
+- Versione compatta per Landscape della pillola metrica con cifre tabulari (`tnum`).
+- 🧠 UNIFORMITÀ DIMENSIONALE:
+- `widthIn(min = 72.dp, max = 92.dp)` allinea verticalmente tutte le pillole nella
+- griglia a 2 colonne senza comprimere i nomi nella colonna di sinistra.
  */
 @Composable
 private fun MetricPillBadgeLandscape(

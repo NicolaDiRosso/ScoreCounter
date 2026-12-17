@@ -30,6 +30,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource // Import fondamentale per la lettura dei dizionari XML
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R // Import per accedere agli ID delle risorse del progetto
 import com.n380.scorecounter.model.calculateHeadToHeadStats
@@ -52,10 +53,10 @@ import com.n380.scorecounter.ui.common.formatTime
 import com.n380.scorecounter.viewmodel.MatchViewModel
 
 /**
- * ====================================================================
- * SCHERMATA DELLE STATISTICHE GLOBALI (Data Analysis)
- * Questa schermata analizza l'intero database dello storico per estrarre curiosità e record.
- * ====================================================================
+- ====================================================================
+- SCHERMATA DELLE STATISTICHE GLOBALI (Data Analysis)
+- Questa schermata analizza l'intero database dello storico per estrarre curiosità e record.
+- ====================================================================
  */
 @Composable
 fun GlobalStatsScreen(
@@ -93,6 +94,8 @@ fun GlobalStatsScreen(
     // ====================================================================
     // ---> LA LOGICA DEI CALCOLI (MATEMATICA DIETRO LE QUINTE) <---
     // Qui usiamo le funzioni "Collection" di Kotlin per analizzare l'intero Database (history).
+    // 🧠 FIX PERFORMANCE ANIMAZIONI: Avvolgiamo i calcoli in `remember` così espandere o
+    // chiudere una card non riscansiona tutto lo storico sul thread UI ad ogni tap!
     // ====================================================================
 
     // 1. PARTITE TOTALI: Semplicemente la dimensione (size) della lista dello storico.
@@ -102,62 +105,81 @@ fun GlobalStatsScreen(
     // 2. TEMPO TOTALE GIOCATO:
     // '.sumOf' scorre automaticamente tutte le partite, prende la variabile 'durationSeconds'
     // di ognuna di esse e le somma tutte insieme in un colpo solo.
-    val totalSeconds = viewModel.history.sumOf { it.durationSeconds }
+    val totalSeconds = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.sumOf { it.durationSeconds }
+    }
 
     // 3. CAMPIONE ASSOLUTO (Chi ha vinto più partite in assoluto?):
     // 🧠 GESTIONE PAREGGIO: Con flatMap { it.getWinnerNames() }, in caso di pareggio a pari merito
     // ogni vincitore riceve correttamente +1 vittoria nelle statistiche globali.
-    val winsMap = viewModel.history.flatMap { it.getWinnerNames() }.groupingBy { it }.eachCount()
-    val maxWins = winsMap.values.maxOrNull() ?: 0
-    val bestPlayer = winsMap.maxByOrNull { it.value }
-    val bestPlayerNames = if (maxWins > 0) {
-        winsMap.filterValues { it == maxWins }.keys.joinToString(", ")
-    } else null
+    val winsMap = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.flatMap { it.getWinnerNames() }.groupingBy { it }.eachCount()
+    }
+    val maxWins = remember(winsMap) { winsMap.values.maxOrNull() ?: 0 }
+    val bestPlayer = remember(winsMap) { winsMap.maxByOrNull { it.value } }
+    val bestPlayerNames = remember(winsMap, maxWins) {
+        if (maxWins > 0) {
+            winsMap.filterValues { it == maxWins }.keys.joinToString(", ")
+        } else null
+    }
 
     // 4. RECORD DI PUNTI (Il punteggio più alto mai registrato da un vincitore):
     // maxByOrNull scansiona tutto lo storico e trova LA PARTITA in cui 'winningScore' era il più alto in assoluto.
-    val highestScoreRecord = viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
+    val highestScoreRecord = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.filter { !it.isLowestScoreWins }.maxByOrNull { it.winningScore }
+    }
 
     // 5. LA PARTITA INFINITA (La partita più lunga in assoluto)
     // 1. filter: Filtriamo lo storico tenendo SOLO le partite che hanno almeno 1 secondo (ignoriamo quelle finite subito).
     // 2. maxByOrNull: Tra queste, troviamo quella con il numero di 'durationSeconds' più alto in assoluto!
-    val longestMatch =
+    val longestMatch = remember(viewModel.history, viewModel.history.size) {
         viewModel.history.filter { it.durationSeconds > 0 }.maxByOrNull { it.durationSeconds }
+    }
 
     // 6. IL DITTATORE (Vittoria col maggior distacco)
     // 1. Filtriamo le partite tenendo solo quelle che hanno almeno 2 giocatori.
     // 2. maxByOrNull calcola la differenza (distacco) tra il 1° e il 2° classificato e trova il valore più alto!
-    val dictatorMatch = viewModel.history
-        .filter { it.allPlayers.size >= 2 }
-        .maxByOrNull { match ->
-            if (match.isLowestScoreWins) {
-                match.allPlayers[1].score - match.allPlayers[0].score
-            } else {
-                match.allPlayers[0].score - match.allPlayers[1].score
+    val dictatorMatch = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .filter { it.allPlayers.size >= 2 }
+            .maxByOrNull { match ->
+                if (match.isLowestScoreWins) {
+                    match.allPlayers[1].score - match.allPlayers[0].score
+                } else {
+                    match.allPlayers[0].score - match.allPlayers[1].score
+                }
             }
-        }
+    }
 
-    val dictatorMargin = if (dictatorMatch != null) {
-        if (dictatorMatch.isLowestScoreWins) {
-            dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
-        } else {
-            dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
-        }
-    } else 0
+    val dictatorMargin = remember(dictatorMatch) {
+        if (dictatorMatch != null) {
+            if (dictatorMatch.isLowestScoreWins) {
+                dictatorMatch.allPlayers[1].score - dictatorMatch.allPlayers[0].score
+            } else {
+                dictatorMatch.allPlayers[0].score - dictatorMatch.allPlayers[1].score
+            }
+        } else 0
+    }
 
     // ====================================================================
     // ---> 7. IL PIROMANE (Più combo "On Fire" in assoluto) <---
     // ====================================================================
     // 1. Creiamo una lista piatta di TUTTI i giocatori che sono mai esistiti in ogni partita dello storico
-    val allHistoricalPlayers = viewModel.history.flatMap { it.allPlayers }
+    val allHistoricalPlayers = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history.flatMap { it.allPlayers }
+    }
 
     // 2. Raggruppiamo per nome e sommiamo tutti i loro 'fireComboCount'
-    val fireStatsMap = allHistoricalPlayers
-        .groupBy { it.name } // Raggruppiamo (in cassetti) tutti i dati delle partite di un giocatore per il suo nome
-        .mapValues { entry -> entry.value.sumOf { it.fireComboCount } }
+    val fireStatsMap = remember(allHistoricalPlayers) {
+        allHistoricalPlayers
+            .groupBy { it.name } // Raggruppiamo (in cassetti) tutti i dati delle partite di un giocatore per il suo nome
+            .mapValues { entry -> entry.value.sumOf { it.fireComboCount } }
+    }
 
     // 3. Troviamo chi ha il totale più alto (Il Piromane Supremo)
-    val topArsonist = fireStatsMap.maxByOrNull { it.value }
+    val topArsonist = remember(fireStatsMap) {
+        fireStatsMap.maxByOrNull { it.value }
+    }
 
     // ====================================================================
     // ---> I RECORD GLOBALI DEI PREMI <---
@@ -165,37 +187,53 @@ fun GlobalStatsScreen(
     // mapNotNull estrae i premi dalle partite ma scarta automaticamente
     // e silenziosamente tutte le partite in cui il premio non c'era (null).
     // Dopodiché, maxByOrNull trova la partita in cui il punteggio di quel premio è stato il più alto in assoluto!
-    val globalSniper = viewModel.history
-        .mapNotNull { match -> match.getHistoricalCecchino()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third } // it.third è il punteggio del salto
+    val globalSniper = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalCecchino()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third } // it.third è il punteggio del salto
+    }
 
-    val globalCrab = viewModel.history
-        .mapNotNull { match -> match.getHistoricalGambero()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third } // it.third sono i punti persi
+    val globalCrab = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalGambero()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third } // it.third sono i punti persi
+    }
 
-    val globalPhoenix = viewModel.history
-        .mapNotNull { match -> match.getHistoricalFenice()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third } // it.third sono i punti recuperati
+    val globalPhoenix = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalFenice()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third } // it.third sono i punti recuperati
+    }
 
-    val globalDictator = viewModel.history
-        .mapNotNull { match -> match.getHistoricalDittatore()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalDictator = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalDittatore()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalPredator = viewModel.history
-        .mapNotNull { match -> match.getHistoricalPredatore()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalPredator = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalPredatore()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
-    val globalNeckAndNeck = viewModel.history
-        .mapNotNull { match -> match.getHistoricalTestaATesta()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.second.score } // Restituisce quello col punteggio complessivo più alto
+    val globalNeckAndNeck = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalTestaATesta()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.second.score } // Restituisce quello col punteggio complessivo più alto
+    }
 
-    val globalSnail = viewModel.history
-        .mapNotNull { match -> match.getHistoricalLumaca()?.let { Triple(match, it.first, it.second) } }
-        .minByOrNull { it.third } // Per la lumaca cerchiamo il minimo numero di variazioni
+    val globalSnail = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalLumaca()?.let { Triple(match, it.first, it.second) } }
+            .minByOrNull { it.third } // Per la lumaca cerchiamo il minimo numero di variazioni
+    }
 
-    val globalDiesel = viewModel.history
-        .mapNotNull { match -> match.getHistoricalDiesel()?.let { Triple(match, it.first, it.second) } }
-        .maxByOrNull { it.third }
+    val globalDiesel = remember(viewModel.history, viewModel.history.size) {
+        viewModel.history
+            .mapNotNull { match -> match.getHistoricalDiesel()?.let { Triple(match, it.first, it.second) } }
+            .maxByOrNull { it.third }
+    }
 
     // ====================================================================
     // STATO SCHEDA ATTIVA (0 = Generali, 1 = Confronto VS) E SFIDANTI
@@ -897,15 +935,15 @@ fun GlobalStatsScreen(
 }
 
 /**
- * ====================================================================
- * COMPONENTE UNIFICATO: UnifiedGlobalStatCard (Portrait)
- * ====================================================================
- * 🧠 DESIGN SYSTEM & COERENZA VISIVA (Material 3 Expressive):
- * Uniforma tipografia, spaziatura, bordi e allineamento delle metriche
- * su tutte le card dei record e dei premi:
- * - Intestazione uniforme con freccia di espansione animata a destra.
- * - Nome protagonista su 1 riga (con ellissi) quando chiuso, espandibile al click.
- * - Pillola metrica tabulare (`tnum`) con dimensioni vincolate per allineamento verticale.
+- ====================================================================
+- COMPONENTE UNIFICATO: UnifiedGlobalStatCard (Portrait)
+- ====================================================================
+- 🧠 DESIGN SYSTEM & COERENZA VISIVA (Material 3 Expressive):
+- Uniforma tipografia, spaziatura, bordi e allineamento delle metriche
+- su tutte le card dei record e dei premi:
+- - Intestazione uniforme con freccia di espansione animata a destra.
+- - Nome protagonista su 1 riga (con ellissi) quando chiuso, espandibile al click.
+- - Pillola metrica tabulare (`tnum`) con dimensioni vincolate per allineamento verticale.
  */
 @Composable
 private fun UnifiedGlobalStatCard(
@@ -925,6 +963,29 @@ private fun UnifiedGlobalStatCard(
 
     // Forma condivisa tra ritaglio del ripple (.clip) e contenitore Card
     val cardShape = RoundedCornerShape(20.dp)
+
+    // 🧠 FIX FLUIDITÀ E SINCRONIZZAZIONE ANIMAZIONI:
+    // Stessa durata e stessa curva (`tween` + `FastOutSlowInEasing`) sia per la crescita
+    // di `primaryValue`/`subtitle` sia per `expandVertically`/`shrinkVertically`, così
+    // la card intera si espande e richiude come un blocco unico perfettamente fluido.
+    val cardSizeAnimSpec = remember {
+        tween<IntSize>(
+            durationMillis = 300,
+            easing = FastOutSlowInEasing
+        )
+    }
+    val expandFadeSpec = remember {
+        tween<Float>(
+            durationMillis = 250,
+            easing = FastOutSlowInEasing
+        )
+    }
+    val collapseFadeSpec = remember {
+        tween<Float>(
+            durationMillis = 180,
+            easing = FastOutSlowInEasing
+        )
+    }
 
     Card(
         modifier = Modifier
@@ -981,10 +1042,14 @@ private fun UnifiedGlobalStatCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Colonna sinistra: Protagonista + Sottotitolo contestuale
+                    // 🧠 FIX SCATTO `maxLines`: `animateContentSize` applicato solo qui (non sulla
+                    // Column esterna con AnimatedVisibility) anima il cambio da 1 riga a N righe
+                    // senza interferire con l'espansione dei dettagli sotto.
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 12.dp),
+                            .padding(end = 12.dp)
+                            .animateContentSize(animationSpec = cardSizeAnimSpec),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
@@ -1035,8 +1100,14 @@ private fun UnifiedGlobalStatCard(
                 if (hasExpandedContent) {
                     AnimatedVisibility(
                         visible = isExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
+                        enter = expandVertically(
+                            animationSpec = cardSizeAnimSpec,
+                            expandFrom = Alignment.Top
+                        ) + fadeIn(animationSpec = expandFadeSpec),
+                        exit = shrinkVertically(
+                            animationSpec = cardSizeAnimSpec,
+                            shrinkTowards = Alignment.Top
+                        ) + fadeOut(animationSpec = collapseFadeSpec)
                     ) {
                         Column(
                             modifier = Modifier.padding(top = 10.dp),
@@ -1075,11 +1146,11 @@ private fun UnifiedGlobalStatCard(
 }
 
 /**
- * Pillola tonale uniforme per i valori numerici delle statistiche (cifre tabulari `tnum`).
- * 🧠 UNIFORMITÀ DIMENSIONALE:
- * `widthIn(min = 88.dp, max = 108.dp)` garantisce che tutti i punteggi corti ("10", "52pt",
- * "+1pt", "-2pt") occupino la stessa larghezza visiva formando una colonna ordinata,
- * mentre i testi più lunghi ("9h 19m", "111 turni") restano entro 108.dp adattando il testo.
+- Pillola tonale uniforme per i valori numerici delle statistiche (cifre tabulari `tnum`).
+- 🧠 UNIFORMITÀ DIMENSIONALE:
+- `widthIn(min = 88.dp, max = 108.dp)` garantisce che tutti i punteggi corti ("10", "52pt",
+- "+1pt", "-2pt") occupino la stessa larghezza visiva formando una colonna ordinata,
+- mentre i testi più lunghi ("9h 19m", "111 turni") restano entro 108.dp adattando il testo.
  */
 @Composable
 private fun MetricPillBadge(
