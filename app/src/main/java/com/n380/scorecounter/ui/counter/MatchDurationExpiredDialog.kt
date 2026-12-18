@@ -13,10 +13,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,11 +40,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -73,19 +78,20 @@ import com.n380.scorecounter.ui.common.AutoResizedText
  * che appare automaticamente durante una partita in `CounterScreen` quando il conto alla rovescia
  * globale impostato nella schermata "Nuova sfida" raggiunge lo zero.
  *
+ * STRUTTURA VISIVA (allineata a `DiceDialog` e `TimerDialog`):
+ * - Superficie esterna `MaterialTheme.colorScheme.background` con bordo sottile e raggio `24.dp`.
+ * - Intestazione unica in alto: icona `Alarm` + titolo in `error` a sinistra e pillola `00:00` a destra.
+ * - Unica card interna (`surfaceVariant` traslucido, raggio `20.dp`) che raggruppa la descrizione
+ *   dello scadere del tempo e i due chip rapidi `+1 min` / `+5 min` (divisore verticale in landscape,
+ *   orizzontale in portrait).
+ * - Azioni definitive `Continua` e `Termina` staccate fuori dalla card in basso, coerenti con
+ *   `Chiudi` / `Rilancia` e `Avvia timer` / `Chiudi`.
+ *
  * A COSA SERVE:
- * - Segnala immediatamente la scadenza del tempo tramite suoneria di allarme di sistema e
- *   vibrazione continua (ispirata a `TimerDialog.kt`).
- * - Ferma in sicurezza sveglia e vibrazione non appena l'utente sceglie un'azione o chiude
- *   il dialogo con il tasto Indietro.
- * - Si adatta in modo responsivo a smartphone e tablet sia in verticale (colonna singola)
- *   sia in orizzontale (layout a 2 colonne affiancate), con scorrimento verticale di sicurezza
- *   (`verticalScroll`) e rispetto delle barre di sistema/cutout per evitare tagli dei pulsanti.
- * - Offre 4 azioni rapide e chiare:
- *   1. `+1 min` (`onAddMinutes(1)`): prolunga la durata limite di 1 minuto e riprende la partita.
- *   2. `+5 min` (`onAddMinutes(5)`): prolunga la durata limite di 5 minuti e riprende la partita.
- *   3. `Continua` (`onContinue`): rimuove/ignora il limite di tempo e prosegue la sfida.
- *   4. `Termina partita` (`onEndMatch`): conclude la sfida e passa alla schermata dei risultati.
+ * - Segnala la scadenza del tempo con suoneria di allarme di sistema e vibrazione continua.
+ * - Ferma in sicurezza sveglia e vibrazione non appena l'utente sceglie un'azione o preme Indietro.
+ * - Si adatta in modo ottimale a smartphone e tablet sia in portrait sia in landscape, proteggendo
+ *   cutout, barre di sistema e schermi bassi / split-screen tramite `verticalScroll`.
  */
 @Composable
 fun MatchDurationExpiredDialog(
@@ -104,6 +110,7 @@ fun MatchDurationExpiredDialog(
     val isTabletLandscape = configuration.screenWidthDp >= 840 && configuration.screenHeightDp >= 500
     val isCompactLandscape = isLandscape && !isTabletLandscape
     val isTabletPortrait = !isLandscape && configuration.screenWidthDp >= 600
+    val isTablet = isTabletLandscape || isTabletPortrait
 
     // Inizializzazione sicura del motore di vibrazione hardware (Android 12+)
     val vibratorManager = remember {
@@ -142,16 +149,23 @@ fun MatchDurationExpiredDialog(
         onContinue()
     }
 
-    // Dimensioni e spaziature calibrate per Smartphone/Tablet Portrait e Landscape
-    val outerCardShape = RoundedCornerShape(
-        if (isCompactLandscape) 24.dp else 28.dp
-    )
-    val badgeSize = when {
-        isCompactLandscape -> 52.dp
-        isTabletLandscape || isTabletPortrait -> 68.dp
-        else -> 64.dp
+    // Dimensioni e spaziature calibrate per coerente armonia con DiceDialog e TimerDialog
+    val sectionSpacing = when {
+        isCompactLandscape -> 14.dp
+        isTablet -> 18.dp
+        else -> 16.dp
     }
-    val buttonHeight = if (isTabletLandscape || isTabletPortrait) 52.dp else 48.dp
+    val horizontalPadding = when {
+        isTabletLandscape -> 24.dp
+        isTabletPortrait -> 24.dp
+        else -> 20.dp
+    }
+    val verticalPadding = when {
+        isCompactLandscape -> 18.dp
+        isTablet -> 22.dp
+        else -> 20.dp
+    }
+    val buttonHeight = if (isTablet) 52.dp else 48.dp
     val maxHeightFraction = if (isLandscape) 0.90f else 0.88f
 
     Dialog(
@@ -181,101 +195,53 @@ fun MatchDurationExpiredDialog(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            // Superficie esterna identica per colore, bordo e raggio a DiceDialog e TimerDialog
             Surface(
                 modifier = Modifier
                     .then(
                         when {
-                            isTabletLandscape -> Modifier.widthIn(max = 720.dp).fillMaxWidth(0.72f)
-                            isCompactLandscape -> Modifier.widthIn(max = 760.dp).fillMaxWidth(0.94f)
-                            isTabletPortrait -> Modifier.widthIn(max = 460.dp).fillMaxWidth(0.76f)
+                            isTabletLandscape -> Modifier.widthIn(max = 760.dp).fillMaxWidth(0.72f)
+                            isCompactLandscape -> Modifier.widthIn(max = 680.dp).fillMaxWidth(0.88f)
+                            isTabletPortrait -> Modifier.widthIn(max = 480.dp).fillMaxWidth(0.76f)
                             else -> Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f)
                         }
                     )
                     .wrapContentHeight()
                     .heightIn(max = screenHeight * maxHeightFraction),
-                shape = outerCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.background,
                 shadowElevation = 12.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             ) {
-                if (isLandscape) {
-                    // ====================================================================
-                    // LAYOUT ORIZZONTALE (Smartphone & Tablet Landscape): 2 COLONNE AFFIANCATE
-                    // ====================================================================
-                    // `verticalScroll` sul Row garantisce che nessun pulsante resti mai tagliato
-                    // anche su schermi molto bassi, split-screen, traduzioni lunghe o font grandi.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                horizontal = if (isTabletLandscape) 28.dp else 20.dp,
-                                vertical = if (isTabletLandscape) 26.dp else 18.dp
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(if (isTabletLandscape) 24.dp else 18.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Colonna sinistra (46%): badge allarme, titolo e descrizione
-                        Column(
-                            modifier = Modifier.weight(0.46f),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            MatchExpiredHeader(
-                                badgeSize = badgeSize,
-                                isCompact = isCompactLandscape
-                            )
-                        }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(sectionSpacing)
+                ) {
+                    // 1. Intestazione orizzontale: icona + titolo a sinistra, pillola "00:00" a destra
+                    MatchExpiredHeaderRow(isTablet = isTablet)
 
-                        // Colonna destra (54%): pannello tonale con le 4 azioni rapide
-                        Column(
-                            modifier = Modifier.weight(0.54f),
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            MatchExpiredActionsPanel(
-                                buttonHeight = buttonHeight,
-                                isCompact = isCompactLandscape,
-                                haptic = haptic,
-                                onStopAllAlarms = stopAllAlarms,
-                                onAddMinutes = onAddMinutes,
-                                onContinue = onContinue,
-                                onEndMatch = onEndMatch
-                            )
-                        }
-                    }
-                } else {
-                    // ====================================================================
-                    // LAYOUT VERTICALE (Smartphone & Tablet Portrait): COLONNA SINGOLA
-                    // ====================================================================
-                    // Anche in portrait abilitiamo lo scroll verticale per proteggere da split-screen
-                    // e scale di testo elevate.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                horizontal = if (isTabletPortrait) 28.dp else 22.dp,
-                                vertical = if (isTabletPortrait) 28.dp else 24.dp
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MatchExpiredHeader(
-                            badgeSize = badgeSize,
-                            isCompact = false
-                        )
+                    // 2. Card interna unica: descrizione del tempo scaduto + estensioni rapide (+1/+5 min)
+                    MatchExpiredInfoAndExtendCard(
+                        isLandscape = isLandscape,
+                        isTablet = isTablet,
+                        buttonHeight = buttonHeight,
+                        haptic = haptic,
+                        onStopAllAlarms = stopAllAlarms,
+                        onAddMinutes = onAddMinutes
+                    )
 
-                        Spacer(modifier = Modifier.height(if (isTabletPortrait) 24.dp else 20.dp))
-
-                        MatchExpiredActionsPanel(
-                            buttonHeight = buttonHeight,
-                            isCompact = false,
-                            haptic = haptic,
-                            onStopAllAlarms = stopAllAlarms,
-                            onAddMinutes = onAddMinutes,
-                            onContinue = onContinue,
-                            onEndMatch = onEndMatch
-                        )
-                    }
+                    // 3. Azioni definitive staccate fuori dalla card: Continua / Termina
+                    MatchExpiredPrimaryActions(
+                        isTablet = isTablet,
+                        buttonHeight = buttonHeight,
+                        haptic = haptic,
+                        onStopAllAlarms = stopAllAlarms,
+                        onContinue = onContinue,
+                        onEndMatch = onEndMatch
+                    )
                 }
             }
         }
@@ -283,213 +249,342 @@ fun MatchDurationExpiredDialog(
 }
 
 /**
- * Sezione intestazione condivisa tra layout verticale e orizzontale:
- * badge icona allarme in stile Material 3 con bordo sottile, titolo adattivo e testo descrittivo.
+ * Riga di intestazione coerente con `DiceDialog` (`[Casino] Lancio del dado   [D6]`) e `TimerDialog`:
+ * icona `Alarm` + titolo in `error` a sinistra e pillola tonale `00:00` in alto a destra.
  */
 @Composable
-private fun MatchExpiredHeader(
-    badgeSize: Dp,
-    isCompact: Boolean
+private fun MatchExpiredHeaderRow(
+    isTablet: Boolean
 ) {
-    // Badge icona allarme in stile Material 3 con contenitore dedicato
-    Surface(
-        shape = RoundedCornerShape(if (isCompact) 16.dp else 20.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
-        modifier = Modifier.size(badgeSize)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Icon(
             imageVector = Icons.Filled.Alarm,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier
-                .padding(if (isCompact) 12.dp else 14.dp)
-                .fillMaxSize()
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(if (isTablet) 32.dp else 28.dp)
         )
+
+        AutoResizedText(
+            text = stringResource(R.string.titolo_durata_partita_scaduta),
+            style = if (isTablet) {
+                MaterialTheme.typography.headlineMedium
+            } else {
+                MaterialTheme.typography.headlineSmall
+            },
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.weight(1f)
+        )
+
+        // Pillola compatta "00:00" gemella del badge "D6" in DiceDialog
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f))
+        ) {
+            Text(
+                text = "00:00",
+                style = (if (isTablet) {
+                    MaterialTheme.typography.titleSmall
+                } else {
+                    MaterialTheme.typography.labelLarge
+                }).copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
     }
-
-    Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 18.dp))
-
-    // Titolo principale del dialogo
-    AutoResizedText(
-        text = stringResource(R.string.titolo_durata_partita_scaduta),
-        style = if (isCompact) {
-            MaterialTheme.typography.titleLarge
-        } else {
-            MaterialTheme.typography.headlineSmall
-        },
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center
-    )
-
-    Spacer(modifier = Modifier.height(if (isCompact) 6.dp else 10.dp))
-
-    // Messaggio descrittivo che informa l'utente dello scadere del tempo limite
-    Text(
-        text = stringResource(R.string.msg_durata_partita_scaduta),
-        style = if (isCompact) {
-            MaterialTheme.typography.bodySmall
-        } else {
-            MaterialTheme.typography.bodyMedium
-        },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
 }
 
 /**
- * Pannello tonale contenente i 4 pulsanti di azione, raggruppati in modo coerente con
- * le card secondarie di `TimerDialogLandscape` e `DiceDialog`:
- * - Riga superiore: estensioni rapide del tempo (`+1 min`, `+5 min`)
- * - Riga inferiore: decisioni definitive (`Continua`, `Termina partita`)
+ * Unica card tonale interna che racchiude il messaggio di scadenza e le due estensioni rapide
+ * `+ 1 min` / `+ 5 min`, stilate come chip neutri ad alto contrasto tonale
+ * per risultare subito accessibili senza rubare scena alle azioni definitive fuori dalla card.
  */
 @Composable
-private fun MatchExpiredActionsPanel(
+private fun MatchExpiredInfoAndExtendCard(
+    isLandscape: Boolean,
+    isTablet: Boolean,
     buttonHeight: Dp,
-    isCompact: Boolean,
     haptic: HapticFeedback,
     onStopAllAlarms: () -> Unit,
-    onAddMinutes: (Int) -> Unit,
-    onContinue: () -> Unit,
-    onEndMatch: () -> Unit
+    onAddMinutes: (Int) -> Unit
 ) {
-    // Padding orizzontale ridotto nei bottoni per dare respiro alle etichette localizzate più lunghe
-    val buttonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-    val buttonGap = if (isCompact) 10.dp else 12.dp
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
     ) {
-        Column(
+        if (isLandscape) {
+            // Landscape (smartphone e tablet): descrizione a sinistra, divisore verticale, +1/+5 a destra
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(
+                        horizontal = if (isTablet) 20.dp else 16.dp,
+                        vertical = if (isTablet) 18.dp else 14.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isTablet) 20.dp else 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.msg_durata_partita_scaduta),
+                    style = if (isTablet) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.weight(1.1f)
+                )
+
+                VerticalDivider(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(vertical = 2.dp)
+                        .width(1.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                )
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ExtendTimeChipButton(
+                        label = stringResource(R.string.btn_aggiungi_1_min),
+                        buttonHeight = buttonHeight,
+                        isTablet = isTablet,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onStopAllAlarms()
+                            onAddMinutes(1)
+                        }
+                    )
+
+                    ExtendTimeChipButton(
+                        label = stringResource(R.string.btn_aggiungi_5_min),
+                        buttonHeight = buttonHeight,
+                        isTablet = isTablet,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onStopAllAlarms()
+                            onAddMinutes(5)
+                        }
+                    )
+                }
+            }
+        } else {
+            // Portrait (smartphone e tablet): descrizione sopra, divisore orizzontale, +1/+5 sotto
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(if (isTablet) 20.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTablet) 16.dp else 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.msg_durata_partita_scaduta),
+                    style = if (isTablet) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                    thickness = 1.dp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ExtendTimeChipButton(
+                        label = stringResource(R.string.btn_aggiungi_1_min),
+                        buttonHeight = buttonHeight,
+                        isTablet = isTablet,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onStopAllAlarms()
+                            onAddMinutes(1)
+                        }
+                    )
+
+                    ExtendTimeChipButton(
+                        label = stringResource(R.string.btn_aggiungi_5_min),
+                        buttonHeight = buttonHeight,
+                        isTablet = isTablet,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onStopAllAlarms()
+                            onAddMinutes(5)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Chip tonale neutro per le estensioni rapide (`+ 1 min` / `+ 5 min`), senza colori `primary`
+ * né `secondary`: si stacca dalla card interna usando `surfaceContainerHighest` in tema scuro
+ * e `surfaceContainerLowest` con leggera ombra in tema chiaro, bordo `outline` ben definito
+ * e contenuto (testo + icona `+`) in `onSurface`.
+ */
+@Composable
+private fun ExtendTimeChipButton(
+    label: String,
+    buttonHeight: Dp,
+    isTablet: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    val containerColor = if (isDarkTheme) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+
+    val borderStroke = BorderStroke(
+        width = 1.dp,
+        color = MaterialTheme.colorScheme.outline.copy(
+            alpha = if (isDarkTheme) 0.55f else 0.45f
+        )
+    )
+
+    val elevation = ButtonDefaults.filledTonalButtonElevation(
+        defaultElevation = if (isDarkTheme) 0.dp else 2.dp,
+        pressedElevation = 0.dp
+    )
+
+    FilledTonalButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        border = borderStroke,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = elevation,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+        modifier = modifier.height(buttonHeight)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(if (isTablet) 20.dp else 18.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        AutoResizedText(
+            text = label,
+            style = if (isTablet) {
+                MaterialTheme.typography.titleMedium
+            } else {
+                MaterialTheme.typography.labelLarge
+            },
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+/**
+ * Decisioni definitive esterne alla card interna:
+ * `Continua` (`OutlinedButton`, parallelo a `Chiudi`) e `Termina` (`Button` in `error`).
+ */
+@Composable
+private fun MatchExpiredPrimaryActions(
+    isTablet: Boolean,
+    buttonHeight: Dp,
+    haptic: HapticFeedback,
+    onStopAllAlarms: () -> Unit,
+    onContinue: () -> Unit,
+    onEndMatch: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedButton(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onStopAllAlarms()
+                onContinue()
+            },
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (isCompact) 12.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(buttonGap)
+                .weight(1f)
+                .height(buttonHeight)
         ) {
-            // Riga superiore: estensioni rapide del tempo (+1 min / +5 min)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(buttonGap)
-            ) {
-                FilledTonalButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onStopAllAlarms()
-                        onAddMinutes(1)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = buttonContentPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(buttonHeight)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AutoResizedText(
-                        text = stringResource(R.string.btn_aggiungi_1_min),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(if (isTablet) 22.dp else 20.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            AutoResizedText(
+                text = stringResource(R.string.btn_continua_partita),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
-                FilledTonalButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onStopAllAlarms()
-                        onAddMinutes(5)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = buttonContentPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(buttonHeight)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AutoResizedText(
-                        text = stringResource(R.string.btn_aggiungi_5_min),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // Riga inferiore: decisioni definitive (Continua / Termina partita)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(buttonGap)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onStopAllAlarms()
-                        onContinue()
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    contentPadding = buttonContentPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(buttonHeight)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AutoResizedText(
-                        text = stringResource(R.string.btn_continua_partita),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onStopAllAlarms()
-                        onEndMatch()
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    contentPadding = buttonContentPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(buttonHeight)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Flag,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AutoResizedText(
-                        text = stringResource(R.string.btn_termina_partita),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+        Button(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onStopAllAlarms()
+                onEndMatch()
+            },
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            modifier = Modifier
+                .weight(1f)
+                .height(buttonHeight)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Flag,
+                contentDescription = null,
+                modifier = Modifier.size(if (isTablet) 22.dp else 20.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            AutoResizedText(
+                text = stringResource(R.string.btn_termina_partita),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
