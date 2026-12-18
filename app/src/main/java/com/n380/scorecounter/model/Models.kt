@@ -111,7 +111,10 @@ package com.n380.scorecounter.model
         val scoreActions: List<ScoreActionRecord>? = emptyList(),
         // Stato delle serie consecutive e dell'ultimo marcatore attivo al momento del salva-vita
         val comboCount: Int = 0,
-        val lastScorerIndex: Int = -1
+        val lastScorerIndex: Int = -1,
+        // 🧠 CONTO ALLA ROVESCIA GLOBALE:
+        // Durata massima opzionale della partita in secondi (default `null` per retrocompatibilità Gson)
+        val maxDurationSeconds: Long? = null
     )
 
     // ====================================================================

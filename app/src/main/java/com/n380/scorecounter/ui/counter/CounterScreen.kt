@@ -1,6 +1,9 @@
 package com.n380.scorecounter.ui.counter
 
+import android.content.Context
 import android.content.res.Configuration
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -21,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource // 🌍 I18N: Import fondamentale per le traduzioni UI
 import androidx.compose.ui.text.font.FontWeight
@@ -267,6 +271,50 @@ fun CounterScreen(
         // rimane singolo, pulito e coerente con il resto del sistema operativo.
         openExclusiveDialog {
             showExitWarning = true
+        }
+    }
+
+    val context = LocalContext.current
+    val vibratorManager = remember {
+        context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+    }
+    val vibrator = remember { vibratorManager?.defaultVibrator }
+
+    // 🧠 LOGICA CONTO ALLA ROVESCIA GLOBALE ED EFFETTI CELEBRATIVI/AVVISO:
+    // Quando è impostata una durata massima per la sfida, gestisce l'avviso a 1 minuto dalla fine,
+    // la vibrazione crescente negli ultimi 3 secondi (3, 2, 1) e l'apertura del dialogo a tempo scaduto.
+    LaunchedEffect(viewModel.matchDurationSeconds, viewModel.maxDurationSeconds, viewModel.isDurationExpiredDialogDismissed) {
+        val maxSecs = viewModel.maxDurationSeconds
+        if (maxSecs != null && !viewModel.isDurationExpiredDialogDismissed) {
+            val remaining = maxSecs - viewModel.matchDurationSeconds
+
+            // Avviso ad 1 minuto dalla fine (60 secondi rimanenti): 3 vibrazioni consecutive veloci
+            if (remaining == 60L) {
+                if (vibrator != null && vibrator.hasVibrator()) {
+                    val timings = longArrayOf(0L, 120L, 90L, 120L, 90L, 120L)
+                    val amplitudes = intArrayOf(0, 220, 0, 220, 0, 220)
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+                } else {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+            }
+
+            // Vibrazione crescente negli ultimi 3 secondi (3, 2, 1s) ispirata a `TimerDialog.kt`
+            if (remaining in 1L..3L && vibrator != null && vibrator.hasVibrator()) {
+                val amplitude = when (remaining) {
+                    3L -> 60
+                    2L -> 140
+                    1L -> 255
+                    else -> 255
+                }
+                vibrator.vibrate(VibrationEffect.createOneShot(180L, amplitude))
+            }
+
+            // Scadenza durata limite: sospende il cronometro e mostra MatchDurationExpiredDialog
+            if (remaining <= 0L && !viewModel.showDurationExpiredDialog) {
+                viewModel.pauseTimer()
+                viewModel.showDurationExpiredDialog = true
+            }
         }
     }
 
@@ -616,21 +664,23 @@ fun CounterScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(start = 4.dp)
                             ) {
+                                val isCountdownActive = viewModel.maxDurationSeconds != null
+                                val remainingSeconds = if (isCountdownActive) {
+                                    (viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds).coerceAtLeast(0L)
+                                } else 0L
+
                                 Icon(
-                                    imageVector = Icons.Filled.Schedule,
+                                    imageVector = if (isCountdownActive) Icons.Filled.Alarm else Icons.Filled.Schedule,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp).padding(end = 4.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
-                                // Configurazione delle cifre tabulari (fontFeatureSettings = "tnum")
-                                // Garantisce larghezza fissa uniforme per tutte le cifre (0-9), mantenendo perfetto l'allineamento.
-                                // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
                                 Text(
-                                    text = formatTime(viewModel.matchDurationSeconds),
+                                    text = if (isCountdownActive) formatTime(remainingSeconds) else formatTime(viewModel.matchDurationSeconds),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFeatureSettings = "tnum"
                                     ),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false
@@ -1286,6 +1336,25 @@ fun CounterScreen(
             viewModel = viewModel,
             onDismissRequest = {
                 showScoreHistoryDialog = false
+            }
+        )
+    }
+
+    // 🧠 DIALOGO SCADENZA TEMPO LIMITE PARTITA (MatchDurationExpiredDialog)
+    if (viewModel.showDurationExpiredDialog) {
+        MatchDurationExpiredDialog(
+            onAddMinutes = { minutes ->
+                viewModel.addMaxDurationMinutes(minutes)
+            },
+            onContinue = {
+                viewModel.continueMatchBeyondDuration()
+            },
+            onEndMatch = {
+                viewModel.endMatchFromDurationExpired()
+                if (viewModel.lockNavigation()) {
+                    viewModel.saveCurrentMatch()
+                    onNavigateToResults()
+                }
             }
         )
     }

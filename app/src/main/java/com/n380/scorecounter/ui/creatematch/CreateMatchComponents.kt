@@ -11,6 +11,7 @@
     import androidx.compose.animation.core.spring
     import androidx.compose.animation.core.tween
     import androidx.compose.foundation.BorderStroke
+    import androidx.compose.foundation.clickable
     import androidx.compose.foundation.layout.*
     import androidx.compose.foundation.lazy.LazyRow
     import androidx.compose.foundation.lazy.items
@@ -26,6 +27,7 @@
     import androidx.compose.runtime.*
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
+    import androidx.compose.ui.draw.clip
     import androidx.compose.ui.focus.FocusManager
     import androidx.compose.ui.graphics.Color
     import androidx.compose.ui.graphics.graphicsLayer
@@ -45,6 +47,9 @@
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.zIndex
     import com.n380.scorecounter.R
+    import com.n380.scorecounter.ui.common.ScoreCounterTimePickerPage
+    import androidx.compose.ui.window.Dialog
+    import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.model.Player
     import com.n380.scorecounter.ui.common.AnimatedSelectableChip
     import com.n380.scorecounter.ui.common.AutoResizedText
@@ -60,18 +65,18 @@
     import kotlin.math.abs
 
     /**
-    - ====================================================================
-    - COMPONENTI MODULARI CONDIVISI: SCHERMATA NUOVA SFIDA
-    - ====================================================================
-    - 🧠 CONCETTO ARCHITETTURALE (Single Source of Truth Visiva - Principio DRY):
-    - Raccoglie in un unico file i 3 macro-blocchi della creazione partita
-    - ("Regole del gioco", "Gestione partecipanti", "Tavolo partecipanti") e il dock
-    - inferiore di avvio, garantendo coerenza estetica tra Smartphone, Tablet e Landscape.
-    - ====================================================================
+     * ====================================================================
+     * COMPONENTI MODULARI CONDIVISI: SCHERMATA NUOVA SFIDA
+     * ====================================================================
+     * 🧠 CONCETTO ARCHITETTURALE (Single Source of Truth Visiva - Principio DRY):
+     * Raccoglie in un unico file i 3 macro-blocchi della creazione partita
+     * ("Regole del gioco", "Gestione partecipanti", "Tavolo partecipanti") e il dock
+     * inferiore di avvio, garantendo coerenza estetica tra Smartphone, Tablet e Landscape.
+     * ====================================================================
      */
 
     /**
-    - Contenitore uniforme Material 3 Expressive per ciascuno dei 3 macro-blocchi.
+     * Contenitore uniforme Material 3 Expressive per ciascuno dei 3 macro-blocchi.
      */
     @Composable
     fun MatchSectionCard(
@@ -146,12 +151,12 @@
     }
 
     /**
-    - ====================================================================
-    - PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
-    - ====================================================================
-    - 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da CommonUiComponents.kt
-    - (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
-    - forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
+     * ====================================================================
+     * PULSANTE "X" DI CANCELLAZIONE RAPIDA PER CAMPI DI TESTO
+     * ====================================================================
+     * 🧠 UX & COERENZA GRAFICA: Riutilizza l'helper condiviso 'ClearInputButton' da CommonUiComponents.kt
+     * (utilizzato anche nella barra di ricerca di HomeScreen) per garantire identiche dimensioni (32.dp),
+     * forma (8.dp), bordo, icona 'Clear' e feedback aptico su tutta l'applicazione.
      */
     @Composable
     fun ClearInputTrailingButton(
@@ -166,16 +171,16 @@
     }
 
     /**
-    - ====================================================================
-    - ICONA DIREZIONALE ANIMATA PER CRITERIO DI VITTORIA (Più alto / Più basso)
-    - ====================================================================
-    - 🧠 MICRO-INTERAZIONE MATERIAL 3 EXPRESSIVE (graphicsLayer + Spring):
-    - Quando `selected` diventa `true` (sia al tocco dell'utente sia applicando un preset),
-    - l'icona compie uno scatto diagonale rapido lungo la direzione della propria freccia
-    - (`+2.5.dp` sull'asse X e `-4.dp` verso l'alto per `isUpward = true`, oppure `+4.dp` verso
-    - il basso per `isUpward = false`) con un leggero impulso di scala (`1.18f`), per poi
-    - ristabilizzarsi al centro con una molla morbida.
-    - L'uso di `graphicsLayer` evita qualsiasi ricalcolo di layout, mantenendo immobile il testo accanto.
+     * ====================================================================
+     * ICONA DIREZIONALE ANIMATA PER CRITERIO DI VITTORIA (Più alto / Più basso)
+     * ====================================================================
+     * 🧠 MICRO-INTERAZIONE MATERIAL 3 EXPRESSIVE (graphicsLayer + Spring):
+     * Quando `selected` diventa `true` (sia al tocco dell'utente sia applicando un preset),
+     * l'icona compie uno scatto diagonale rapido lungo la direzione della propria freccia
+     * (`+2.5.dp` sull'asse X e `-4.dp` verso l'alto per `isUpward = true`, oppure `+4.dp` verso
+     * il basso per `isUpward = false`) con un leggero impulso di scala (`1.18f`), per poi
+     * ristabilizzarsi al centro con una molla morbida.
+     * L'uso di `graphicsLayer` evita qualsiasi ricalcolo di layout, mantenendo immobile il testo accanto.
      */
     @Composable
     fun AnimatedTrendIcon(
@@ -263,9 +268,9 @@
     }
 
     /**
-    - ====================================================================
-    - MACRO-BLOCCO 1: REGOLE DEL GIOCO
-    - ====================================================================
+     * ====================================================================
+     * MACRO-BLOCCO 1: REGOLE DEL GIOCO
+     * ====================================================================
      */
     @Composable
     fun GameRulesSectionContent(
@@ -543,74 +548,198 @@
 
         Spacer(modifier = Modifier.height(if (compactMode) 8.dp else 12.dp))
 
-        // 🧠 RISCONTRO VISIVO TRAGUARDO ATTIVO:
-        // Determina se il traguardo opzionale contiene un valore numerico valido e maggiore di zero
-        val isTargetScoreActive = (viewModel.targetScore.toIntOrNull() ?: 0) > 0
+        // 🧠 RIGA OPZIONI REGOLE: TRAGUARDO CORTO + DURATA MASSIMA PARTITA
+        // OutlinedTextField riserva 8.dp in alto per l'etichetta flottante (`label`).
+        // Usando `IntrinsicSize.Min` sulla Row e `padding(top = 8.dp).fillMaxHeight()` sul pulsante
+        // Durata max, i bordi superiori e inferiori dei due controlli coincidono perfettamente.
+        var showMaxDurationPicker by remember { mutableStateOf(false) }
 
-        // INPUT: PUNTEGGIO TRAGUARDO (Opzionale)
-        OutlinedTextField(
-            value = viewModel.targetScore,
-            onValueChange = { newValue ->
-                if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
-                    viewModel.targetScore = newValue
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // LATO SINISTRO: PUNTEGGIO TRAGUARDO (Opzionale)
+            val isTargetScoreActive = (viewModel.targetScore.toIntOrNull() ?: 0) > 0
+
+            OutlinedTextField(
+                value = viewModel.targetScore,
+                onValueChange = { newValue ->
+                    if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
+                        viewModel.targetScore = newValue
+                    }
+                },
+                label = {
+                    AutoResizedText(
+                        text = stringResource(R.string.label_traguardo_corto),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                },
+                modifier = Modifier.weight(1.15f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                shape = RoundedCornerShape(12.dp),
+                colors = if (isTargetScoreActive) {
+                    OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f),
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    OutlinedTextFieldDefaults.colors()
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingIcon = if (viewModel.targetScore.isNotEmpty()) {
+                    {
+                        ClearInputTrailingButton(
+                            onClear = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                viewModel.targetScore = ""
+                            }
+                        )
+                    }
+                } else null
+            )
+
+            // LATO DESTRO: DURATA MASSIMA PARTITA (Pulsante Material 3 Expressive con Selettore Orario)
+            val isMaxDurationActive = (viewModel.maxDurationSeconds ?: 0L) > 0L
+            val formattedDurationText = remember(viewModel.maxDurationSeconds) {
+                viewModel.maxDurationSeconds?.let { totalSecs ->
+                    val hrs = (totalSecs / 3600).toInt()
+                    val mins = ((totalSecs % 3600) / 60).toInt()
+                    if (hrs > 0) String.format(java.util.Locale.getDefault(), "%dh %02dm", hrs, mins)
+                    else String.format(java.util.Locale.getDefault(), "%d min", mins)
+                } ?: ""
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 8.dp) // Compensa esattamente lo spazio dell'etichetta flottante di OutlinedTextField
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        focusManager.clearFocus()
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        showMaxDurationPicker = true
+                    },
+                shape = RoundedCornerShape(12.dp),
+                color = if (isMaxDurationActive) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                border = BorderStroke(
+                    width = if (isMaxDurationActive) 1.5.dp else 1.dp,
+                    color = if (isMaxDurationActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.50f)
+                    }
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Alarm,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        AutoResizedText(
+                            text = if (isMaxDurationActive) {
+                                formattedDurationText
+                            } else {
+                                stringResource(R.string.label_durata_max_partita)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
+                            color = if (isMaxDurationActive) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+
+                    if (isMaxDurationActive) {
+                        ClearInputTrailingButton(
+                            onClear = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                viewModel.maxDurationSeconds = null
+                            }
+                        )
+                    }
                 }
-            },
-            label = {
-                Text(
-                    text = stringResource(R.string.hint_traguardo),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            shape = RoundedCornerShape(12.dp),
-            // 🧠 TINTA CROMATICA DINAMICA TRAGUARDO ATTIVO:
-            // Quando il traguardo è impostato e attivo (> 0), applica una lieve sfumatura 'primaryContainer'
-            // al contenitore del campo per confermare visivamente l'attivazione della regola di fine partita.
-            colors = if (isTargetScoreActive) {
-                OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f),
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                OutlinedTextFieldDefaults.colors()
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.EmojiEvents,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            // 🧠 PULSANTE RAPIDO 'X' DI CANCELLAZIONE:
-            // Mostra il pulsante 'ClearInputTrailingButton' quando il campo del traguardo contiene testo.
-            trailingIcon = if (viewModel.targetScore.isNotEmpty()) {
-                {
-                    ClearInputTrailingButton(
-                        onClear = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            viewModel.targetScore = ""
-                        }
+            }
+        }
+
+        // 🧠 DIALOGO SELETTORE DURATA MASSIMA (ScoreCounterTimePickerPage Condiviso)
+        if (showMaxDurationPicker) {
+            val initialSecs = viewModel.maxDurationSeconds ?: 0L
+            val initHour = (initialSecs / 3600).toInt()
+            val initMin = ((initialSecs % 3600) / 60).toInt()
+
+            Dialog(
+                onDismissRequest = { showMaxDurationPicker = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f)
+                        .widthIn(max = 440.dp)
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                ) {
+                    ScoreCounterTimePickerPage(
+                        title = stringResource(R.string.label_durata_max_partita),
+                        initialHour = initHour,
+                        initialMinute = initMin,
+                        isEndBound = false,
+                        onBack = { showMaxDurationPicker = false },
+                        onConfirmTime = { hour, minute ->
+                            val totalSecs = (hour * 3600L) + (minute * 60L)
+                            viewModel.maxDurationSeconds = if (totalSecs > 0L) totalSecs else null
+                            showMaxDurationPicker = false
+                        },
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
-            } else null
-        )
+            }
+        }
     }
 
     /**
-    - ====================================================================
-    - MACRO-BLOCCO 2: GESTIONE PARTECIPANTI (Giocatori Rapidi + Manuale)
-    - ====================================================================
+     * ====================================================================
+     * MACRO-BLOCCO 2: GESTIONE PARTECIPANTI (Giocatori Rapidi + Manuale)
+     * ====================================================================
      */
     @Composable
     fun ParticipantsInputSectionContent(
@@ -809,13 +938,13 @@
     }
 
     /**
-    - ====================================================================
-    - BADGE CONTATORE PARTECIPANTI NON-CLICCABILE (Condiviso Portrait/Landscape)
-    - ====================================================================
-    - 🧠 FIX AFFORDANCE VISIVA:
-    - Usiamo `CircleShape` con tinta traslucida (`primary.copy(alpha = 0.12f)`) e bordo delicato
-    - al posto di un quadrato pieno `primary`, così l'indicatore si legge immediatamente come
-    - contatore di sola lettura e non viene scambiato per un pulsante interattivo.
+     * ====================================================================
+     * BADGE CONTATORE PARTECIPANTI NON-CLICCABILE (Condiviso Portrait/Landscape)
+     * ====================================================================
+     * 🧠 FIX AFFORDANCE VISIVA:
+     * Usiamo `CircleShape` con tinta traslucida (`primary.copy(alpha = 0.12f)`) e bordo delicato
+     * al posto di un quadrato pieno `primary`, così l'indicatore si legge immediatamente come
+     * contatore di sola lettura e non viene scambiato per un pulsante interattivo.
      */
     @Composable
     fun ParticipantsCounterBadge(count: Int) {
@@ -840,9 +969,9 @@
     }
 
     /**
-    - ====================================================================
-    - EMPTY STATE UNIFICATO PER IL TAVOLO PARTECIPANTI
-    - ====================================================================
+     * ====================================================================
+     * EMPTY STATE UNIFICATO PER IL TAVOLO PARTECIPANTI
+     * ====================================================================
      */
     @Composable
     fun EmptyTablePlaceholder(modifier: Modifier = Modifier) {
@@ -880,15 +1009,15 @@
     }
 
     /**
-    - ====================================================================
-    - ANIMAZIONE FLUIDA RIORDINO CARD IN COLONNA (Material 3 Expressive)
-    - ====================================================================
-    - 🧠 CONCETTO DIDATTICO (onPlaced + Animatable Spring):
-    - In Portrait il "Tavolo partecipanti" è inserito in una `Column` scorrevole,
-    - dove non è possibile annidare una `LazyColumn`. Abbinando `key(player.name)`
-    - a questo modificatore, ogni card memorizza la propria coordinata verticale `Y`
-    - precedente (`onPlaced`) e, quando cambia ordine, anima fluidamente lo scarto
-    - tramite `graphicsLayer` con fisica `spring` e priorità visiva (`zIndex`).
+     * ====================================================================
+     * ANIMAZIONE FLUIDA RIORDINO CARD IN COLONNA (Material 3 Expressive)
+     * ====================================================================
+     * 🧠 CONCETTO DIDATTICO (onPlaced + Animatable Spring):
+     * In Portrait il "Tavolo partecipanti" è inserito in una `Column` scorrevole,
+     * dove non è possibile annidare una `LazyColumn`. Abbinando `key(player.name)`
+     * a questo modificatore, ogni card memorizza la propria coordinata verticale `Y`
+     * precedente (`onPlaced`) e, quando cambia ordine, anima fluidamente lo scarto
+     * tramite `graphicsLayer` con fisica `spring` e priorità visiva (`zIndex`).
      */
     @Composable
     fun Modifier.animateColumnItemPlacement(
@@ -929,10 +1058,10 @@
     }
 
     /**
-    - ====================================================================
-    - SINGOLA RIGA GIOCATORE AL TAVOLO CON LOGICA DI RIMOZIONE + UNDO
-    - (Preserva al 100% l'estetica originale di PlayerAtTableCard)
-    - ====================================================================
+     * ====================================================================
+     * SINGOLA RIGA GIOCATORE AL TAVOLO CON LOGICA DI RIMOZIONE + UNDO
+     * (Preserva al 100% l'estetica originale di PlayerAtTableCard)
+     * ====================================================================
      */
     @Composable
     fun TablePlayerRowItem(
@@ -992,9 +1121,9 @@
     }
 
     /**
-    - ====================================================================
-    - BARRA INFERIORE DI AVVIO SFIDA (Portrait Smartphone & Tablet)
-    - ====================================================================
+     * ====================================================================
+     * BARRA INFERIORE DI AVVIO SFIDA (Portrait Smartphone & Tablet)
+     * ====================================================================
      */
     @Composable
     fun StartMatchBottomDock(

@@ -184,6 +184,18 @@
     <string name="btn_gestisci">Verwalten</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">Ziel</string>
+    <string name="label_durata_max_partita">Spieldauer</string>
+    <string name="titolo_durata_partita_scaduta">Zeit abgelaufen!</string>
+    <string name="msg_durata_partita_scaduta">Die maximale Dauer für dieses Spiel ist abgelaufen. Füge Extra-Zeit hinzu, fahre fort oder beende das Spiel.</string>
+    <string name="btn_aggiungi_1_min">1 Min.</string>
+    <string name="btn_aggiungi_5_min">5 Min.</string>
+    <string name="btn_continua_partita">Weiter</string>
+    <string name="btn_termina_partita">Beenden</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">Würfeleinstellungen</string>

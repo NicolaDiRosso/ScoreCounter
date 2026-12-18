@@ -184,6 +184,18 @@
     <string name="btn_gestisci">管理</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">目標</string>
+    <string name="label_durata_max_partita">対戦時間</string>
+    <string name="titolo_durata_partita_scaduta">時間切れ！</string>
+    <string name="msg_durata_partita_scaduta">この試合に設定された制限時間に達しました。時間を追加するか、続行または試合を終了してください。</string>
+    <string name="btn_aggiungi_1_min">1分</string>
+    <string name="btn_aggiungi_5_min">5分</string>
+    <string name="btn_continua_partita">続行</string>
+    <string name="btn_termina_partita">終了</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">サイコロ設定</string>

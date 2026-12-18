@@ -215,13 +215,18 @@ fun CounterScreenLandscape(
                             }
 
                             // BADGE TEMPO DI GIOCO (Larghezza dimezzata con weight(1f))
+                            val isCountdownActive = viewModel.maxDurationSeconds != null
+                            val remainingSeconds = if (isCountdownActive) {
+                                (viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds).coerceAtLeast(0L)
+                            } else 0L
+
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(2.dp, if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -231,21 +236,18 @@ fun CounterScreenLandscape(
                                     horizontalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Schedule,
+                                        imageVector = if (isCountdownActive) Icons.Filled.Alarm else Icons.Filled.Schedule,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp).padding(end = 4.dp)
                                     )
-                                    // Configurazione delle cifre tabulari (fontFeatureSettings = "tnum")
-                                    // Questa proprieta OpenType garantisce che tutte le cifre (0-9) abbiano la stessa identica larghezza fissa.
-                                    // In questo modo si evita lo scostamento orizzontale dei numeri e si azzera lo sfarfallio di AutoResizedText.
                                     AutoResizedText(
-                                        text = formatTime(viewModel.matchDurationSeconds),
+                                        text = if (isCountdownActive) formatTime(remainingSeconds) else formatTime(viewModel.matchDurationSeconds),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFeatureSettings = "tnum"
                                         ),
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

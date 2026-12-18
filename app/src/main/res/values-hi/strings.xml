@@ -184,6 +184,18 @@
     <string name="btn_gestisci">प्रबंधित करें</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">लक्ष्य</string>
+    <string name="label_durata_max_partita">मैच अवधि</string>
+    <string name="titolo_durata_partita_scaduta">समय समाप्त!</string>
+    <string name="msg_durata_partita_scaduta">इस मैच के लिए निर्धारित अधिकतम समय समाप्त हो गया है। अतिरिक्त समय जोड़ें, जारी रखें या मैच समाप्त करें।</string>
+    <string name="btn_aggiungi_1_min">1 मि</string>
+    <string name="btn_aggiungi_5_min">5 मि</string>
+    <string name="btn_continua_partita">जारी रखें</string>
+    <string name="btn_termina_partita">समाप्त</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">पासा सेटिंग्स</string>

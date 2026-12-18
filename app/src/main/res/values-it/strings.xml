@@ -212,6 +212,18 @@
     <string name="desc_torna_preset">Torna ai preset</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">Traguardo</string>
+    <string name="label_durata_max_partita">Durata sfida</string>
+    <string name="titolo_durata_partita_scaduta">Tempo scaduto!</string>
+    <string name="msg_durata_partita_scaduta">La durata massima impostata per questa sfida è terminata. Aggiungi tempo extra, continua o concludi la partita.</string>
+    <string name="btn_aggiungi_1_min">1 min</string>
+    <string name="btn_aggiungi_5_min">5 min</string>
+    <string name="btn_continua_partita">Continua</string>
+    <string name="btn_termina_partita">Termina</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">Impostazioni dado</string>

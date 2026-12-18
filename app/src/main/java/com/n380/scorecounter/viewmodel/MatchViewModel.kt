@@ -97,6 +97,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // Variabile che conta i secondi (Osservata dalla UI grafica per aggiornare lo schermo in tempo reale)
     var matchDurationSeconds by mutableLongStateOf(0L)
 
+    // ---> STATI PER IL CONTO ALLA ROVESCIA GLOBALE PARTITA <---
+    // Durata massima opzionale impostata nella schermata "Nuova sfida" (in secondi, null = nessun limite)
+    var maxDurationSeconds by mutableStateOf<Long?>(null)
+
+    // Stato di esposizione del dialogo di scadenza tempo limite `MatchDurationExpiredDialog`
+    var showDurationExpiredDialog by mutableStateOf(false)
+
+    // Flag di protezione per non far riapparire l'avviso se l'utente sceglie "Continua partita"
+    var isDurationExpiredDialogDismissed by mutableStateOf(false)
+
     // ---> STATI SALVA-VITA <---
     // Mostra o nasconde il popup all'apertura dell'app
     var showResumeMatchDialog by mutableStateOf(false)
@@ -816,6 +826,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             matchTitle = backup.title
             targetScore = backup.target
             matchDurationSeconds = backup.seconds
+            maxDurationSeconds = backup.maxDurationSeconds
             isLowestScoreWins = backup.isLowestScoreWins
             comboCount = backup.comboCount
             players.clear() // Puliamo il tavolo
@@ -920,7 +931,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             isLowestScoreWins = isLowestScoreWins,
             scoreActions = actionRecords,
             comboCount = comboCount,
-            lastScorerIndex = lastScorerIdx
+            lastScorerIndex = lastScorerIdx,
+            maxDurationSeconds = maxDurationSeconds
         )
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit {
@@ -944,6 +956,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 while (true) {
                     delay(1000L) // Blocca il processo silente per 1000 millisecondi (1 secondo perfetto)
                     matchDurationSeconds++ // Aggiunge un secondo alla variabile che la grafica sta guardando
+
+                    // 🧠 CONTROALLO CONTRO ALLA ROVESCIA GLOBALE PARTITA:
+                    // Se è impostata una durata massima e viene raggiunta o superata,
+                    // innesca il dialogo `MatchDurationExpiredDialog` e mette in pausa il cronometro.
+                    if (maxDurationSeconds != null && matchDurationSeconds >= maxDurationSeconds!! && !isDurationExpiredDialogDismissed && !showDurationExpiredDialog) {
+                        showDurationExpiredDialog = true
+                        pauseTimer()
+                        break
+                    }
+
                     // ---> SALVATAGGIO BACKUP PERIODICO <---
                     // Salviamo il backup in silenzio ogni 5 secondi per non stressare il disco fisso,
                     // garantendo però una sicurezza di recupero quasi totale.
@@ -1268,6 +1290,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = preset.name
         targetScore = if (preset.targetScore > 0) preset.targetScore.toString() else ""
         isLowestScoreWins = preset.isLowestScoreWins
+        maxDurationSeconds = null
 
         // Se al tavolo ci sono già giocatori con cronologia immacolata (solo valore di partenza),
         // aggiorniamo il loro punteggio al nuovo initialScore del preset
@@ -1285,6 +1308,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = ""
         targetScore = ""
         isLowestScoreWins = false
+        maxDurationSeconds = null
 
         // Riporta al punteggio delle Impostazioni i giocatori già al tavolo con cronologia immacolata
         players.forEach { player ->
@@ -1560,6 +1584,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         diceSides = 6 //impostiamo come dado di default quello a 6 facce
         matchTitle = ""
         targetScore = "" // Puliamo anche l'obiettivo di vittoria precedente per non portarcelo nelle sfide future
+        maxDurationSeconds = null
+        showDurationExpiredDialog = false
+        isDurationExpiredDialogDismissed = false
         players.clear()
         resetTimer() // Assicuriamoci che il timer parta da 0 nella prossima partita
         clearBackup() // Fondamentale: se iniziamo da zero, il vecchio backup fantasma deve sparire
@@ -2075,6 +2102,38 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         return if (bestDiesel != null) Pair(bestDiesel, (maxSecondHalfPercentage * 100).toInt()) else null
+    }
+
+    /**
+     * 🧠 ESTENSIONE TEMPO DI PARTITA (+1 min / +5 min):
+     * Aggiunge i minuti specificati al tempo limite massimo della partita, chiude il dialogo
+     * e riprende il conto alla rovescia in background.
+     */
+    fun addMaxDurationMinutes(minutes: Int) {
+        val base = maxDurationSeconds ?: matchDurationSeconds
+        maxDurationSeconds = base + (minutes * 60L)
+        showDurationExpiredDialog = false
+        isDurationExpiredDialogDismissed = false
+        startTimer()
+    }
+
+    /**
+     * 🧠 CONTINUA PARTITA OLTRE IL LIMITE:
+     * Nasconde l'avviso di tempo scaduto, contrassegna il limite come superato/ignorato
+     * per non mostrare nuovamente il popup e riprende il cronometro.
+     */
+    fun continueMatchBeyondDuration() {
+        showDurationExpiredDialog = false
+        isDurationExpiredDialogDismissed = true
+        startTimer()
+    }
+
+    /**
+     * 🧠 TERMINA PARTITA DA TEMPO SCADUTO:
+     * Chiude il dialogo di avviso.
+     */
+    fun endMatchFromDurationExpired() {
+        showDurationExpiredDialog = false
     }
 
     /**

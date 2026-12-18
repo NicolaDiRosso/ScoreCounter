@@ -184,6 +184,18 @@
     <string name="btn_gestisci">Gérer</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">Objectif</string>
+    <string name="label_durata_max_partita">Durée partie</string>
+    <string name="titolo_durata_partita_scaduta">Temps écoulé !</string>
+    <string name="msg_durata_partita_scaduta">La durée maximale définie pour cette partie est atteinte. Ajoutez du temps supplémentaire, continuez ou terminez la partie.</string>
+    <string name="btn_aggiungi_1_min">1 min</string>
+    <string name="btn_aggiungi_5_min">5 min</string>
+    <string name="btn_continua_partita">Continuer</string>
+    <string name="btn_termina_partita">Terminer</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">Paramètres des dés</string>

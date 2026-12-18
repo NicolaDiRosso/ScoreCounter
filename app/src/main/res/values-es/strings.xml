@@ -185,6 +185,18 @@
     <string name="btn_gestisci">Gestionar</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">Meta</string>
+    <string name="label_durata_max_partita">Duración partida</string>
+    <string name="titolo_durata_partita_scaduta">¡Tiempo agotado!</string>
+    <string name="msg_durata_partita_scaduta">Se ha alcanzado la duración máxima establecida para esta partida. Añade tiempo extra, continúa o finaliza la partida.</string>
+    <string name="btn_aggiungi_1_min">1 min</string>
+    <string name="btn_aggiungi_5_min">5 min</string>
+    <string name="btn_continua_partita">Continuar</string>
+    <string name="btn_termina_partita">Finalizar</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">Ajustes de dados</string>

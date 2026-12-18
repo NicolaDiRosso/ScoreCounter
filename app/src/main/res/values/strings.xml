@@ -212,6 +212,18 @@
     <string name="desc_torna_preset">Back to presets</string>
 
     <!-- ==================================================================== -->
+    <!-- Conto alla Rovescia Globale                                    -->
+    <!-- ==================================================================== -->
+    <string name="label_traguardo_corto">Target</string>
+    <string name="label_durata_max_partita">Match duration</string>
+    <string name="titolo_durata_partita_scaduta">Time is up!</string>
+    <string name="msg_durata_partita_scaduta">The maximum duration set for this match has ended. Add extra time, continue, or finish the match.</string>
+    <string name="btn_aggiungi_1_min">1 min</string>
+    <string name="btn_aggiungi_5_min">5 min</string>
+    <string name="btn_continua_partita">Continue</string>
+    <string name="btn_termina_partita">End</string>
+
+    <!-- ==================================================================== -->
     <!-- DADO E COMPONENTI: DiceComponents                                    -->
     <!-- ==================================================================== -->
     <string name="titolo_impostazioni_dado">Dice settings</string>
