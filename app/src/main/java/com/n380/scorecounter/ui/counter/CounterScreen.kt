@@ -228,7 +228,8 @@ fun CounterScreen(
                 // EVENTO B: L'utente riapre l'app o sblocca lo schermo
                 Lifecycle.Event.ON_RESUME -> {
                     // Controlliamo la nostra memoria: il cronometro stava girando prima dell'interruzione?
-                    if (wasTimerRunningBeforeBackground) {
+                    // 🧠 PROTEZIONE TIMER: Non far ripartire il timer se il dialogo di scadenza tempo è visibile
+                    if (wasTimerRunningBeforeBackground && !viewModel.showDurationExpiredDialog) {
                         isTimerRunning = true                  // ...aggiorniamo la variabile locale a vero
                         viewModel.startTimer()                 // ...e Diciamo al ViewModel di FAR RIPARTIRE il cronometro
                         wasTimerRunningBeforeBackground = false // Svuotiamo la memoria
@@ -283,9 +284,9 @@ fun CounterScreen(
     // 🧠 LOGICA CONTO ALLA ROVESCIA GLOBALE ED EFFETTI CELEBRATIVI/AVVISO:
     // Quando è impostata una durata massima per la sfida, gestisce l'avviso a 1 minuto dalla fine,
     // la vibrazione crescente negli ultimi 3 secondi (3, 2, 1) e l'apertura del dialogo a tempo scaduto.
-    LaunchedEffect(viewModel.matchDurationSeconds, viewModel.maxDurationSeconds, viewModel.isDurationExpiredDialogDismissed) {
+    LaunchedEffect(viewModel.matchDurationSeconds, viewModel.maxDurationSeconds, viewModel.isOvertimeMode) {
         val maxSecs = viewModel.maxDurationSeconds
-        if (maxSecs != null && !viewModel.isDurationExpiredDialogDismissed) {
+        if (maxSecs != null && !viewModel.isOvertimeMode) {
             val remaining = maxSecs - viewModel.matchDurationSeconds
 
             // Avviso ad 1 minuto dalla fine (60 secondi rimanenti): 3 vibrazioni consecutive veloci
@@ -666,21 +667,21 @@ fun CounterScreen(
                             ) {
                                 val isCountdownActive = viewModel.maxDurationSeconds != null
                                 val remainingSeconds = if (isCountdownActive) {
-                                    (viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds).coerceAtLeast(0L)
+                                    viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds
                                 } else 0L
 
                                 Icon(
                                     imageVector = if (isCountdownActive) Icons.Filled.Alarm else Icons.Filled.Schedule,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp).padding(end = 4.dp),
-                                    tint = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    tint = if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = if (isCountdownActive) formatTime(remainingSeconds) else formatTime(viewModel.matchDurationSeconds),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFeatureSettings = "tnum"
                                     ),
-                                    color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    color = if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false
@@ -1111,6 +1112,9 @@ fun CounterScreen(
         )
     }
 
+    // ====================================================================
+    // DIALOGHI MODALI CONDIVISI (Renderizzati sia in Portrait sia in Landscape)
+    // ====================================================================
     // --------------------------------------------------------------------
     // DIALOGO DI CONFERMA: FINE PARTITA E SALVATAGGIO AUTOMATICO
     // --------------------------------------------------------------------

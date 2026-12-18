@@ -114,7 +114,11 @@ package com.n380.scorecounter.model
         val lastScorerIndex: Int = -1,
         // 🧠 CONTO ALLA ROVESCIA GLOBALE:
         // Durata massima opzionale della partita in secondi (default `null` per retrocompatibilità Gson)
-        val maxDurationSeconds: Long? = null
+        val maxDurationSeconds: Long? = null,
+        // Flag modalità Overtime (tempo negativo proseguito) per non riaprire il dialog allo scadere
+        val isOvertimeMode: Boolean = false,
+        // Durata massima originale impostata in fase di creazione prima dell'aggiunta di minuti extra (per rivincita)
+        val initialMaxDurationSeconds: Long? = null
     )
 
     // ====================================================================

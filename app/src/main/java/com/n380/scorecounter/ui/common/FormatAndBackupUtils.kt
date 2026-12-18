@@ -16,21 +16,23 @@ import java.util.Locale
 // FUNZIONE DI SUPPORTO: Formatta i secondi per la visualizzazione UI
 // ====================================================================
 // 🧠 LOGICA FORMATTAZIONE DURATA PARTITA:
-// - Sotto 1 ora (totalSeconds < 3600): Mantiene il formato "MM:SS" con padding a due cifre
-//   così da mostrare lo scorrimento dei secondi nelle sfide brevi (es. "45:12", "09:05").
-// - Da 1 ora in poi (totalSeconds >= 3600): Converte la durata nel formato compatto
-//   ore e minuti "${hours}h ${minutes}m" (es. "1h 58m", "2h 00m").
+// - Applica abs(totalSeconds) prima della divisione e antepone "-" solo se totalSeconds < 0,
+//   evitando output anomali (-1:-05 o -00:00) e gestendo fluidamente il countdown in Overtime.
+// - Sotto 1 ora (absSeconds < 3600): Mantiene il formato "MM:SS" (o "-MM:SS") con padding.
+// - Da 1 ora in poi (absSeconds >= 3600): Converte la durata nel formato ore e minuti (es. "1h 58m" o "-1h 58m").
 // Nota: 'totalSeconds' (o durationSeconds) nel ViewModel, nei modelli e nel database
 // resta SEMPRE salvato rigorosamente in SECONDI per non alterare calcoli o salvataggi.
 fun formatTime(totalSeconds: Long): String {
-    return if (totalSeconds >= 3600) {
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        "${hours}h ${minutes.toString().padStart(2, '0')}m"
+    val sign = if (totalSeconds < 0) "-" else ""
+    val absSecs = kotlin.math.abs(totalSeconds)
+    return if (absSecs >= 3600) {
+        val hours = absSecs / 3600
+        val minutes = (absSecs % 3600) / 60
+        "${sign}${hours}h ${minutes.toString().padStart(2, '0')}m"
     } else {
-        val m = totalSeconds / 60
-        val s = totalSeconds % 60
-        "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
+        val m = absSecs / 60
+        val s = absSecs % 60
+        "${sign}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
     }
 }
 

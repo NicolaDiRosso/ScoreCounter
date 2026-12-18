@@ -691,7 +691,7 @@
                         ClearInputTrailingButton(
                             onClear = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                viewModel.maxDurationSeconds = null
+                                viewModel.setInitialMaxDuration(null)
                             }
                         )
                     }
@@ -726,7 +726,8 @@
                         onBack = { showMaxDurationPicker = false },
                         onConfirmTime = { hour, minute ->
                             val totalSecs = (hour * 3600L) + (minute * 60L)
-                            viewModel.maxDurationSeconds = if (totalSecs > 0L) totalSecs else null
+                            val selectedSecs = if (totalSecs > 0L) totalSecs else null
+                            viewModel.setInitialMaxDuration(selectedSecs)
                             showMaxDurationPicker = false
                         },
                         modifier = Modifier.padding(16.dp)

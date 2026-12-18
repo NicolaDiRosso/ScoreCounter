@@ -217,7 +217,7 @@ fun CounterScreenLandscape(
                             // BADGE TEMPO DI GIOCO (Larghezza dimezzata con weight(1f))
                             val isCountdownActive = viewModel.maxDurationSeconds != null
                             val remainingSeconds = if (isCountdownActive) {
-                                (viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds).coerceAtLeast(0L)
+                                viewModel.maxDurationSeconds!! - viewModel.matchDurationSeconds
                             } else 0L
 
                             Surface(
@@ -225,8 +225,8 @@ fun CounterScreenLandscape(
                                     .weight(1f)
                                     .height(44.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(2.dp, if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                color = if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(2.dp, if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -238,7 +238,7 @@ fun CounterScreenLandscape(
                                     Icon(
                                         imageVector = if (isCountdownActive) Icons.Filled.Alarm else Icons.Filled.Schedule,
                                         contentDescription = null,
-                                        tint = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
+                                        tint = if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp).padding(end = 4.dp)
                                     )
                                     AutoResizedText(
@@ -247,7 +247,7 @@ fun CounterScreenLandscape(
                                             fontFeatureSettings = "tnum"
                                         ),
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isCountdownActive && remainingSeconds <= 60L) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isCountdownActive && (remainingSeconds <= 60L || viewModel.isOvertimeMode)) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

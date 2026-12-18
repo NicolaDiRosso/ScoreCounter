@@ -98,14 +98,25 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     var matchDurationSeconds by mutableLongStateOf(0L)
 
     // ---> STATI PER IL CONTO ALLA ROVESCIA GLOBALE PARTITA <---
-    // Durata massima opzionale impostata nella schermata "Nuova sfida" (in secondi, null = nessun limite)
+    // Durata massima originale impostata prima dell'aggiunta di minuti extra (preservata per la rivincita)
+    var initialMaxDurationSeconds by mutableStateOf<Long?>(null)
+
+    // Durata massima opzionale attiva della partita in secondi (null = nessun limite)
     var maxDurationSeconds by mutableStateOf<Long?>(null)
+
+    // Helper per impostare o azzerare la durata massima della partita allineando valore iniziale ed attivo
+    fun setInitialMaxDuration(seconds: Long?) {
+        initialMaxDurationSeconds = seconds
+        maxDurationSeconds = seconds
+        showDurationExpiredDialog = false
+        isOvertimeMode = false
+    }
 
     // Stato di esposizione del dialogo di scadenza tempo limite `MatchDurationExpiredDialog`
     var showDurationExpiredDialog by mutableStateOf(false)
 
-    // Flag di protezione per non far riapparire l'avviso se l'utente sceglie "Continua partita"
-    var isDurationExpiredDialogDismissed by mutableStateOf(false)
+    // Flag modalità Overtime (tempo negativo proseguito) per non riaprire il dialog allo scadere
+    var isOvertimeMode by mutableStateOf(false)
 
     // ---> STATI SALVA-VITA <---
     // Mostra o nasconde il popup all'apertura dell'app
@@ -827,6 +838,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             targetScore = backup.target
             matchDurationSeconds = backup.seconds
             maxDurationSeconds = backup.maxDurationSeconds
+            initialMaxDurationSeconds = backup.initialMaxDurationSeconds ?: backup.maxDurationSeconds
+            isOvertimeMode = backup.isOvertimeMode
+            showDurationExpiredDialog = false
             isLowestScoreWins = backup.isLowestScoreWins
             comboCount = backup.comboCount
             players.clear() // Puliamo il tavolo
@@ -932,7 +946,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             scoreActions = actionRecords,
             comboCount = comboCount,
             lastScorerIndex = lastScorerIdx,
-            maxDurationSeconds = maxDurationSeconds
+            maxDurationSeconds = maxDurationSeconds,
+            isOvertimeMode = isOvertimeMode,
+            initialMaxDurationSeconds = initialMaxDurationSeconds
         )
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit {
@@ -950,20 +966,30 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---> GESTIONE CRONOMETRO <---
     fun startTimer() {
+        // 🧠 GUARDIA DI SICUREZZA: Non avviare il timer se il dialogo di scadenza è aperto!
+        if (showDurationExpiredDialog) return
+
         // Avvia il timer in background SOLO se non è già partito per non sovrapporli
         if (timerJob == null || timerJob?.isActive == false) {
             timerJob = viewModelScope.launch {
                 while (true) {
                     delay(1000L) // Blocca il processo silente per 1000 millisecondi (1 secondo perfetto)
-                    matchDurationSeconds++ // Aggiunge un secondo alla variabile che la grafica sta guardando
-
-                    // 🧠 CONTROALLO CONTRO ALLA ROVESCIA GLOBALE PARTITA:
-                    // Se è impostata una durata massima e viene raggiunta o superata,
-                    // innesca il dialogo `MatchDurationExpiredDialog` e mette in pausa il cronometro.
-                    if (maxDurationSeconds != null && matchDurationSeconds >= maxDurationSeconds!! && !isDurationExpiredDialogDismissed && !showDurationExpiredDialog) {
-                        showDurationExpiredDialog = true
+                    if (showDurationExpiredDialog) {
                         pauseTimer()
                         break
+                    }
+                    matchDurationSeconds++ // Aggiunge un secondo alla variabile che la grafica sta guardando
+
+                    // 🧠 CONTROLLO CONTO ALLA ROVESCIA GLOBALE E OVERTIME:
+                    // Se è impostata una durata massima e viene raggiunta o superata (remaining <= 0L),
+                    // innesca il dialogo `MatchDurationExpiredDialog` solo se non siamo già in Overtime.
+                    if (maxDurationSeconds != null && !isOvertimeMode && !showDurationExpiredDialog) {
+                        val remaining = maxDurationSeconds!! - matchDurationSeconds
+                        if (remaining <= 0L) {
+                            showDurationExpiredDialog = true
+                            pauseTimer()
+                            break
+                        }
                     }
 
                     // ---> SALVATAGGIO BACKUP PERIODICO <---
@@ -1290,7 +1316,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = preset.name
         targetScore = if (preset.targetScore > 0) preset.targetScore.toString() else ""
         isLowestScoreWins = preset.isLowestScoreWins
+        initialMaxDurationSeconds = null
         maxDurationSeconds = null
+        isOvertimeMode = false
 
         // Se al tavolo ci sono già giocatori con cronologia immacolata (solo valore di partenza),
         // aggiorniamo il loro punteggio al nuovo initialScore del preset
@@ -1308,7 +1336,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = ""
         targetScore = ""
         isLowestScoreWins = false
+        initialMaxDurationSeconds = null
         maxDurationSeconds = null
+        isOvertimeMode = false
 
         // Riporta al punteggio delle Impostazioni i giocatori già al tavolo con cronologia immacolata
         players.forEach { player ->
@@ -1584,9 +1614,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         diceSides = 6 //impostiamo come dado di default quello a 6 facce
         matchTitle = ""
         targetScore = "" // Puliamo anche l'obiettivo di vittoria precedente per non portarcelo nelle sfide future
+        initialMaxDurationSeconds = null
         maxDurationSeconds = null
         showDurationExpiredDialog = false
-        isDurationExpiredDialogDismissed = false
+        isOvertimeMode = false
         players.clear()
         resetTimer() // Assicuriamoci che il timer parta da 0 nella prossima partita
         clearBackup() // Fondamentale: se iniziamo da zero, il vecchio backup fantasma deve sparire
@@ -1607,9 +1638,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     fun startRematch() {
         isNavigationLocked = false // Sblocchiamo il lucchetto per la nuova partita!
         resetTimer() // Riporta il cronometro a 0
+        maxDurationSeconds = initialMaxDurationSeconds // Ripristina la durata massima originale!
+        showDurationExpiredDialog = false
+        isOvertimeMode = false
         clearBackup() // Rimuove il backup della partita appena conclusa
         scoreActions.clear() // Pulizia della cronologia mosse per l'undo
         undoScoreActionsBackup.clear()
+        comboCount = 0
+        lastScorer = null
 
         // Azzeriamo i punteggi e le statistiche di ciascun giocatore riportandoli al punteggio iniziale effettivo
         players.forEach { player ->
@@ -1620,6 +1656,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             player.scoreHistory.clear()
             player.scoreHistory.add(effectiveInitialScore)
         }
+        startTimer() // Riavvia il timer per la nuova rivincita!
     }
 
     // ---> LA FUNZIONE DI SALVATAGGIO DEFINITIVA <---
@@ -2106,34 +2143,44 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * 🧠 ESTENSIONE TEMPO DI PARTITA (+1 min / +5 min):
-     * Aggiunge i minuti specificati al tempo limite massimo della partita, chiude il dialogo
-     * e riprende il conto alla rovescia in background.
+     * Aggiunge i minuti specificati al tempo limite massimo della partita (maxDurationSeconds),
+     * conservando intatto 'initialMaxDurationSeconds' per consentire il corretto ripristino
+     * della durata iniziale nella rivincita.
      */
     fun addMaxDurationMinutes(minutes: Int) {
+        if (initialMaxDurationSeconds == null && maxDurationSeconds != null) {
+            initialMaxDurationSeconds = maxDurationSeconds
+        }
         val base = maxDurationSeconds ?: matchDurationSeconds
         maxDurationSeconds = base + (minutes * 60L)
         showDurationExpiredDialog = false
-        isDurationExpiredDialogDismissed = false
+        val newRemaining = maxDurationSeconds!! - matchDurationSeconds
+        if (newRemaining > 0L) {
+            isOvertimeMode = false
+        }
+        saveBackup() // Salvataggio immediato del backup dopo la scelta dell'utente
         startTimer()
     }
 
     /**
-     * 🧠 CONTINUA PARTITA OLTRE IL LIMITE:
-     * Nasconde l'avviso di tempo scaduto, contrassegna il limite come superato/ignorato
-     * per non mostrare nuovamente il popup e riprende il cronometro.
+     * 🧠 CONTINUA PARTITA OLTRE IL LIMITE (OVERTIME):
+     * Nasconde l'avviso di tempo scaduto, attiva lo stato `isOvertimeMode = true`
+     * affinché il tempo scorra in negativo senza far riapparire il popup e riprende il cronometro.
      */
     fun continueMatchBeyondDuration() {
         showDurationExpiredDialog = false
-        isDurationExpiredDialogDismissed = true
+        isOvertimeMode = true
+        saveBackup() // Salvataggio immediato del backup dopo la scelta dell'utente
         startTimer()
     }
 
     /**
      * 🧠 TERMINA PARTITA DA TEMPO SCADUTO:
-     * Chiude il dialogo di avviso.
+     * Chiude il dialogo di avviso e ferma subito il timer.
      */
     fun endMatchFromDurationExpired() {
         showDurationExpiredDialog = false
+        pauseTimer()
     }
 
     /**
