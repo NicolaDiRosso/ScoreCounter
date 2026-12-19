@@ -549,6 +549,8 @@
     <string name="desc_regola_punteggio">तय करता है कि उच्चतम या न्यूनतम स्कोर जीतता है।</string>
     <string name="label_regola_traguardo">लक्ष्य स्कोर (वैकल्पिक):</string>
     <string name="desc_regola_traguardo">सीमा स्कोर निर्धारित करता है।</string>
+    <string name="info_durata_sfida_titolo">मैच अवधि (वैकल्पिक)</string>
+    <string name="info_durata_sfida_desc">समय समाप्त होने पर मैच स्वतः समाप्त हो जाता है।</string>
     <string name="label_partecipanti_rapidi">त्वरित खिलाड़ी:</string>
     <string name="desc_partecipanti_rapidi">प्र प्रबंधित करें बटन से प्रोफ़ाइल सहेजें या संपादित करें।</string>
     <string name="label_partecipanti_manuale">मैन्युअल रूप से जोड़ें:</string>

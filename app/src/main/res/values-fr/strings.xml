@@ -549,6 +549,8 @@
     <string name="desc_regola_punteggio">Choisissez si le joueur avec le plus ou le moins de points gagne.</string>
     <string name="label_regola_traguardo">Objectif (optionnel)</string>
     <string name="desc_regola_traguardo">Termine automatiquement la partie à la limite de score.</string>
+    <string name="info_durata_sfida_titolo">Durée partie (optionnelle)</string>
+    <string name="info_durata_sfida_desc">Termine automatiquement la partie lorsque le temps est écoulé.</string>
     <string name="label_partecipanti_rapidi">Joueurs rapides</string>
     <string name="desc_partecipanti_rapidi">Insérez rapidement les profils enregistrés via le bouton Gérer.</string>
     <string name="label_partecipanti_manuale">Ajouter manuellement</string>

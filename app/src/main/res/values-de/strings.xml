@@ -549,6 +549,8 @@
     <string name="desc_regola_punteggio">Wähle, ob der Spieler mit mehr oder weniger Punkten gewinnt.</string>
     <string name="label_regola_traguardo">Zielpunktzahl (optional)</string>
     <string name="desc_regola_traguardo">Beendet das Spiel automatisch bei Erreichen des Limits.</string>
+    <string name="info_durata_sfida_titolo">Spieldauer (optional)</string>
+    <string name="info_durata_sfida_desc">Beendet das Spiel automatisch, wenn die Zeit abläuft.</string>
     <string name="label_partecipanti_rapidi">Schnelle Spieler</string>
     <string name="desc_partecipanti_rapidi">Füge über die Verwalten-Taste gespeicherte Profile hinzu.</string>
     <string name="label_partecipanti_manuale">Manuell hinzufügen</string>

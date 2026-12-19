@@ -545,6 +545,8 @@
     <string name="desc_regola_punteggio">高得点または低得点のどちらが勝利するかを選択します。</string>
     <string name="label_regola_traguardo">目標スコア（任意）</string>
     <string name="desc_regola_traguardo">制限スコアに達すると自動的に試合が終了します。</string>
+    <string name="info_durata_sfida_titolo">対戦時間（オプション）</string>
+    <string name="info_durata_sfida_desc">時間切れになったときに自動的に試合を終了します。</string>
     <string name="label_partecipanti_rapidi">クイックプレイヤー</string>
     <string name="desc_partecipanti_rapidi">管理ボタンから保存したプロフィールをすばやく追加。</string>
     <string name="label_partecipanti_manuale">手動で追加</string>

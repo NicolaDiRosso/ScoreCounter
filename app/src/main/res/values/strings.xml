@@ -577,6 +577,8 @@
     <string name="desc_regola_punteggio">Choose whether the player with more or fewer points wins.</string>
     <string name="label_regola_traguardo">Target score (optional)</string>
     <string name="desc_regola_traguardo">Ends the match automatically at the limit score.</string>
+    <string name="info_durata_sfida_titolo">Match duration (optional)</string>
+    <string name="info_durata_sfida_desc">Automatically ends the match when time runs out.</string>
     <string name="label_partecipanti_rapidi">Quick players</string>
     <string name="desc_partecipanti_rapidi">Quickly insert profiles saved via the Manage button.</string>
     <string name="label_partecipanti_manuale">Add manually</string>
