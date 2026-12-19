@@ -59,7 +59,7 @@
     <string name="btn_invia_segnalazione">Enviar comentarios</string>
     <string name="titolo_trasparenza_progetto">Transparencia y código abierto</string>
     <string name="msg_trasparenza_progetto">ScoreCounter es un proyecto de código abierto 100 % sin conexión: no recopila datos personales ni contiene anuncios ni rastreo.</string>
-    <string name="btn_inizia_a_giocare">¡Empieza a jugar!</string>
+    <string name="btn_inizia_a_giocare">Entendido</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">Nuevo desafío</string>

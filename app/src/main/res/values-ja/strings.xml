@@ -58,7 +58,7 @@
     <string name="btn_invia_segnalazione">フィードバックを送信</string>
     <string name="titolo_trasparenza_progetto">透明性とオープンソース</string>
     <string name="msg_trasparenza_progetto">ScoreCounterは完全オフラインのオープンソースプロジェクトです。個人データの収集、広告、トラッキングは一切ありません。</string>
-    <string name="btn_inizia_a_giocare">ゲームを始める！</string>
+    <string name="btn_inizia_a_giocare">了解</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">新しいチャレンジ</string>

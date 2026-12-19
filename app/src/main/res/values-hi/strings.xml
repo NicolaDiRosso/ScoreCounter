@@ -58,7 +58,7 @@
     <string name="btn_invia_segnalazione">फ़ीडबैक भेजें</string>
     <string name="titolo_trasparenza_progetto">पारदर्शिता और ओपन सोर्स</string>
     <string name="msg_trasparenza_progetto">ScoreCounter एक 100% ऑफ़लाइन ओपन-सोर्स प्रोजेक्ट है: यह कोई व्यक्तिगत डेटा एकत्र नहीं करता और इसमें कोई विज्ञापन या ट्रैकिंग नहीं है।</string>
-    <string name="btn_inizia_a_giocare">खेलना शुरू करें!</string>
+    <string name="btn_inizia_a_giocare">समझ गया</string>
 
     <!-- LISTA E AZIONI IN HomeScreen -->
     <string name="btn_nuova_sfida">नयी चुनौती</string>
