@@ -149,7 +149,8 @@
     <string name="hint_nome_sfida">Nome della sfida</string>
     <string name="err_nome_sfida_obbligatorio">Il nome della sfida è obbligatorio</string>
     <string name="label_titoli_recenti">Titoli recenti:</string>
-    <string name="hint_traguardo">Traguardo (opzionale)</string>
+    <string name="label_limiti_sfida">Limiti sfida (opzionali)</string>
+    <string name="hint_traguardo">Traguardo</string>
     <string name="titolo_gestione_partecipanti">Gestione partecipanti</string>
     <string name="label_giocatori_rapidi">Giocatori rapidi:</string>
     <string name="msg_nessun_giocatore_rapido">Nessun giocatore rapidi salvato.</string>

@@ -52,6 +52,7 @@
     import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.model.Player
     import com.n380.scorecounter.ui.common.AnimatedSelectableChip
+    import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ClearInputButton
     import com.n380.scorecounter.ui.common.FadedRightEdgeWrapper
@@ -389,9 +390,15 @@
                 // Se l'utente scrive qualcosa, rimuoviamo l'eventuale segnale di errore rosso
                 if (it.isNotBlank()) onClearError()
             },
-            label = { Text(stringResource(R.string.hint_nome_sfida)) },
+            label = {
+                AutoResizedText(
+                    text = stringResource(R.string.hint_nome_sfida),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
-            // Stondatura coerente a 12.dp (stile Chip)
+            // Stondatura coerente a 12.dp (stile campi di testo)
             shape = RoundedCornerShape(12.dp),
             isError = showError && viewModel.matchTitle.isBlank(),
             // GESTIONE SPAZIO DINAMICO: se non c'è errore, impostiamo supportingText a null per far
@@ -429,12 +436,11 @@
         )
 
         // CRONOLOGIA TITOLI RECENTI (SISTEMA DI SUGGERIMENTO RAPIDO)
+        // Senza padding inferiore perché il `HorizontalDivider` subito sotto gestisce già il ritmo
+        // simmetrico (`12.dp` in portrait, `8.dp` in landscape), coerente con `Giocatori rapidi`.
         if (viewModel.matchTitleHistory.isNotEmpty()) {
             Column(
-                modifier = Modifier.padding(
-                    top = if (compactMode) 8.dp else 12.dp,
-                    bottom = if (compactMode) 4.dp else 6.dp
-                )
+                modifier = Modifier.padding(top = if (compactMode) 8.dp else 12.dp)
             ) {
                 AutoResizedText(
                     text = stringResource(R.string.label_titoli_recenti).removeSuffix(":"),
@@ -486,12 +492,14 @@
         )
 
         // SELETTORE CRITERIO DI VITTORIA (Più alto vs Più basso)
+        // `bottom = 2.dp` compensa i 4.dp invisibili superiori del touch target (48.dp su 40.dp visivi)
+        // di `SegmentedButton`, mantenendo una distanza reale di 6.dp coerente con `Titoli recenti`.
         AutoResizedText(
             text = stringResource(R.string.label_criterio_vittoria).removeSuffix(":"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 6.dp, start = 2.dp)
+            modifier = Modifier.padding(bottom = 2.dp, start = 2.dp)
         )
 
         SingleChoiceSegmentedButtonRow(
@@ -546,7 +554,26 @@
             }
         }
 
-        Spacer(modifier = Modifier.height(if (compactMode) 8.dp else 12.dp))
+        // `top = 8.dp` (4.dp in landscape) compensa i 4.dp invisibili inferiori del touch target di
+        // `SegmentedButton` (`4.dp` + `8.dp` = `12.dp` visivi sopra, `12.dp` sotto; `8.dp` / `8.dp` in landscape).
+        HorizontalDivider(
+            modifier = Modifier.padding(
+                top = if (compactMode) 4.dp else 8.dp,
+                bottom = if (compactMode) 8.dp else 12.dp
+            ),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+        )
+
+        // SEZIONE LIMITI DI FINE PARTITA (Opzionali: Traguardo e/o Durata massima)
+        // `bottom = 2.dp` si somma agli 8.dp riservati da `OutlinedTextField` (e da `Durata sfida`)
+        // per l'etichetta flottante: offre respiro quando `Traguardo` fluttua in alto senza creare eccessi.
+        AutoResizedText(
+            text = stringResource(R.string.label_limiti_sfida),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 2.dp, start = 2.dp)
+        )
 
         // 🧠 RIGA OPZIONI REGOLE: TRAGUARDO CORTO + DURATA MASSIMA PARTITA
         // OutlinedTextField riserva 8.dp in alto per l'etichetta flottante (`label`).
@@ -574,7 +601,8 @@
                 label = {
                     AutoResizedText(
                         text = stringResource(R.string.label_traguardo_corto),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 modifier = Modifier.weight(1.15f),
@@ -616,7 +644,10 @@
                 } else null
             )
 
-            // LATO DESTRO: DURATA MASSIMA PARTITA (Pulsante Material 3 Expressive con Selettore Orario)
+            // LATO DESTRO: DURATA MASSIMA PARTITA (Stile unificato con i chip selezionabili dell'app)
+            // Riutilizza `AnimatedSelectableSurface` (raggio 20.dp, sfondo `surfaceVariant` al 60% da
+            // inattivo, `primaryContainer` + bordo `primary` da 2.dp quando attivo) per differenziarlo
+            // chiaramente dai campi di testo a raggio 12.dp come `Nome della sfida` e `Traguardo`.
             val isMaxDurationActive = (viewModel.maxDurationSeconds ?: 0L) > 0L
             val formattedDurationText = remember(viewModel.maxDurationSeconds) {
                 viewModel.maxDurationSeconds?.let { totalSecs ->
@@ -627,72 +658,75 @@
                 } ?: ""
             }
 
-            Surface(
+            AnimatedSelectableSurface(
+                isSelected = isMaxDurationActive,
+                onClick = {
+                    // Il feedback aptico `Confirm` è già gestito internamente da `AnimatedSelectableSurface`
+                    focusManager.clearFocus()
+                    showMaxDurationPicker = true
+                },
+                shapeRadius = 20.dp,
+                // Bounce attenuato (1.02f anziché 1.04f) per restare in linea con l'effetto molla dei chip
+                // evitando che il bordo destro sporga visivamente rispetto a `SegmentedButton` e `OutlinedTextField`.
+                selectedScale = 1.02f,
                 modifier = Modifier
                     .weight(1f)
                     .padding(top = 8.dp) // Compensa esattamente lo spazio dell'etichetta flottante di OutlinedTextField
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        focusManager.clearFocus()
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        showMaxDurationPicker = true
-                    },
-                shape = RoundedCornerShape(12.dp),
-                color = if (isMaxDurationActive) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-                border = BorderStroke(
-                    width = if (isMaxDurationActive) 1.5.dp else 1.dp,
-                    color = if (isMaxDurationActive) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.50f)
-                    }
-                )
-            ) {
+                    .zIndex(if (isMaxDurationActive) 1f else 0f)
+            ) { contentColor ->
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 10.dp),
+                        .padding(
+                            start = if (isMaxDurationActive) 10.dp else 12.dp,
+                            end = if (isMaxDurationActive) 8.dp else 12.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Alarm,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AutoResizedText(
-                            text = if (isMaxDurationActive) {
-                                formattedDurationText
-                            } else {
-                                stringResource(R.string.label_durata_max_partita)
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
-                            color = if (isMaxDurationActive) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                    horizontalArrangement = if (isMaxDurationActive) {
+                        Arrangement.Start
+                    } else {
+                        Arrangement.Center
                     }
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Alarm,
+                        contentDescription = null,
+                        // Segue il `contentColor` animato (`onSurfaceVariant` inattivo, `onPrimaryContainer` attivo)
+                        tint = contentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(if (isMaxDurationActive) 5.dp else 6.dp))
+
+                    AutoResizedText(
+                        text = if (isMaxDurationActive) {
+                            formattedDurationText
+                        } else {
+                            stringResource(R.string.label_durata_max_partita)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = contentColor,
+                        // Da attivo riempie lo spazio fino alla `X`; da inattivo (`fill = false`) resta centrato
+                        // insieme all'icona, ridimensionandosi automaticamente solo se il testo è troppo lungo.
+                        modifier = Modifier.weight(1f, fill = isMaxDurationActive)
+                    )
 
                     if (isMaxDurationActive) {
-                        ClearInputTrailingButton(
-                            onClear = {
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        // Usa direttamente `ClearInputButton` (senza il padding extra di `ClearInputTrailingButton`)
+                        // con colori calibrati su `onPrimaryContainer` per garantire contrasto pieno sul `primaryContainer`.
+                        ClearInputButton(
+                            onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 viewModel.setInitialMaxDuration(null)
-                            }
+                            },
+                            contentDescription = stringResource(R.string.btn_cancella),
+                            tint = contentColor,
+                            containerColor = contentColor.copy(alpha = 0.14f),
+                            borderColor = contentColor.copy(alpha = 0.32f)
                         )
                     }
                 }
@@ -851,12 +885,14 @@
         )
 
         // SEZIONE AGGIUNTA MANUALE
+        // `bottom = 2.dp` si uniforma a `Limiti sfida (opzionali)`: sommato agli 8.dp riservati da
+        // `OutlinedTextField` per la label flottante mantiene la stessa spaziatura tra le due card.
         Text(
             text = stringResource(R.string.label_aggiungi_manualmente).removeSuffix(":"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 6.dp, start = 2.dp)
+            modifier = Modifier.padding(bottom = 2.dp, start = 2.dp)
         )
 
         Row(
@@ -898,11 +934,12 @@
                 it.name.equals(trimmedPlayerName, ignoreCase = true)
             }
 
-            // 🧠 ALLINEAMENTO BORDI E ALTEZZA CON OUTLINEDTEXTFIELD:
+            // 🧠 ALLINEAMENTO ALTEZZA CON OUTLINEDTEXTFIELD E STONDATURA DA PULSANTE:
             // OutlinedTextField con label riserva 8.dp in alto per l'etichetta fluttuante;
             // combinando `IntrinsicSize.Min` sulla Row con `padding(top = 8.dp).fillMaxHeight()`
-            // e `RoundedCornerShape(12.dp)`, il pulsante combacia al pixel con il riquadro bordato
-            // del campo nome senza comprimere la label (anche con font di sistema ingranditi).
+            // il pulsante mantiene la stessa altezza del riquadro bordato del campo nome (anche con
+            // font di sistema ingranditi), mentre `RoundedCornerShape(20.dp)` lo differenzia dal
+            // campo di testo (`12.dp`) allineandolo allo stile di `Durata sfida` e delle pillole piene.
             Button(
                 onClick = {
                     if (isAddPlayerEnabled) {
@@ -918,7 +955,7 @@
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .fillMaxHeight(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = if (isAddPlayerEnabled) null else BorderStroke(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)

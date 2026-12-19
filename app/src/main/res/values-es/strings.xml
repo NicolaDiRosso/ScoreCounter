@@ -150,7 +150,8 @@
     <string name="hint_nome_sfida">Nombre del desafío</string>
     <string name="err_nome_sfida_obbligatorio">El nombre del desafío es obligatorio</string>
     <string name="label_titoli_recenti">Títulos recientes:</string>
-    <string name="hint_traguardo">Meta (opcional)</string>
+    <string name="label_limiti_sfida">Límites de la partida (opcionales)</string>
+    <string name="hint_traguardo">Meta</string>
     <string name="titolo_gestione_partecipanti">Gestión de participantes</string>
     <string name="label_giocatori_rapidi">Jugadores rápidos:</string>
     <string name="msg_nessun_giocatore_rapido">No hay jugadores rápidos guardados.</string>

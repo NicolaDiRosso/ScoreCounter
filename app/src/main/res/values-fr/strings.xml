@@ -149,7 +149,8 @@
     <string name="hint_nome_sfida">Nom du défi</string>
     <string name="err_nome_sfida_obbligatorio">Le nom du défi est obligatoire</string>
     <string name="label_titoli_recenti">Titres récents :</string>
-    <string name="hint_traguardo">Objectif (optionnel)</string>
+    <string name="label_limiti_sfida">Limites de partie (optionnelles)</string>
+    <string name="hint_traguardo">Objectif</string>
     <string name="titolo_gestione_partecipanti">Gestion des participants</string>
     <string name="label_giocatori_rapidi">Joueurs rapides :</string>
     <string name="msg_nessun_giocatore_rapido">Aucun joueur rapide enregistré.</string>

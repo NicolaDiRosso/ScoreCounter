@@ -149,7 +149,8 @@
     <string name="hint_nome_sfida">チャレンジ名</string>
     <string name="err_nome_sfida_obbligatorio">チャレンジ名は必須です</string>
     <string name="label_titoli_recenti">最近のタイトル：</string>
-    <string name="hint_traguardo">目標設定 (任意)</string>
+    <string name="label_limiti_sfida">対戦制限（オプション）</string>
+    <string name="hint_traguardo">目標</string>
     <string name="titolo_gestione_partecipanti">参加者管理</string>
     <string name="label_giocatori_rapidi">クイックプレイヤー：</string>
     <string name="msg_nessun_giocatore_rapido">登録されたクイックプレイヤーはいません。</string>

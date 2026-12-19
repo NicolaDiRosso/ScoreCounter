@@ -196,7 +196,7 @@
                                             .fillMaxHeight()
                                             .padding(top = 8.dp),
                                             contentPadding = PaddingValues(horizontal = 12.dp), // <-- Riduce i 24.dp di default di Material 3
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(20.dp),
 
 
                                             colors = ButtonDefaults.buttonColors(
@@ -336,7 +336,7 @@
                                     modifier = Modifier
                                         .fillMaxHeight()
                                         .padding(top = 8.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     border = if (isAddFavEnabled) null else BorderStroke(
                                         1.dp,
                                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)

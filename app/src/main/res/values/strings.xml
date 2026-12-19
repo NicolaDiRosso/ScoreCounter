@@ -149,7 +149,8 @@
     <string name="hint_nome_sfida">Challenge name</string>
     <string name="err_nome_sfida_obbligatorio">Challenge name is required</string>
     <string name="label_titoli_recenti">Recent titles:</string>
-    <string name="hint_traguardo">Goal (optional)</string>
+    <string name="label_limiti_sfida">Match limits (optional)</string>
+    <string name="hint_traguardo">Target</string>
     <string name="titolo_gestione_partecipanti">Participant management</string>
     <string name="label_giocatori_rapidi">Quick players:</string>
     <string name="msg_nessun_giocatore_rapido">No quick players saved.</string>

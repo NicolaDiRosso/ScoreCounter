@@ -149,7 +149,8 @@
     <string name="hint_nome_sfida">चुनौती का नाम</string>
     <string name="err_nome_sfida_obbligatorio">चुनौती का नाम आवश्यक है</string>
     <string name="label_titoli_recenti">हाल के शीर्षक:</string>
-    <string name="hint_traguardo">लक्ष्य (वैकल्पिक)</string>
+    <string name="label_limiti_sfida">मैच सीमाएं (वैकल्पिक)</string>
+    <string name="hint_traguardo">लक्ष्य</string>
     <string name="titolo_gestione_partecipanti">प्रतिभागियों का प्रबंधन</string>
     <string name="label_giocatori_rapidi">त्वरित खिलाड़ी:</string>
     <string name="msg_nessun_giocatore_rapido">कोई त्वरित खिलाड़ी सहेजा नहीं गया है।</string>
