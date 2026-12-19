@@ -79,10 +79,10 @@
      * globale impostato nella schermata "Nuova sfida" raggiunge lo zero.
      *
      * STRUTTURA VISIVA (allineata a `DiceDialog` e `TimerDialog`):
-     * - Superficie esterna `MaterialTheme.colorScheme.background` con bordo sottile e raggio `24.dp`.
+     * - Superficie esterna `MaterialTheme.colorScheme.surfaceContainerHigh` per uno stacco netto dallo scrim scuro in entrambi i temi.
      * - Intestazione unica in alto: icona `Alarm` + titolo in `error` a sinistra e pillola `00:00` a destra.
-     * - Unica card interna (`surfaceVariant` traslucido, raggio `20.dp`) che raggruppa la descrizione
-     *   dello scadere del tempo e i due chip rapidi `+1 min` / `+5 min` (divisore verticale in landscape,
+     * - Unica card interna (`surfaceVariant` al 75%, raggio `20.dp`) per la massima contrastività visiva
+     *   della descrizione e dei due chip rapidi `+1 min` / `+5 min` (divisore verticale in landscape,
      *   orizzontale in portrait).
      * - Azioni definitive `Continua` e `Termina` staccate fuori dalla card in basso, coerenti con
      *   `Chiudi` / `Rilancia` e `Avvia timer` / `Chiudi`.
@@ -209,7 +209,10 @@
                         .wrapContentHeight()
                         .heightIn(max = screenHeight * maxHeightFraction),
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.background,
+                    // 🧠 STACCO CROMATICO DALLE SUPERFICI:
+                    // `surfaceContainerHigh` offre un'elevazione cromatica ben definita sia in tema chiaro sia in tema scuro,
+                    // prevenendo che il corpo del dialogo si confonda con l'oscuramento (scrim) dello sfondo della partita.
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shadowElevation = 12.dp,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                 ) {
@@ -285,8 +288,8 @@
 
     /**
      * Unica card tonale interna che racchiude il messaggio di scadenza e le due estensioni rapide
-     * `+ 1 min` / `+ 5 min`, stilate come chip neutri ad alto contrasto tonale
-     * per risultare subito accessibili senza rubare scena alle azioni definitive fuori dalla card.
+     * `+ 1 min` / `+ 5 min`, stilate con `surfaceVariant` al 75% per garantire un ottimo contrasto visivo
+     * sia per il testo che per i chip tonali, senza rubare scena alle azioni definitive fuori dalla card.
      */
     @Composable
     private fun MatchExpiredInfoAndExtendCard(
@@ -300,8 +303,11 @@
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            // 🧠 CONTRASTO E GERARCHIA INTERNA:
+            // `surfaceVariant` al 75% di opacità stacca nettamente dalla superficie `surfaceContainerHigh` del dialogo,
+            // fornendo una base definita su cui il testo `onSurfaceVariant` e i chip `ExtendTimeChipButton` risultano perfettamente leggibili.
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
         ) {
             if (isLandscape) {
                 // Landscape (smartphone e tablet): descrizione a sinistra, divisore verticale, +1/+5 a destra
