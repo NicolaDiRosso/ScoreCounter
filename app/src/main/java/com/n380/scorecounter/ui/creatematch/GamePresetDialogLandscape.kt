@@ -29,9 +29,13 @@
     import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
+    import androidx.compose.ui.window.Dialog
+    import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.GamePreset
+    import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
     import com.n380.scorecounter.ui.common.AutoResizedText
+    import com.n380.scorecounter.ui.common.ScoreCounterTimePickerPage
     import com.n380.scorecounter.ui.home.HistorySearchBar
 
     /**
@@ -522,7 +526,7 @@
         existingPresets: List<GamePreset>,
         isCompactLandscape: Boolean,
         onBack: () -> Unit,
-        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, iconKey: String) -> Unit
+        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, maxDurationSeconds: Long?, iconKey: String) -> Unit
     ) {
         var name by remember(presetToEdit) { mutableStateOf(presetToEdit?.name ?: "") }
         var selectedIcon by remember(presetToEdit) {
@@ -539,6 +543,10 @@
         var isLowestWins by remember(presetToEdit) {
             mutableStateOf(presetToEdit?.isLowestScoreWins ?: false)
         }
+        var maxDurationSeconds by remember(presetToEdit) {
+            mutableStateOf<Long?>(presetToEdit?.maxDurationSeconds?.let { if (it > 0L) it else null })
+        }
+        var showMaxDurationPicker by remember { mutableStateOf(false) }
 
         var errorMessage by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
@@ -564,7 +572,8 @@
 
             val initScore = initialScoreText.toIntOrNull() ?: 0
             val targetScore = (targetScoreText.toIntOrNull() ?: 0).coerceAtLeast(0)
-            onSave(cleanName, initScore, targetScore, isLowestWins, selectedIcon.key)
+            val normDuration = if (maxDurationSeconds != null && maxDurationSeconds!! > 0L) maxDurationSeconds else null
+            onSave(cleanName, initScore, targetScore, isLowestWins, normDuration, selectedIcon.key)
         }
 
         val identitySectionTitle = stringResource(R.string.label_nome_preset).removeSuffix(":")
@@ -760,11 +769,108 @@
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        PresetTargetScoreTextField(
-                            value = targetScoreText,
-                            onValueChange = { targetScoreText = it },
-                            onDone = { focusManager.clearFocus() }
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PresetTargetScoreTextField(
+                                value = targetScoreText,
+                                onValueChange = { targetScoreText = it },
+                                onDone = { focusManager.clearFocus() },
+                                modifier = Modifier.weight(1.15f)
+                            )
+
+                            val isMaxDurationActive = (maxDurationSeconds ?: 0L) > 0L
+                            val formattedDurationText = remember(maxDurationSeconds) {
+                                maxDurationSeconds?.let { totalSecs ->
+                                    val hrs = (totalSecs / 3600).toInt()
+                                    val mins = ((totalSecs % 3600) / 60).toInt()
+                                    if (hrs > 0) String.format(java.util.Locale.getDefault(), "%dh %02dm", hrs, mins)
+                                    else String.format(java.util.Locale.getDefault(), "%d min", mins)
+                                } ?: ""
+                            }
+
+                            AnimatedSelectableSurface(
+                                isSelected = isMaxDurationActive,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showMaxDurationPicker = true
+                                },
+                                shapeRadius = 20.dp,
+                                selectedScale = 1.02f,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 8.dp)
+                                    .height(56.dp)
+                            ) { contentColor ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = if (isMaxDurationActive) Arrangement.Start else Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Alarm,
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    AutoResizedText(
+                                        text = if (isMaxDurationActive) formattedDurationText else stringResource(R.string.label_durata_max_partita),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
+                                        color = contentColor
+                                    )
+                                    if (isMaxDurationActive) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        ClearInputTrailingButton(
+                                            onClear = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                maxDurationSeconds = null
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showMaxDurationPicker) {
+                            val initialSecs = maxDurationSeconds ?: 0L
+                            val initHour = (initialSecs / 3600).toInt()
+                            val initMin = ((initialSecs % 3600) / 60).toInt()
+
+                            Dialog(
+                                onDismissRequest = { showMaxDurationPicker = false },
+                                properties = DialogProperties(usePlatformDefaultWidth = false)
+                            ) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.92f)
+                                        .widthIn(max = 440.dp)
+                                        .padding(16.dp),
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                ) {
+                                    ScoreCounterTimePickerPage(
+                                        title = stringResource(R.string.label_durata_max_partita),
+                                        initialHour = initHour,
+                                        initialMinute = initMin,
+                                        isEndBound = false,
+                                        onBack = { showMaxDurationPicker = false },
+                                        onConfirmTime = { hour, minute ->
+                                            val totalSecs = (hour * 3600L) + (minute * 60L)
+                                            maxDurationSeconds = if (totalSecs > 0L) totalSecs else null
+                                            showMaxDurationPicker = false
+                                        },
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

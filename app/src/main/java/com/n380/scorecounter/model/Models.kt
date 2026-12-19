@@ -146,7 +146,10 @@ package com.n380.scorecounter.model
         val initialScore: Int = 0,
         val targetScore: Int = 0,
         val isLowestScoreWins: Boolean = false,
-        val iconKey: String = "dice"
+        val iconKey: String = "dice",
+        // 🧠 CONTO ALLA ROVESCIA GLOBALE PRESET:
+        // Durata massima opzionale della sfida in secondi (default `null` per retrocompatibilità Gson/JSON)
+        val maxDurationSeconds: Long? = null
     )
 
     // ====================================================================

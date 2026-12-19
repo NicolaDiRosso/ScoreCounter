@@ -1252,6 +1252,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         initialScore: Int,
         targetScore: Int,
         isLowestScoreWins: Boolean,
+        maxDurationSeconds: Long? = null,
         iconKey: String = "dice"
     ): Boolean {
         val cleanName = name.trim()
@@ -1259,14 +1260,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         val alreadyExists = gamePresets.any { it.name.equals(cleanName, ignoreCase = true) }
         if (alreadyExists) return false
 
+        val normDuration = if (maxDurationSeconds != null && maxDurationSeconds > 0L) maxDurationSeconds else null
         val preset = GamePreset(
             name = cleanName,
             initialScore = initialScore,
             targetScore = targetScore,
             isLowestScoreWins = isLowestScoreWins,
-            iconKey = iconKey
+            iconKey = iconKey,
+            maxDurationSeconds = normDuration
         )
-        gamePresets.add(preset)
+        // 🧠 ORDINAMENTO DECRESCENTE DI CREAZIONE:
+        // Inseriamo il nuovo preset all'indice 0 (in cima alla lista) affinché l'ultimo creato
+        // compaia per primo in alto, mentre i preset creati precedentemente scalano verso il basso.
+        gamePresets.add(0, preset)
         saveGamePresets()
         return true
     }
@@ -1277,6 +1283,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         initialScore: Int,
         targetScore: Int,
         isLowestScoreWins: Boolean,
+        maxDurationSeconds: Long? = null,
         iconKey: String = "dice"
     ): Boolean {
         val index = gamePresets.indexOfFirst { it.id == id }
@@ -1286,12 +1293,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         val conflict = gamePresets.indexOfFirst { it.name.equals(cleanName, ignoreCase = true) && it.id != id }
         if (conflict != -1) return false
 
+        val normDuration = if (maxDurationSeconds != null && maxDurationSeconds > 0L) maxDurationSeconds else null
         gamePresets[index] = gamePresets[index].copy(
             name = cleanName,
             initialScore = initialScore,
             targetScore = targetScore,
             isLowestScoreWins = isLowestScoreWins,
-            iconKey = iconKey
+            iconKey = iconKey,
+            maxDurationSeconds = normDuration
         )
         saveGamePresets()
         return true
@@ -1316,9 +1325,8 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = preset.name
         targetScore = if (preset.targetScore > 0) preset.targetScore.toString() else ""
         isLowestScoreWins = preset.isLowestScoreWins
-        initialMaxDurationSeconds = null
-        maxDurationSeconds = null
-        isOvertimeMode = false
+        val normDuration = if (preset.maxDurationSeconds != null && preset.maxDurationSeconds > 0L) preset.maxDurationSeconds else null
+        setInitialMaxDuration(normDuration)
 
         // Se al tavolo ci sono già giocatori con cronologia immacolata (solo valore di partenza),
         // aggiorniamo il loro punteggio al nuovo initialScore del preset
@@ -1336,9 +1344,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         matchTitle = ""
         targetScore = ""
         isLowestScoreWins = false
-        initialMaxDurationSeconds = null
-        maxDurationSeconds = null
-        isOvertimeMode = false
+        setInitialMaxDuration(null)
 
         // Riporta al punteggio delle Impostazioni i giocatori già al tavolo con cronologia immacolata
         players.forEach { player ->

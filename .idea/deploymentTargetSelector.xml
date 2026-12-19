@@ -76,10 +76,10 @@
       </SelectionState>
       <SelectionState runConfigName="unitTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-17T09:58:36.658047300Z">
+        <DropdownSelection timestamp="2026-12-19T22:21:15.260218300Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\diros\.android\avd\Pixel_Tablet.avd" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-57280DLAQ000CQ-yxi4tv" />
             </handle>
           </Target>
         </DropdownSelection>
