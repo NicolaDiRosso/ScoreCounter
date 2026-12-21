@@ -646,6 +646,7 @@
 
     <string name="titolo_dialog_nota">Notiz</string>
     <string name="sottotitolo_dialog_nota">Füge eine Notiz oder einen Kommentar zu diesem Spiel hinzu.</string>
+    <string name="sottotitolo_dialog_nota_modifica">Bearbeite die gespeicherte Notiz oder den Kommentar für dieses Spiel.</string>
     <string name="hint_nota_partita">Notiz hier eingeben...</string>
     <string name="desc_cancella_nota">Notiz löschen</string>
     <string name="btn_cancella_nota">Löschen</string>
@@ -653,6 +654,7 @@
     <string name="btn_chiudi_nota">Schließen</string>
     <string name="label_nota_partita">Notiz</string>
     <string name="desc_icona_nota_partita">Spielnotiz</string>
+    <string name="desc_icona_nota_modifica">Spielnotiz bearbeiten</string>
 
     <string name="desc_filtri_ricerca">Suchfilter</string>
     <string name="label_filtro_note">Nur mit Notizen</string>

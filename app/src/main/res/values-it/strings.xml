@@ -674,6 +674,7 @@
 
     <string name="titolo_dialog_nota">Nota</string>
     <string name="sottotitolo_dialog_nota">Aggiungi un appunto o un commento per ricordare questa partita.</string>
+    <string name="sottotitolo_dialog_nota_modifica">Modifica l\'appunto o il commento salvato per questa partita.</string>
     <string name="hint_nota_partita">Scrivi qui una nota...</string>
     <string name="desc_cancella_nota">Cancella nota</string>
     <string name="btn_cancella_nota">Cancella</string>
@@ -681,6 +682,7 @@
     <string name="btn_chiudi_nota">Chiudi</string>
     <string name="label_nota_partita">Nota</string>
     <string name="desc_icona_nota_partita">Nota della partita</string>
+    <string name="desc_icona_nota_modifica">Modifica nota della partita</string>
 
     <string name="desc_filtri_ricerca">Filtri di ricerca</string>
     <string name="label_filtro_note">Solo con note</string>

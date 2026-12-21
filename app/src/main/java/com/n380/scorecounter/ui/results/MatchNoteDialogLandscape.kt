@@ -120,8 +120,14 @@ fun MatchNoteDialogLandscape(
                                 )
                             }
 
+                            val subtitleRes = if (!initialNote.isNullOrBlank()) {
+                                R.string.sottotitolo_dialog_nota_modifica
+                            } else {
+                                R.string.sottotitolo_dialog_nota
+                            }
+
                             AdaptiveSubtitleText(
-                                text = stringResource(R.string.sottotitolo_dialog_nota),
+                                text = stringResource(subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2

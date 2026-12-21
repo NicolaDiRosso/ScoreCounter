@@ -1,8 +1,5 @@
     package com.n380.scorecounter.ui.results
 
-    import androidx.compose.animation.animateColorAsState
-    import androidx.compose.animation.core.tween
-
     import androidx.compose.foundation.BorderStroke
     import androidx.compose.foundation.background
     import androidx.compose.foundation.layout.*
@@ -29,15 +26,16 @@
     import androidx.compose.ui.platform.LocalContext
     import androidx.compose.ui.platform.LocalHapticFeedback
     import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+    import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
+    import androidx.compose.ui.zIndex
     import androidx.compose.ui.graphics.Color
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.Player
     import com.n380.scorecounter.model.PlayerRecord
     import com.n380.scorecounter.model.calculateRankings
+    import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ConfettiExplosion
     import com.n380.scorecounter.ui.common.ScoreChart
@@ -218,48 +216,29 @@ import androidx.compose.ui.res.stringResource
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        // 🧠 GERARCHIA CROMATICA E STATO NOTA (Material 3 Expressive):
-                                        // - Nota assente (vuota): colore tenue `surfaceVariant` e icona tracciata `Outlined.EditNote`.
-                                        //   Il pulsante resta attivo e cliccabile invitando all'azione senza rubare attenzione al vincitore.
-                                        // - Nota presente (salvata): colore primario pieno `primary` e icona piena `Filled.EditNote`.
-                                        val noteContainerColor by animateColorAsState(
-                                            targetValue = if (hasNote) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                                            },
-                                            animationSpec = tween(durationMillis = 220),
-                                            label = "noteContainerColorLandscape"
-                                        )
-
-                                        val noteContentColor by animateColorAsState(
-                                            targetValue = if (hasNote) {
-                                                MaterialTheme.colorScheme.onPrimary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            animationSpec = tween(durationMillis = 220),
-                                            label = "noteContentColorLandscape"
-                                        )
-
-                                        // PULSANTE NOTA PARTITA (Squadrato con angoli arrotondati 11.dp, coordinato con Condividi)
-                                        FilledTonalIconButton(
+                                        // PULSANTE NOTA PARTITA (Riutilizza AnimatedSelectableSurface con stile coerente ai Titoli recenti)
+                                        AnimatedSelectableSurface(
+                                            isSelected = hasNote,
                                             onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                // Il feedback aptico `Confirm` è già gestito internamente da `AnimatedSelectableSurface`
                                                 showNoteDialog = true
                                             },
-                                            modifier = Modifier.size(34.dp),
-                                            shape = RoundedCornerShape(11.dp),
-                                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                                containerColor = noteContainerColor,
-                                                contentColor = noteContentColor
-                                            )
-                                        ) {
-                                            Icon(
-                                                imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
-                                                contentDescription = stringResource(R.string.desc_icona_nota_partita),
-                                                modifier = Modifier.size(17.dp)
-                                            )
+                                            shapeRadius = 11.dp,
+                                            selectedScale = 1.02f, // Bounce contenuto per la barra strumenti in landscape
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .zIndex(if (hasNote) 1f else 0f)
+                                        ) { contentColor ->
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                                Icon(
+                                                    imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
+                                                    contentDescription = stringResource(
+                                                        if (hasNote) R.string.desc_icona_nota_modifica else R.string.desc_icona_nota_partita
+                                                    ),
+                                                    tint = contentColor,
+                                                    modifier = Modifier.size(17.dp)
+                                                )
+                                            }
                                         }
 
                                         val activeColorScheme = MaterialTheme.colorScheme

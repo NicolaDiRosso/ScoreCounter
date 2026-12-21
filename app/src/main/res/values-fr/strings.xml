@@ -646,6 +646,7 @@
 
     <string name="titolo_dialog_nota">Note</string>
     <string name="sottotitolo_dialog_nota">Ajoutez une note ou un commentaire pour vous souvenir de cette partie.</string>
+    <string name="sottotitolo_dialog_nota_modifica">Modifiez la note ou le commentaire enregistré pour cette partie.</string>
     <string name="hint_nota_partita">Écrivez une note ici...</string>
     <string name="desc_cancella_nota">Effacer la note</string>
     <string name="btn_cancella_nota">Effacer</string>
@@ -653,6 +654,7 @@
     <string name="btn_chiudi_nota">Fermer</string>
     <string name="label_nota_partita">Note</string>
     <string name="desc_icona_nota_partita">Note de la partie</string>
+    <string name="desc_icona_nota_modifica">Modifier la note de la partie</string>
 
     <string name="desc_filtri_ricerca">Filtres de recherche</string>
     <string name="label_filtro_note">Seulement avec notes</string>

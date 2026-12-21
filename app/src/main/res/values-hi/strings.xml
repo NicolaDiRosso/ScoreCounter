@@ -646,6 +646,7 @@
 
     <string name="titolo_dialog_nota">नोट</string>
     <string name="sottotitolo_dialog_nota">इस मैच को याद रखने के लिए एक नोट या टिप्पणी जोड़ें।</string>
+    <string name="sottotitolo_dialog_nota_modifica">इस मैच के लिए सहेजे गए नोट या टिप्पणी को संपादित करें।</string>
     <string name="hint_nota_partita">यहाँ एक नोट लिखें...</string>
     <string name="desc_cancella_nota">नोट हटाएं</string>
     <string name="btn_cancella_nota">साफ़ करें</string>
@@ -653,6 +654,7 @@
     <string name="btn_chiudi_nota">बंद करें</string>
     <string name="label_nota_partita">नोट</string>
     <string name="desc_icona_nota_partita">मैच नोट</string>
+    <string name="desc_icona_nota_modifica">मैच नोट संपादित करें</string>
 
     <string name="desc_filtri_ricerca">खोज फ़िल्टर</string>
     <string name="label_filtro_note">केवल नोट वाले</string>

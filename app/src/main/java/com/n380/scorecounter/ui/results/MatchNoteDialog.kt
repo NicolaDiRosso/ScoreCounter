@@ -186,9 +186,15 @@ private fun MatchNoteDialogPortrait(
                         )
                     }
 
-                    // Sottotitolo adattivo su massimo 2 righe
+                    // Sottotitolo adattivo su massimo 2 righe (dinamico tra creazione e modifica nota)
+                    val subtitleRes = if (!initialNote.isNullOrBlank()) {
+                        R.string.sottotitolo_dialog_nota_modifica
+                    } else {
+                        R.string.sottotitolo_dialog_nota
+                    }
+
                     AdaptiveSubtitleText(
-                        text = stringResource(R.string.sottotitolo_dialog_nota),
+                        text = stringResource(subtitleRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2
