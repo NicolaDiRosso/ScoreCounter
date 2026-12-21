@@ -193,16 +193,17 @@
 
         /**
          * 3. Dialog "Come leggere il grafico" (Analisi e Risultati):
-         *    5 schede compatte sempre aperte per consultazione immediata.
+         *    5 schede espandibili a fisarmonica (compattate di default per una consultazione pulita),
+         *    che riutilizzano lo stesso componente `AppInfoContent.SimpleCards` (principio DRY).
          */
         fun chartGuide(): AppInfoDialogConfig = AppInfoDialogConfig(
             titleRes = R.string.titolo_guida_grafico,
             subtitleRes = R.string.desc_guida_grafico,
             headerIcon = Icons.AutoMirrored.Filled.ShowChart,
             headerIconDescRes = R.string.desc_info_grafico,
-            dismissOnClickOutside = false,
+            dismissOnClickOutside = true,
             content = AppInfoContent.SimpleCards(
-                expandable = false,
+                expandable = true,
                 items = listOf(
                     InfoSimpleCardItem(R.string.titolo_guida_punti, R.string.msg_guida_punti),
                     InfoSimpleCardItem(R.string.titolo_guida_tempo, R.string.msg_guida_tempo),
