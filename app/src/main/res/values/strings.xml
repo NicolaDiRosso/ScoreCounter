@@ -691,4 +691,6 @@
     <string name="label_filtro_pareggi">Ties (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Reset filters</string>
 
+    <string name="titolo_classifica_finale">Final standings</string>
+
 </resources>

@@ -691,5 +691,7 @@
     <string name="label_filtro_pareggi">Pareggi (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Azzera filtri</string>
 
+    <string name="titolo_classifica_finale">Classifica finale</string>
+
 </resources>
 

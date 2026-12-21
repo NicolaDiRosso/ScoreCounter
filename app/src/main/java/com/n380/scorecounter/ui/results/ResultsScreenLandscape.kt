@@ -1,7 +1,6 @@
     package com.n380.scorecounter.ui.results
 
     import androidx.compose.foundation.BorderStroke
-    import androidx.compose.foundation.background
     import androidx.compose.foundation.layout.*
     import androidx.compose.foundation.rememberScrollState
     import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,10 +11,7 @@
     import androidx.compose.material.icons.filled.Home
     import androidx.compose.material.icons.filled.Info
     import androidx.compose.material.icons.filled.Replay
-    import androidx.compose.material.icons.filled.Schedule
     import androidx.compose.material.icons.filled.Share
-    import androidx.compose.material.icons.automirrored.filled.TrendingDown
-    import androidx.compose.material.icons.automirrored.filled.TrendingUp
     import androidx.compose.material.icons.filled.EditNote
     import androidx.compose.material.icons.outlined.EditNote
     import androidx.compose.material3.*
@@ -25,7 +21,6 @@
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import androidx.compose.ui.platform.LocalContext
     import androidx.compose.ui.platform.LocalHapticFeedback
-    import androidx.compose.ui.res.pluralStringResource
     import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
@@ -40,10 +35,8 @@
     import com.n380.scorecounter.ui.common.ConfettiExplosion
     import com.n380.scorecounter.ui.common.ScoreChart
     import com.n380.scorecounter.ui.common.buildMatchShareText
-    import com.n380.scorecounter.ui.common.formatTime
     import com.n380.scorecounter.ui.common.shareMatchReport
-    import com.n380.scorecounter.ui.counter.AwardCard
-    import com.n380.scorecounter.ui.counter.PlayerResultCard
+    import com.n380.scorecounter.ui.creatematch.MatchSectionCard
     import com.n380.scorecounter.ui.common.AppInfoDialog
     import com.n380.scorecounter.ui.common.AppInfoPresets
     import com.n380.scorecounter.viewmodel.MatchViewModel
@@ -101,7 +94,7 @@
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // ====================================================================
-                // COLONNA SINISTRA (40% LARGHEZZA): CLASSIFICA & BOTTONI D'AZIONE
+                // COLONNA SINISTRA (40% LARGHEZZA): HEADER, METADATI, CLASSIFICA & DOCK
                 // ====================================================================
                 Column(
                     modifier = Modifier
@@ -109,7 +102,139 @@
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // INTESTAZIONE E CLASSIFICA GIOCATORI
+                    val hasNote = !currentNote.isNullOrBlank()
+                    val activeColorScheme = MaterialTheme.colorScheme
+
+                    // INTESTAZIONE COERENTE CON HOME / NUOVA SFIDA / PORTRAIT:
+                    // Titolo a sinistra + azioni circolari (Nota e Condividi) a destra
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AutoResizedText(
+                            text = viewModel.matchTitle.ifEmpty { stringResource(R.string.titolo_sfida_default) },
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 4.dp)
+                        )
+
+                        // PULSANTE NOTA PARTITA (Mantiene toggle AnimatedSelectableSurface con stondatura coordinata a ResultsScreen)
+                        AnimatedSelectableSurface(
+                            isSelected = hasNote,
+                            onClick = {
+                                showNoteDialog = true
+                            },
+                            shapeRadius = 14.dp,
+                            selectedScale = 1.02f,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .zIndex(if (hasNote) 1f else 0f)
+                        ) { contentColor ->
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                Icon(
+                                    imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
+                                    contentDescription = stringResource(
+                                        if (hasNote) R.string.desc_icona_nota_modifica else R.string.desc_icona_nota_partita
+                                    ),
+                                    tint = contentColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        // PULSANTE CIRCOLARE CONDIVIDI RISULTATI
+                        FilledTonalIconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
+                                val shareTimestamp = currentMatch?.timestamp ?: System.currentTimeMillis()
+                                val playersData = rankedPlayers.map { Pair(it.name, it.score) }
+                                val playersForShare = viewModel.players.map {
+                                    PlayerRecord(
+                                        name = it.name,
+                                        score = it.score,
+                                        scoreHistory = it.scoreHistory.toList(),
+                                        fireComboCount = it.fireComboCount,
+                                        color = it.color
+                                    )
+                                }
+
+                                val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
+                                val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
+                                val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
+                                val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
+                                val mappedDittatore = dittatoreStat?.let { Pair(it.first.name, it.second) }
+                                val mappedPredatore = predatoreStat?.let { Pair(it.first.name, it.second) }
+                                val mappedTestaATesta = testaATestaStat?.let { Pair(it.first.name, it.second.name) }
+                                val mappedLumaca = lumacaStat?.let { Pair(it.first.name, it.second) }
+                                val mappedDiesel = dieselStat?.let { Pair(it.first.name, it.second) }
+
+                                val shareText = buildMatchShareText(
+                                    context = context,
+                                    title = finalTitle,
+                                    durationSeconds = viewModel.matchDurationSeconds,
+                                    timestamp = shareTimestamp,
+                                    rankedPlayersData = playersData,
+                                    cecchinoData = mappedCecchino,
+                                    inarrestabileData = mappedInarrestabile,
+                                    gamberoData = mappedGambero,
+                                    feniceData = mappedFenice,
+                                    dittatoreData = mappedDittatore,
+                                    predatoreData = mappedPredatore,
+                                    testaATestaData = mappedTestaATesta,
+                                    lumacaData = mappedLumaca,
+                                    dieselData = mappedDiesel,
+                                    isLowestScoreWins = viewModel.isLowestScoreWins,
+                                    note = currentNote
+                                )
+
+                                coroutineScope.launch {
+                                    shareMatchReport(
+                                        context = context,
+                                        title = finalTitle,
+                                        players = playersForShare,
+                                        durationSeconds = viewModel.matchDurationSeconds,
+                                        timestamp = shareTimestamp,
+                                        shareText = shareText,
+                                        isLowestScoreWins = viewModel.isLowestScoreWins,
+                                        colorScheme = activeColorScheme
+                                    )
+                                }
+                            },
+                            modifier = Modifier.size(36.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Share,
+                                contentDescription = stringResource(R.string.desc_condividi),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // PILLOLE METADATI DI SOLA LETTURA (durata/timer, criterio vittoria, traguardo)
+                    ResultsMetadataPillsRow(
+                        durationSeconds = viewModel.matchDurationSeconds,
+                        maxDurationSeconds = viewModel.initialMaxDurationSeconds ?: viewModel.maxDurationSeconds,
+                        isLowestScoreWins = viewModel.isLowestScoreWins,
+                        targetScore = viewModel.targetScore,
+                        compact = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                    )
+
+                    // CONTENITORE CLASSIFICA FINALE (MatchSectionCard dentro tavolo surfaceVariant)
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -121,223 +246,30 @@
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(12.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(10.dp)
                         ) {
-                            // Titolo della sfida pulito a tutta larghezza
-                            AutoResizedText(
-                                text = viewModel.matchTitle.ifEmpty { stringResource(R.string.titolo_sfida_default) },
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 6.dp)
-                            )
-
-                            // 🧠 FASCIA UNIFICATA METADATI + CONDIVIDI:
-                            // Raccoglie durata, criterio di vittoria e pulsante Condividi su una singola riga
-                            // dentro una Surface 'surface' semi-trasparente per staccare nettamente dal fondo 'surfaceVariant'.
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 10.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // Durata + Criterio di vittoria affiancati sulla sinistra
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (viewModel.matchDurationSeconds > 0) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Schedule,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                                // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
-                                                Text(
-                                                    text = formatTime(viewModel.matchDurationSeconds),
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontFeatureSettings = "tnum"
-                                                    ),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
-                                            }
-
-                                            // Separatore verticale discreto tra durata e modalità vittoria
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(1.dp)
-                                                    .height(14.dp)
-                                                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                                            )
-                                        }
-
-                                        val isLowest = viewModel.isLowestScoreWins
-                                        val criterionText = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo)
-                                        Icon(
-                                            imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
-                                            contentDescription = criterionText,
-                                            tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-
-                                    val hasNote = !currentNote.isNullOrBlank()
-
-                                    // Separatore verticale prima del gruppo pulsanti d'azione
-                                    Box(
-                                        modifier = Modifier
-                                            .width(1.dp)
-                                            .height(16.dp)
-                                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                                    )
-
-                                    // Gruppo pulsanti azione circolari affiancati (Nota e Condividi) senza separatore tra di essi
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        // PULSANTE NOTA PARTITA (Riutilizza AnimatedSelectableSurface con stile coerente ai Titoli recenti)
-                                        AnimatedSelectableSurface(
-                                            isSelected = hasNote,
-                                            onClick = {
-                                                // Il feedback aptico `Confirm` è già gestito internamente da `AnimatedSelectableSurface`
-                                                showNoteDialog = true
-                                            },
-                                            shapeRadius = 11.dp,
-                                            selectedScale = 1.02f, // Bounce contenuto per la barra strumenti in landscape
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .zIndex(if (hasNote) 1f else 0f)
-                                        ) { contentColor ->
-                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                                Icon(
-                                                    imageVector = if (hasNote) Icons.Filled.EditNote else Icons.Outlined.EditNote,
-                                                    contentDescription = stringResource(
-                                                        if (hasNote) R.string.desc_icona_nota_modifica else R.string.desc_icona_nota_partita
-                                                    ),
-                                                    tint = contentColor,
-                                                    modifier = Modifier.size(17.dp)
-                                                )
-                                            }
-                                        }
-
-                                        val activeColorScheme = MaterialTheme.colorScheme
-
-                                        // PULSANTE CONDIVIDI RISULTATI (Allineato sulla riga dei metadati)
-                                        FilledTonalIconButton(
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                val finalTitle = viewModel.matchTitle.ifEmpty { fallbackTitle }
-                                                val shareTimestamp = currentMatch?.timestamp ?: System.currentTimeMillis()
-                                                val playersData = rankedPlayers.map { Pair(it.name, it.score) }
-                                                val playersForShare = viewModel.players.map {
-                                                    PlayerRecord(
-                                                        name = it.name,
-                                                        score = it.score,
-                                                        scoreHistory = it.scoreHistory.toList(),
-                                                        fireComboCount = it.fireComboCount,
-                                                        color = it.color
-                                                    )
-                                                }
-
-                                                val mappedCecchino = cecchinoStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedInarrestabile = inarrestabileStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedGambero = gamberoStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedFenice = feniceStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedDittatore = dittatoreStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedPredatore = predatoreStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedTestaATesta = testaATestaStat?.let { Pair(it.first.name, it.second.name) }
-                                                val mappedLumaca = lumacaStat?.let { Pair(it.first.name, it.second) }
-                                                val mappedDiesel = dieselStat?.let { Pair(it.first.name, it.second) }
-
-                                                val shareText = buildMatchShareText(
-                                                    context = context,
-                                                    title = finalTitle,
-                                                    durationSeconds = viewModel.matchDurationSeconds,
-                                                    timestamp = shareTimestamp,
-                                                    rankedPlayersData = playersData,
-                                                    cecchinoData = mappedCecchino,
-                                                    inarrestabileData = mappedInarrestabile,
-                                                    gamberoData = mappedGambero,
-                                                    feniceData = mappedFenice,
-                                                    dittatoreData = mappedDittatore,
-                                                    predatoreData = mappedPredatore,
-                                                    testaATestaData = mappedTestaATesta,
-                                                    lumacaData = mappedLumaca,
-                                                    dieselData = mappedDiesel,
-                                                    isLowestScoreWins = viewModel.isLowestScoreWins,
-                                                    note = currentNote
-                                                )
-
-                                                coroutineScope.launch {
-                                                    shareMatchReport(
-                                                        context = context,
-                                                        title = finalTitle,
-                                                        players = playersForShare,
-                                                        durationSeconds = viewModel.matchDurationSeconds,
-                                                        timestamp = shareTimestamp,
-                                                        shareText = shareText,
-                                                        isLowestScoreWins = viewModel.isLowestScoreWins,
-                                                        colorScheme = activeColorScheme
-                                                    )
-                                                }
-                                            },
-                                            modifier = Modifier.size(34.dp),
-                                            shape = RoundedCornerShape(11.dp),
-                                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                            )
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Share,
-                                                contentDescription = stringResource(R.string.desc_condividi),
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                        }
-                                    }
-                                }
+                            // 🧠 GESTIONE EX-AEQUO (PAREGGIO):
+                            // Calcoliamo le posizioni affinché tutti i giocatori a pari merito al 1° posto
+                            // ricevano position = 1 e la medesima evidenziazione grafica con trofeo e shimmer.
+                            val rankedWithPositions = remember(rankedPlayers) {
+                                calculateRankings(rankedPlayers) { it.score }
                             }
 
-                            // Lista Classifica Scorrevole
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            MatchSectionCard(
+                                title = stringResource(R.string.titolo_classifica_finale),
+                                icon = Icons.Filled.EmojiEvents,
+                                compactMode = true,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                // 🧠 GESTIONE EX-AEQUO (PAREGGIO):
-                                // Calcoliamo le posizioni affinché tutti i giocatori a pari merito al 1° posto
-                                // ricevano position = 1 e la medesima evidenziazione grafica con trofeo e shimmer.
-                                val rankedWithPositions = remember(rankedPlayers) {
-                                    calculateRankings(rankedPlayers) { it.score }
-                                }
-
-                                rankedWithPositions.forEach { (player, position) ->
-                                    PlayerResultCard(
-                                        player = player,
-                                        position = position
-                                    )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    rankedWithPositions.forEach { (player, position) ->
+                                        ResultPlayerRow(
+                                            player = player,
+                                            position = position,
+                                            compact = true
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -355,10 +287,9 @@
                                 .padding(8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // TASTO SECONDARIO TONALE (A SINISTRA): RIVINCITA
-                            // Colore 'primaryContainer' attenuato (alpha = 0.72f) con 'onPrimaryContainer'
-                            // per mantenere testo e icona scuri in Dark Mode e adattivi in ogni tema.
-                            FilledTonalButton(
+                            // TASTO SECONDARIO OUTLINED (A SINISTRA): RIVINCITA
+                            // Coerente con lo stile "Chiudi" dei dialog (DiceDialog / TimerDialog).
+                            OutlinedButton(
                                 onClick = {
                                     if (!isClosing) {
                                         onIsClosingChange(true)
@@ -366,19 +297,22 @@
                                         onNavigateToCounter()
                                     }
                                 },
-                                modifier = Modifier.weight(1f).height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
+                                modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Icon(Icons.Filled.Replay, null, modifier = Modifier.padding(end = 6.dp).size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.Replay,
+                                    contentDescription = stringResource(R.string.desc_rivincita),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(end = 6.dp).size(19.dp)
+                                )
                                 AutoResizedText(
                                     text = stringResource(R.string.btn_rivincita),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
 
@@ -391,8 +325,8 @@
                                         onNavigateHome()
                                     }
                                 },
-                                modifier = Modifier.weight(1f).height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -400,7 +334,11 @@
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Icon(Icons.Filled.Home, null, modifier = Modifier.padding(end = 6.dp).size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.Home,
+                                    contentDescription = stringResource(R.string.desc_home_icon),
+                                    modifier = Modifier.padding(end = 6.dp).size(19.dp)
+                                )
                                 AutoResizedText(
                                     text = stringResource(R.string.btn_torna_home),
                                     style = MaterialTheme.typography.titleMedium,
@@ -425,224 +363,77 @@
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
+                            .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // INTESTAZIONE GRAFICO + ICONA INFO
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ShowChart,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.titolo_andamento_punteggi),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showChartInfoDialog = true
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Filled.Info, stringResource(R.string.desc_info_grafico), tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-
                         val recordsForChart = viewModel.players.map {
                             PlayerRecord(it.name, it.score, it.scoreHistory.toList(), it.fireComboCount, it.color)
                         }
 
-                        // CONTAINER DEL GRAFICO (Altezza estesa a 270.dp per massima leggibilità della curva in landscape)
-                        Card(
-                            modifier = Modifier.fillMaxWidth().height(270.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(16.dp)
+                        // SEZIONE 1: ANDAMENTO PUNTEGGI (MatchSectionCard)
+                        MatchSectionCard(
+                            title = stringResource(R.string.titolo_andamento_punteggi),
+                            icon = Icons.AutoMirrored.Filled.ShowChart,
+                            compactMode = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingHeaderContent = {
+                                IconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showChartInfoDialog = true
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Info,
+                                        contentDescription = stringResource(R.string.desc_info_grafico),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         ) {
                             ScoreChart(
                                 players = recordsForChart,
                                 isDetailed = true,
                                 showTimeZoom = true, // 🧠 ATTIVA I CONTROLLI DI ZOOM A QUARTI E PANORAMICA TEMPORALE INTERATTIVA IN LANDSCAPE
                                 durationSeconds = viewModel.matchDurationSeconds, // Passiamo la durata reale della sfida
-                                modifier = Modifier.fillMaxSize().padding(12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(260.dp)
                             )
                         }
 
-                        // AREA PREMI PARTITA (Nascosta se l'impostazione "Nascondi premi di partita" è attiva)
-                        if (!viewModel.hideMatchAwards && (cecchinoStat != null || inarrestabileStat != null || gamberoStat != null || feniceStat != null || dittatoreStat != null || predatoreStat != null || testaATestaStat != null || lumacaStat != null || dieselStat != null)) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                        // SEZIONE 2: PREMI PARTITA (MatchSectionCard con righe pulite + HorizontalDivider)
+                        val activeAwards = buildActiveResultAwards(
+                            isLowestScoreWins = viewModel.isLowestScoreWins,
+                            cecchinoStat = cecchinoStat,
+                            inarrestabileStat = inarrestabileStat,
+                            gamberoStat = gamberoStat,
+                            feniceStat = feniceStat,
+                            dittatoreStat = dittatoreStat,
+                            predatoreStat = predatoreStat,
+                            testaATestaStat = testaATestaStat,
+                            lumacaStat = lumacaStat,
+                            dieselStat = dieselStat
+                        )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                        if (!viewModel.hideMatchAwards && activeAwards.isNotEmpty()) {
+                            MatchSectionCard(
+                                title = stringResource(R.string.btn_premi_partita),
+                                icon = Icons.Filled.EmojiEvents,
+                                compactMode = true,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Filled.EmojiEvents, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                AutoResizedText(
-                                    text = stringResource(R.string.btn_premi_partita),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-
-                            // GRIGLIA PREMI 2 COLONNE
-                            val activeAwards = listOfNotNull(
-                                cecchinoStat?.let { Pair("cecchino", it) },
-                                inarrestabileStat?.let { Pair("inarrestabile", it) },
-                                gamberoStat?.let { Pair("gambero", it) },
-                                feniceStat?.let { Pair("fenice", it) },
-                                dittatoreStat?.let { Pair("dittatore", it) },
-                                predatoreStat?.let { Pair("predatore", it) },
-                                testaATestaStat?.let { Pair("testaatesta", it) },
-                                lumacaStat?.let { Pair("lumaca", it) },
-                                dieselStat?.let { Pair("diesel", it) }
-                            )
-
-                            activeAwards.chunked(2).forEach { rowItems ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    rowItems.forEach { award ->
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            when (award.first) {
-                                                "cecchino" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🎯",
-                                                        title = stringResource(R.string.premio_cecchino),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "inarrestabile" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🔥",
-                                                        title = stringResource(R.string.premio_inarrestabile),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            R.string.label_combo,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "gambero" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🦞",
-                                                        title = stringResource(R.string.premio_gambero),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "fenice" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🦅",
-                                                        title = stringResource(R.string.premio_fenice),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            if (viewModel.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "dittatore" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "👑",
-                                                        title = stringResource(R.string.premio_dittatore),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = pluralStringResource(
-                                                            R.plurals.plural_turni,
-                                                            data.second,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "predatore" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🐺",
-                                                        title = stringResource(R.string.premio_predatore),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = pluralStringResource(
-                                                            R.plurals.plural_sorpassi,
-                                                            data.second,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "testaatesta" -> {
-                                                    val data = award.second as Pair<Player, Player>
-                                                    AwardCard(
-                                                        icon = "🤝",
-                                                        title = stringResource(R.string.premio_testa_a_testa),
-                                                        playerName = stringResource(
-                                                            R.string.label_testa_a_testa_valore,
-                                                            data.first.name,
-                                                            data.second.name
-                                                        ),
-                                                        playerColorInt = data.first.color,
-                                                        valueText = ""
-                                                    )
-                                                }
-                                                "lumaca" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🐌",
-                                                        title = stringResource(R.string.premio_lumaca),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = pluralStringResource(
-                                                            R.plurals.plural_variazioni,
-                                                            data.second,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                                "diesel" -> {
-                                                    val data = award.second as Pair<Player, Int>
-                                                    AwardCard(
-                                                        icon = "🚂",
-                                                        title = stringResource(R.string.premio_diesel),
-                                                        playerName = data.first.name,
-                                                        playerColorInt = data.first.color,
-                                                        valueText = stringResource(
-                                                            R.string.label_percentuale,
-                                                            data.second
-                                                        )
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if (rowItems.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
+                                activeAwards.forEachIndexed { index, award ->
+                                    ResultAwardRow(
+                                        award = award,
+                                        compact = true
+                                    )
+                                    if (index < activeAwards.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 2.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                        )
                                     }
                                 }
                             }
