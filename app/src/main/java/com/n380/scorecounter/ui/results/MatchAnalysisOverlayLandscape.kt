@@ -1,65 +1,83 @@
 package com.n380.scorecounter.ui.results
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.n380.scorecounter.R
 import com.n380.scorecounter.model.MatchRecord
 import com.n380.scorecounter.model.Player
-import com.n380.scorecounter.model.getHistoricalCecchino
-import com.n380.scorecounter.model.getHistoricalDiesel
-import com.n380.scorecounter.model.getHistoricalDittatore
-import com.n380.scorecounter.model.getHistoricalFenice
-import com.n380.scorecounter.model.getHistoricalGambero
-import com.n380.scorecounter.model.getHistoricalInarrestabile
-import com.n380.scorecounter.model.getHistoricalLumaca
-import com.n380.scorecounter.model.getHistoricalPredatore
-import com.n380.scorecounter.model.getHistoricalTestaATesta
 import com.n380.scorecounter.model.getRankedPlayers
 import com.n380.scorecounter.model.getWinnerFormattedNames
 import com.n380.scorecounter.model.getWinners
 import com.n380.scorecounter.ui.common.AppBackground
+import com.n380.scorecounter.ui.common.AppInfoDialog
+import com.n380.scorecounter.ui.common.AppInfoPresets
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.BackgroundStyle
 import com.n380.scorecounter.ui.common.ScoreChart
-import com.n380.scorecounter.ui.common.formatTime
-import com.n380.scorecounter.ui.common.AppInfoDialog
-import com.n380.scorecounter.ui.common.AppInfoPresets
-import com.n380.scorecounter.ui.counter.AwardCard
-import com.n380.scorecounter.ui.counter.PlayerResultCard
+import com.n380.scorecounter.ui.creatematch.MatchSectionCard
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * ====================================================================
  * COMPONENTE OVERLAY ANALISI PARTITA ORIZZONTALE (MatchAnalysisOverlayLandscape.kt)
  * ====================================================================
- * Design System a 2 Colonne Asimmetriche (coerente con HomeScreenLandscape e CreateMatchScreenLandscape):
- * - Sinistra (~40%): Titolo schermata "Analisi partita" in alto a sinistra fuori dalla card,
- *   Card con scheda riepilogativa match + Premi della Partita + Nota, e Dock ancorato "Chiudi Analisi".
- * - Destra (~60%): Grafico a linee a TUTTA ALTEZZA con cronologia completa.
- * ====================================================================
+ * Allineato alla struttura a 2 colonne asimmetriche di `ResultsScreenLandscape.kt`,
+ * preservando al tempo stesso le unicità dell'analisi dello storico:
+ * - Sinistra (40% smartphone / 42% tablet): Titolo "Analisi partita" fuori dalla card,
+ *   tavolo contenitivo con riepilogo sfida (titolo + vincitore), `MatchSectionCard`
+ *   "Classifica finale" (con footer criterio di vittoria), nota espandibile della partita
+ *   e dock inferiore ancorato con il pulsante primario "Chiudi analisi".
+ * - Destra (60% smartphone / 58% tablet): Tavolo scorrevole con `MatchSectionCard`
+ *   "Andamento punteggi" (grafico proporzionato come in `ResultsScreenLandscape` + footer durata)
+ *   seguita da `MatchSectionCard` "Premi partita" (colonna singola su smartphone, griglia a
+ *   2 colonne su tablet).
  */
 @Composable
 fun MatchAnalysisOverlayLandscape(
@@ -72,6 +90,9 @@ fun MatchAnalysisOverlayLandscape(
     onClose: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    // Distingue i veri tablet/foldable dagli smartphone semplicemente ruotati in landscape
+    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val compactMode = !isTablet
 
     // 🧠 GESTIONE STATO DIALOGHI INFO (Chart):
     // Se non gestito esternamente, manteniamo lo stato localmente all'overlay
@@ -111,56 +132,52 @@ fun MatchAnalysisOverlayLandscape(
         }
     }
 
-    // CALCOLO PREMI STORICI
-    val storiciCecchino = remember(match) { match.getHistoricalCecchino() }
-    val storiciInarrestabile = remember(match) { match.getHistoricalInarrestabile() }
-    val storiciGambero = remember(match) { match.getHistoricalGambero() }
-    val storiciFenice = remember(match) { match.getHistoricalFenice() }
-    val storiciDittatore = remember(match) { match.getHistoricalDittatore() }
-    val storiciPredatore = remember(match) { match.getHistoricalPredatore() }
-    val storiciTestaATesta = remember(match) { match.getHistoricalTestaATesta() }
-    val storiciLumaca = remember(match) { match.getHistoricalLumaca() }
-    val storiciDiesel = remember(match) { match.getHistoricalDiesel() }
+    val activeAwards = buildHistoricalResultAwards(match)
+    val rankedPlayersWithPositions = remember(match) { match.getRankedPlayers() }
+    val actualWinningScore = remember(match) {
+        match.getWinners().firstOrNull()?.score ?: match.winningScore
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-
             AppBackground(style = backgroundStyle)
 
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding() // 🧠 PROTEZIONE STATUS BAR: Evita sovrapposizioni con l'orologio di sistema
-                    .displayCutoutPadding() // 🧠 PROTEZIONE NOTCH: Evita che fotocamere fisiche o fori coprano la UI
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    .statusBarsPadding() // Protezione da orologio e notifiche di sistema
+                    .displayCutoutPadding() // Protezione da notch/fori camera in landscape
+                    .navigationBarsPadding() // Protezione dalla barra di navigazione Android
+                    .padding(
+                        horizontal = if (isTablet) 24.dp else 16.dp,
+                        vertical = if (isTablet) 14.dp else 8.dp
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(if (isTablet) 20.dp else 16.dp)
             ) {
                 // ====================================================================
-                // COLONNA SINISTRA (40% LARGHEZZA): TITOLO, RIEPILOGO, PREMI & CHIUDI
+                // COLONNA SINISTRA: TITOLO, RIEPILOGO, CLASSIFICA, NOTA & DOCK
                 // ====================================================================
                 Column(
                     modifier = Modifier
-                        .weight(0.40f)
+                        .weight(if (isTablet) 0.42f else 0.40f)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // 🧠 COERENZA LANDSCAPE (IDENTICO A "Storico sfide" E "Nuova sfida"):
-                    // Il titolo della schermata sta sempre in alto a sinistra SOPRA la card,
-                    // con 'headlineMedium', Bold e colore 'primary'.
+                    // Intestazione pagina fuori dalla card (coerente con Home, Nuova sfida e ResultsScreenLandscape)
                     AutoResizedText(
                         text = stringResource(R.string.titolo_analisi_partita),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = if (isTablet) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 6.dp, start = 2.dp)
+                            .padding(start = 4.dp, end = 4.dp, bottom = 6.dp)
                     )
 
-                    // TAVOLO RIEPILOGO MATCH E PREMI
+                    // Tavolo contenitivo scorrevole (surfaceVariant): ospita riepilogo, classifica e nota
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -172,294 +189,94 @@ fun MatchAnalysisOverlayLandscape(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(12.dp)
+                                .verticalScroll(leftScrollState)
+                                .padding(if (isTablet) 14.dp else 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isTablet) 12.dp else 10.dp)
                         ) {
-                            // 🧠 FASCIA UNIFICATA DATI DELLA SFIDA:
-                            // Raccoglie nome della partita, vincitore, durata e criterio di vittoria
-                            // dentro una Surface 'surface' semi-trasparente (alpha = 0.55f) allineata
-                            // a sinistra per una lettura ordinata e immediata.
+                            // 0. Riepilogo sfida (unicità dell'analisi dello storico: titolo + vincitore)
                             Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     horizontalAlignment = Alignment.Start,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    // 1. Titolo della partita disputata
                                     AutoResizedText(
                                         text = match.title.ifEmpty { stringResource(R.string.titolo_sfida_default) },
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = if (isTablet) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-
-                                    // 2. Vincitore e punteggio finale
-                                    // 🧠 CALCOLO ADATTIVO DEL PUNTEGGIO VINCENTE:
-                                    // 'match.getWinners()' calcola il vincitore corretto basandosi su 'isLowestScoreWins':
-                                    // - Se true: estrae il punteggio MINIMO tra i partecipanti.
-                                    // - Se false: estrae il punteggio MASSIMO tra i partecipanti.
-                                    val actualWinningScore = match.getWinners().firstOrNull()?.score ?: match.winningScore
-
                                     AutoResizedText(
                                         text = stringResource(
                                             R.string.label_vinta_da_con_punti,
                                             match.getWinnerFormattedNames(),
                                             actualWinningScore
                                         ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        style = (if (isTablet) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelLarge).copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 2.dp),
-                                        thickness = 1.dp,
-                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                                    )
-
-                                    // 3. Metadati tecnici: Durata | Criterio di vittoria
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (match.durationSeconds > 0) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Schedule,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                                // 🧠 FORMATTAZIONE DURATA: formatTime restituisce "MM:SS" (<1h) o "Xh YYm" (>=1h) su 1 singola riga.
-                                                Text(
-                                                    text = formatTime(match.durationSeconds),
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontFeatureSettings = "tnum"
-                                                    ),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
-                                            }
-
-                                            // Separatore verticale discreto tra durata e modalità vittoria
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(1.dp)
-                                                    .height(14.dp)
-                                                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                                            )
-                                        }
-
-                                        val isLowest = match.isLowestScoreWins
-                                        Row(
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isLowest) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp,
-                                                contentDescription = null,
-                                                tint = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            AutoResizedText(
-                                                text = stringResource(if (isLowest) R.string.badge_punteggio_minimo else R.string.badge_punteggio_massimo),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isLowest) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
                                 }
                             }
 
-                            // Area Scorrevole Classifica, Premi Partita e Nota
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(leftScrollState),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            // 1. Classifica finale (MatchSectionCard + ResultPlayerRow + Footer criterio)
+                            MatchSectionCard(
+                                title = stringResource(R.string.titolo_classifica_finale),
+                                icon = Icons.Filled.EmojiEvents,
+                                compactMode = compactMode,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                // --- SEZIONE: CLASSIFICA FINALE GIOCATORI ---
-                                // 🧠 ORDINAMENTO ADATTIVO AL CRITERIO DI VITTORIA:
-                                // 'match.getRankedPlayers()' ordina i partecipanti in base a 'isLowestScoreWins':
-                                // - Se true: il 1° posto spetta al punteggio minore (es. 5 pt vince su 12 pt).
-                                // - Se false: il 1° posto spetta al punteggio maggiore (es. 12 pt vince su 5 pt).
-                                val rankedPlayersWithPositions = remember(match) { match.getRankedPlayers() }
-
-                                rankedPlayersWithPositions.forEach { (playerRecord, position) ->
-                                    val tempPlayer = remember(playerRecord) {
-                                        Player(playerRecord.name, playerRecord.score).apply {
-                                            color = playerRecord.color
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    rankedPlayersWithPositions.forEach { (playerRecord, position) ->
+                                        val tempPlayer = remember(playerRecord) {
+                                            Player(playerRecord.name, playerRecord.score).apply {
+                                                color = playerRecord.color
+                                            }
                                         }
-                                    }
-                                    PlayerResultCard(
-                                        player = tempPlayer,
-                                        position = position
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(4.dp))
-                                if (!hideMatchAwards && (storiciCecchino != null || storiciInarrestabile != null || storiciGambero != null || storiciFenice != null || storiciDittatore != null || storiciPredatore != null || storiciTestaATesta != null || storiciLumaca != null || storiciDiesel != null)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.EmojiEvents,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        AutoResizedText(
-                                            text = stringResource(R.string.btn_premi_partita),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-
-                                    // CARTE PREMI STORICI
-                                    storiciCecchino?.let { (player, punti) ->
-                                        AwardCard(
-                                            icon = "🎯",
-                                            title = stringResource(R.string.premio_cecchino),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
-                                                punti
-                                            )
-                                        )
-                                    }
-
-                                    storiciInarrestabile?.let { (player, combo) ->
-                                        AwardCard(
-                                            icon = "🔥",
-                                            title = stringResource(R.string.premio_inarrestabile),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = stringResource(R.string.label_combo, combo)
-                                        )
-                                    }
-
-                                    storiciGambero?.let { (player, punti) ->
-                                        AwardCard(
-                                            icon = "🦞",
-                                            title = stringResource(R.string.premio_gambero),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                if (match.isLowestScoreWins) R.string.label_punti_positivi else R.string.label_punti_negativi,
-                                                punti
-                                            )
-                                        )
-                                    }
-
-                                    storiciFenice?.let { (player, punti) ->
-                                        AwardCard(
-                                            icon = "🦅",
-                                            title = stringResource(R.string.premio_fenice),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                if (match.isLowestScoreWins) R.string.label_punti_negativi else R.string.label_punti_positivi,
-                                                punti
-                                            )
-                                        )
-                                    }
-
-                                    storiciDittatore?.let { (player, turni) ->
-                                        AwardCard(
-                                            icon = "👑",
-                                            title = stringResource(R.string.premio_dittatore),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = pluralStringResource(R.plurals.plural_turni, turni, turni)
-                                        )
-                                    }
-
-                                    storiciPredatore?.let { (player, sorpassi) ->
-                                        AwardCard(
-                                            icon = "🐺",
-                                            title = stringResource(R.string.premio_predatore),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = pluralStringResource(R.plurals.plural_sorpassi, sorpassi, sorpassi)
-                                        )
-                                    }
-
-                                    storiciTestaATesta?.let { (p1, p2) ->
-                                        AwardCard(
-                                            icon = "🤝",
-                                            title = stringResource(R.string.premio_testa_a_testa),
-                                            playerName = stringResource(
-                                                R.string.label_testa_a_testa_valore,
-                                                p1.name,
-                                                p2.name
-                                            ),
-                                            playerColorInt = p1.color,
-                                            valueText = "" // Nessun valore extra numerico da mostrare
-                                        )
-                                    }
-
-                                    storiciLumaca?.let { (player, variazioni) ->
-                                        AwardCard(
-                                            icon = "🐌",
-                                            title = stringResource(R.string.premio_lumaca),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = pluralStringResource(R.plurals.plural_variazioni, variazioni, variazioni)
-                                        )
-                                    }
-
-                                    storiciDiesel?.let { (player, percentuale) ->
-                                        AwardCard(
-                                            icon = "🚂",
-                                            title = stringResource(R.string.premio_diesel),
-                                            playerName = player.name,
-                                            playerColorInt = player.color,
-                                            valueText = stringResource(
-                                                R.string.label_percentuale,
-                                                percentuale
-                                            )
+                                        ResultPlayerRow(
+                                            player = tempPlayer,
+                                            position = position,
+                                            compact = compactMode
                                         )
                                     }
                                 }
 
-                                // --- SEZIONE: NOTA PARTITA (ESPANDIBILE E MODIFICABILE) ---
-                                Spacer(modifier = Modifier.height(4.dp))
-                                MatchNoteAnalysisSection(
-                                    note = currentNote,
-                                    onSaveNote = handleSaveNote,
-                                    onExpanded = { noteExpandScrollTrigger++ }
+                                // Footer discreto integrato: criterio di vittoria senza aspetto da pulsante
+                                ResultsStandingsFooter(
+                                    isLowestScoreWins = match.isLowestScoreWins,
+                                    targetScore = "",
+                                    compact = compactMode
                                 )
                             }
+
+                            // 2. Nota partita (unicità dell'analisi dello storico: espandibile e modificabile)
+                            MatchNoteAnalysisSection(
+                                note = currentNote,
+                                onSaveNote = handleSaveNote,
+                                onExpanded = { noteExpandScrollTrigger++ }
+                            )
                         }
                     }
 
-                    // TASTO CHIUDI ANALISI ANCORATO IN BASSO A SINISTRA (Stile ResultsScreenLandscape)
+                    // Dock inferiore sinistro: pulsante primario "Chiudi analisi" (coerente con ResultsScreenLandscape)
                     Surface(
                         color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
                         shape = RoundedCornerShape(20.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(8.dp)
@@ -471,8 +288,8 @@ fun MatchAnalysisOverlayLandscape(
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
+                                    .height(if (isTablet) 56.dp else 50.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -498,11 +315,13 @@ fun MatchAnalysisOverlayLandscape(
                 }
 
                 // ====================================================================
-                // COLONNA DESTRA (60% LARGHEZZA): GRAFICO SCORECHART A TUTTA ALTEZZA
+                // COLONNA DESTRA: GRAFICO & PREMI PARTITA (COME ResultsScreenLandscape)
                 // ====================================================================
+                // La colonna destra scorre verticalmente e ospita prima "Andamento punteggi"
+                // con altezza proporzionata al grafico e subito sotto "Premi partita".
                 Card(
                     modifier = Modifier
-                        .weight(0.60f)
+                        .weight(if (isTablet) 0.58f else 0.60f)
                         .fillMaxHeight(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(24.dp)
@@ -510,60 +329,94 @@ fun MatchAnalysisOverlayLandscape(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(if (isTablet) 14.dp else 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Header Sezione Grafico
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ShowChart,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AutoResizedText(
-                                text = stringResource(R.string.titolo_andamento_punteggi),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    effectiveOnShowChart(true)
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Info,
-                                    contentDescription = stringResource(R.string.desc_info_grafico),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                        // SEZIONE 1: ANDAMENTO PUNTEGGI (Altezza proporzionata come in ResultsScreenLandscape)
+                        MatchSectionCard(
+                            title = stringResource(R.string.titolo_andamento_punteggi),
+                            icon = Icons.AutoMirrored.Filled.ShowChart,
+                            compactMode = compactMode,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingHeaderContent = {
+                                IconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        effectiveOnShowChart(true)
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Info,
+                                        contentDescription = stringResource(R.string.desc_info_grafico),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
-                        }
-
-                        // GRAFICO A TUTTA ALTEZZA
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(16.dp)
                         ) {
                             ScoreChart(
                                 players = match.allPlayers,
                                 isDetailed = true,
                                 durationSeconds = match.durationSeconds,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(12.dp)
+                                    .fillMaxWidth()
+                                    // 260.dp su smartphone landscape (identico a ResultsScreenLandscape),
+                                    // 340.dp su tablet per sfruttare il maggior respiro verticale
+                                    .height(if (isTablet) 340.dp else 260.dp)
                             )
+
+                            // Footer discreto integrato: durata effettiva della sfida (se > 0)
+                            ResultsChartDurationFooter(
+                                durationSeconds = match.durationSeconds,
+                                maxDurationSeconds = null,
+                                compact = compactMode
+                            )
+                        }
+
+                        // SEZIONE 2: PREMI PARTITA (Sotto il grafico, come in ResultsScreenLandscape)
+                        // Colonna singola su smartphone landscape per massima leggibilità;
+                        // griglia a 2 colonne su tablet landscape per valorizzare lo spazio orizzontale.
+                        if (!hideMatchAwards && activeAwards.isNotEmpty()) {
+                            MatchSectionCard(
+                                title = stringResource(R.string.btn_premi_partita),
+                                icon = Icons.Filled.EmojiEvents,
+                                compactMode = compactMode,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (isTablet) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        activeAwards.chunked(2).forEach { rowItems ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                rowItems.forEach { award ->
+                                                    Box(modifier = Modifier.weight(1f)) {
+                                                        ResultAwardRow(
+                                                            award = award,
+                                                            compact = false
+                                                        )
+                                                    }
+                                                }
+                                                // Spaziatore invisibile per mantenere allineamento in caso di numero dispari di premi
+                                                if (rowItems.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        activeAwards.forEach { award ->
+                                            ResultAwardRow(
+                                                award = award,
+                                                compact = true
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -578,7 +431,6 @@ fun MatchAnalysisOverlayLandscape(
                     }
                 )
             }
-
         }
     }
 }

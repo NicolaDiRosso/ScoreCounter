@@ -60,11 +60,21 @@
     import androidx.compose.ui.res.stringResource
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.text.style.TextAlign
-    import androidx.compose.ui.text.style.TextOverflow
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.zIndex
     import com.n380.scorecounter.R
+    import com.n380.scorecounter.model.MatchRecord
     import com.n380.scorecounter.model.Player
+    import com.n380.scorecounter.model.PlayerRecord
+    import com.n380.scorecounter.model.getHistoricalCecchino
+    import com.n380.scorecounter.model.getHistoricalDiesel
+    import com.n380.scorecounter.model.getHistoricalDittatore
+    import com.n380.scorecounter.model.getHistoricalFenice
+    import com.n380.scorecounter.model.getHistoricalGambero
+    import com.n380.scorecounter.model.getHistoricalInarrestabile
+    import com.n380.scorecounter.model.getHistoricalLumaca
+    import com.n380.scorecounter.model.getHistoricalPredatore
+    import com.n380.scorecounter.model.getHistoricalTestaATesta
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ExpandableChevronBadge
     import com.n380.scorecounter.ui.common.formatTime
@@ -650,8 +660,31 @@
         }
     }
 
-    /**
-     * Riga premio tinteggiata con lo stesso stile traslucido di `VsBiggestMarginCard` ("Scarto record"
+/**
+ * Adatta i 9 premi storici di un [MatchRecord] (usati da `MatchAnalysisOverlay` portrait/landscape)
+ * nello stesso elenco unificato [ResultAwardItem], delegando a [buildActiveResultAwards] per
+ * evitare qualsiasi duplicazione di stringhe, icone o descrizioni.
+ */
+@Composable
+internal fun buildHistoricalResultAwards(match: MatchRecord): List<ResultAwardItem> {
+    fun PlayerRecord.asTempPlayer(): Player = Player(name, score).apply { color = this@asTempPlayer.color }
+
+    return buildActiveResultAwards(
+        isLowestScoreWins = match.isLowestScoreWins,
+        cecchinoStat = match.getHistoricalCecchino()?.let { (p, v) -> p.asTempPlayer() to v },
+        inarrestabileStat = match.getHistoricalInarrestabile()?.let { (p, v) -> p.asTempPlayer() to v },
+        gamberoStat = match.getHistoricalGambero()?.let { (p, v) -> p.asTempPlayer() to v },
+        feniceStat = match.getHistoricalFenice()?.let { (p, v) -> p.asTempPlayer() to v },
+        dittatoreStat = match.getHistoricalDittatore()?.let { (p, v) -> p.asTempPlayer() to v },
+        predatoreStat = match.getHistoricalPredatore()?.let { (p, v) -> p.asTempPlayer() to v },
+        testaATestaStat = match.getHistoricalTestaATesta()?.let { (p1, p2) -> p1.asTempPlayer() to p2.asTempPlayer() },
+        lumacaStat = match.getHistoricalLumaca()?.let { (p, v) -> p.asTempPlayer() to v },
+        dieselStat = match.getHistoricalDiesel()?.let { (p, v) -> p.asTempPlayer() to v }
+    )
+}
+
+/**
+ * Riga premio tinteggiata con lo stesso stile traslucido di `VsBiggestMarginCard` ("Scarto record"
      * in Duelli): sfondo del colore giocatore al 15% e bordo al 75% (1.5.dp) con raggio 14.dp,
      * eliminando il vecchio pallino colorato e preservando il ripple nativo e l'espansione fluida
      * con `ExpandableChevronBadge`.
@@ -710,13 +743,11 @@
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        Text(
+                        AutoResizedText(
                             text = award.title,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         AutoResizedText(
                             text = award.playerName,
