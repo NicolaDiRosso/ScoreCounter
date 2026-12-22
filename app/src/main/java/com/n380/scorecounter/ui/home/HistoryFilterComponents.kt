@@ -1183,6 +1183,10 @@
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // 🧠 COERENZA CROMATICA AZIONI DI RESET:
+                // Allineato alla resa cromatica del pulsante "Azzera preset" (`CreateMatchComponents.kt`):
+                // quando attivo usa `error` (alpha = 0.12f) per lo sfondo, `error` (alpha = 0.35f) per il bordo
+                // e `error` per il contenuto (testo e icona), garantendo un alto contrasto in tema chiaro e scuro.
                 OutlinedButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1193,10 +1197,20 @@
                     border = BorderStroke(
                         width = 1.dp,
                         color = if (filterState.hasActiveFilters) {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
                         } else {
                             MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
                         }
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (filterState.hasActiveFilters) {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        } else {
+                            Color.Transparent
+                        },
+                        contentColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = Color.Transparent,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     ),
                     contentPadding = PaddingValues(
                         horizontal = 12.dp,
@@ -1915,7 +1929,11 @@
                     OutlinedButton(
                         onClick = onResetFiltersAndSearch,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.40f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Icon(
