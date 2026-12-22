@@ -7,17 +7,18 @@
     import androidx.compose.foundation.verticalScroll
     import androidx.compose.material.icons.Icons
     import androidx.compose.material.icons.automirrored.filled.ShowChart
+    import androidx.compose.material.icons.filled.EditNote
     import androidx.compose.material.icons.filled.EmojiEvents
     import androidx.compose.material.icons.filled.Home
     import androidx.compose.material.icons.filled.Info
     import androidx.compose.material.icons.filled.Replay
     import androidx.compose.material.icons.filled.Share
-    import androidx.compose.material.icons.filled.EditNote
     import androidx.compose.material.icons.outlined.EditNote
     import androidx.compose.material3.*
     import androidx.compose.runtime.*
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
+    import androidx.compose.ui.graphics.Color
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType
     import androidx.compose.ui.platform.LocalContext
     import androidx.compose.ui.platform.LocalHapticFeedback
@@ -25,20 +26,19 @@
     import androidx.compose.ui.text.font.FontWeight
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.zIndex
-    import androidx.compose.ui.graphics.Color
     import com.n380.scorecounter.R
     import com.n380.scorecounter.model.Player
     import com.n380.scorecounter.model.PlayerRecord
     import com.n380.scorecounter.model.calculateRankings
     import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
+    import com.n380.scorecounter.ui.common.AppInfoDialog
+    import com.n380.scorecounter.ui.common.AppInfoPresets
     import com.n380.scorecounter.ui.common.AutoResizedText
     import com.n380.scorecounter.ui.common.ConfettiExplosion
     import com.n380.scorecounter.ui.common.ScoreChart
     import com.n380.scorecounter.ui.common.buildMatchShareText
     import com.n380.scorecounter.ui.common.shareMatchReport
     import com.n380.scorecounter.ui.creatematch.MatchSectionCard
-    import com.n380.scorecounter.ui.common.AppInfoDialog
-    import com.n380.scorecounter.ui.common.AppInfoPresets
     import com.n380.scorecounter.viewmodel.MatchViewModel
     import kotlinx.coroutines.launch
 
@@ -47,8 +47,10 @@
      * SCHERMATA RISULTATI ORIZZONTALE (ResultsScreenLandscape.kt)
      * ====================================================================
      * Design System a 2 Colonne Asimmetriche:
-     * - Sinistra (~40%): Titolo, barra riepilogativa (durata, criterio vittoria, Condividi), Classifica + Dock (Rivincita / Home).
-     * - Destra (~60%): Grafico dell'andamento punteggi e griglia dei Premi della Partita.
+     * - Sinistra (~40%): Titolo + azioni (Nota / Condividi), Classifica finale
+     *   (con footer criterio vittoria / traguardo) + Dock (Rivincita / Home).
+     * - Destra (~60%): Grafico dell'andamento punteggi (con footer durata / timer)
+     *   e card dei Premi della Partita.
      * ====================================================================
      */
     @Composable
@@ -94,7 +96,7 @@
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // ====================================================================
-                // COLONNA SINISTRA (40% LARGHEZZA): HEADER, METADATI, CLASSIFICA & DOCK
+                // COLONNA SINISTRA (40% LARGHEZZA): HEADER, CLASSIFICA & DOCK
                 // ====================================================================
                 Column(
                     modifier = Modifier
@@ -106,11 +108,11 @@
                     val activeColorScheme = MaterialTheme.colorScheme
 
                     // INTESTAZIONE COERENTE CON HOME / NUOVA SFIDA / PORTRAIT:
-                    // Titolo a sinistra + azioni circolari (Nota e Condividi) a destra
+                    // Titolo a sinistra + pulsanti quadrato-stondati (Nota e Condividi) a destra
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                            .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -124,13 +126,13 @@
                                 .padding(end = 4.dp)
                         )
 
-                        // PULSANTE NOTA PARTITA (Mantiene toggle AnimatedSelectableSurface con stondatura coordinata a ResultsScreen)
+                        // PULSANTE QUADRATO-STONDATO NOTA PARTITA (10.dp su 36.dp come `RoundedSquareIconButton`)
                         AnimatedSelectableSurface(
                             isSelected = hasNote,
                             onClick = {
                                 showNoteDialog = true
                             },
-                            shapeRadius = 14.dp,
+                            shapeRadius = 10.dp,
                             selectedScale = 1.02f,
                             modifier = Modifier
                                 .size(36.dp)
@@ -148,7 +150,7 @@
                             }
                         }
 
-                        // PULSANTE CIRCOLARE CONDIVIDI RISULTATI
+                        // PULSANTE QUADRATO-STONDATO CONDIVIDI RISULTATI (10.dp su 36.dp come `RoundedSquareIconButton`)
                         FilledTonalIconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -208,7 +210,7 @@
                                 }
                             },
                             modifier = Modifier.size(36.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -221,18 +223,6 @@
                             )
                         }
                     }
-
-                    // PILLOLE METADATI DI SOLA LETTURA (durata/timer, criterio vittoria, traguardo)
-                    ResultsMetadataPillsRow(
-                        durationSeconds = viewModel.matchDurationSeconds,
-                        maxDurationSeconds = viewModel.initialMaxDurationSeconds ?: viewModel.maxDurationSeconds,
-                        isLowestScoreWins = viewModel.isLowestScoreWins,
-                        targetScore = viewModel.targetScore,
-                        compact = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 6.dp)
-                    )
 
                     // CONTENITORE CLASSIFICA FINALE (MatchSectionCard dentro tavolo surfaceVariant)
                     Card(
@@ -251,7 +241,7 @@
                         ) {
                             // 🧠 GESTIONE EX-AEQUO (PAREGGIO):
                             // Calcoliamo le posizioni affinché tutti i giocatori a pari merito al 1° posto
-                            // ricevano position = 1 e la medesima evidenziazione grafica con trofeo e shimmer.
+                            // ricevano position = 1 e la medesima evidenziazione grafica con badge dorato e shimmer.
                             val rankedWithPositions = remember(rankedPlayers) {
                                 calculateRankings(rankedPlayers) { it.score }
                             }
@@ -271,6 +261,14 @@
                                         )
                                     }
                                 }
+
+                                // Footer discreto integrato: in modalità `compact` impila criterio e traguardo
+                                // così nella colonna al 40% entrambi i testi restano leggibili senza restringersi troppo.
+                                ResultsStandingsFooter(
+                                    isLowestScoreWins = viewModel.isLowestScoreWins,
+                                    targetScore = viewModel.targetScore,
+                                    compact = true
+                                )
                             }
                         }
                     }
@@ -401,9 +399,16 @@
                                     .fillMaxWidth()
                                     .height(260.dp)
                             )
+
+                            // Footer discreto integrato: durata effettiva ed eventuale timer massimo
+                            ResultsChartDurationFooter(
+                                durationSeconds = viewModel.matchDurationSeconds,
+                                maxDurationSeconds = viewModel.initialMaxDurationSeconds ?: viewModel.maxDurationSeconds,
+                                compact = true
+                            )
                         }
 
-                        // SEZIONE 2: PREMI PARTITA (MatchSectionCard con righe pulite + HorizontalDivider)
+                        // SEZIONE 2: PREMI PARTITA (MatchSectionCard con card tinteggiate stile "Scarto record")
                         val activeAwards = buildActiveResultAwards(
                             isLowestScoreWins = viewModel.isLowestScoreWins,
                             cecchinoStat = cecchinoStat,
@@ -424,15 +429,12 @@
                                 compactMode = true,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                activeAwards.forEachIndexed { index, award ->
-                                    ResultAwardRow(
-                                        award = award,
-                                        compact = true
-                                    )
-                                    if (index < activeAwards.lastIndex) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(vertical = 2.dp),
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                // Spaziatura verticale tra le card colorate al posto dei divisori esterni
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    activeAwards.forEach { award ->
+                                        ResultAwardRow(
+                                            award = award,
+                                            compact = true
                                         )
                                     }
                                 }
@@ -483,6 +485,5 @@
                     }
                 )
             }
-
         }
     }
