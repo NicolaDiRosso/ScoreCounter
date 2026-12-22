@@ -68,11 +68,11 @@ internal fun BackupScreenLandscape(
             .displayCutoutPadding(),
         containerColor = Color.Transparent,
         bottomBar = {
-            // Dock inferiore ancorato allo schermo con pulsante "Chiudi"
+            // Dock inferiore ancorato allo schermo con pulsante "Chiudi" (maxContentWidth allineato al tavolo 960dp/1140dp)
             BackupBottomActionBar(
                 onNavigateBack = onNavigateBack,
                 buttonHeight = if (isTabletLandscape) 62.dp else 46.dp,
-                maxContentWidth = if (isTabletLandscape) 920.dp else 760.dp
+                maxContentWidth = if (isTabletLandscape) 1140.dp else 960.dp
             )
         }
     ) { innerPadding ->

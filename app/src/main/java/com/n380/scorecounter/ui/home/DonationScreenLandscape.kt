@@ -73,7 +73,7 @@
                 DonationBottomActionBar(
                     onNavigateBack = onNavigateBack,
                     buttonHeight = if (isTabletLandscape) 62.dp else 46.dp,
-                    maxContentWidth = if (isTabletLandscape) 920.dp else 760.dp
+                    maxContentWidth = if (isTabletLandscape) 1140.dp else 960.dp
                 )
             }
         ) { innerPadding ->

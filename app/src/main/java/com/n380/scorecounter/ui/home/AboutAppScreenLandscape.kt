@@ -60,11 +60,11 @@
                 .displayCutoutPadding(),
             containerColor = Color.Transparent,
             bottomBar = {
-                // Dock inferiore ancorato allo schermo con pulsante "Inizia a giocare!"
+                // Dock inferiore ancorato allo schermo con pulsante "Ho capito"
                 AboutBottomActionBar(
                     onNavigateBack = onNavigateBack,
                     buttonHeight = if (isTabletLandscape) 62.dp else 46.dp,
-                    maxContentWidth = if (isTabletLandscape) 920.dp else 760.dp
+                    maxContentWidth = if (isTabletLandscape) 1140.dp else 960.dp
                 )
             }
         ) { innerPadding ->
