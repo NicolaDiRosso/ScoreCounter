@@ -691,4 +691,20 @@
     <string name="msg_preset_salvato">प्रीसेट \'%s\' सहेजा गया</string>
     <string name="desc_torna_preset">प्रीसेट पर वापस जाएं</string>
     <string name="titolo_classifica_finale">अंतिम स्टैंडिंग</string>
+
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">सक्रिय टाइमर</string>
+    <string name="notif_channel_ongoing_desc">ऐप के बैकग्राउंड में रहने पर लाइव काउंटडाउन दिखाने वाली शांत सूचना</string>
+    <string name="notif_channel_expired_name">टाइमर समाप्त अलर्ट</string>
+    <string name="notif_channel_expired_desc">मैच या गेम टाइमर समाप्त होने पर अलार्म ध्वनि और कंपन</string>
+    <string name="notif_match_countdown_running">मैच का शेष समय</string>
+    <string name="notif_match_elapsed_running">मैच स्टॉपवॉच चल रही है</string>
+    <string name="notif_match_overtime_running">ओवरटाइम जारी है</string>
+    <string name="notif_match_expired_body">समय समाप्त! मैच प्रबंधित करने के लिए टैप करें।</string>
+    <string name="notif_game_timer_title">गेम टाइमर</string>
+    <string name="notif_game_timer_running">काउंटडाउन जारी है</string>
+    <string name="notif_game_timer_expired_body">गेम टाइमर समाप्त हो गया!</string>
+    <string name="notif_action_stop">रोकें</string>
+    <string name="notif_action_open_match">मैच खोलें</string>
 </resources>

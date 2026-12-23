@@ -690,7 +690,22 @@
     <string name="label_filtro_min">Lowest score</string>
     <string name="label_filtro_pareggi">Ties (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Reset filters</string>
-
     <string name="titolo_classifica_finale">Final standings</string>
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">Active timer</string>
+    <string name="notif_channel_ongoing_desc">Silent notification showing the live countdown while the app is in background</string>
+    <string name="notif_channel_expired_name">Timer expired alerts</string>
+    <string name="notif_channel_expired_desc">Alarm sound and vibration when the match or game timer reaches zero</string>
+    <string name="notif_match_countdown_running">Remaining match time</string>
+    <string name="notif_match_elapsed_running">Match stopwatch running</string>
+    <string name="notif_match_overtime_running">Overtime in progress</string>
+    <string name="notif_match_expired_body">Time\'s up! Tap to manage the match.</string>
+    <string name="notif_game_timer_title">Game timer</string>
+    <string name="notif_game_timer_running">Countdown in progress</string>
+    <string name="notif_game_timer_expired_body">Game timer finished!</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="notif_action_open_match">Open match</string>
+
 
 </resources>

@@ -687,4 +687,19 @@
     <string name="msg_preset_salvato">プリセット \'%s\' を保存しました</string>
     <string name="desc_torna_preset">プリセットに戻る</string>
     <string name="titolo_classifica_finale">最終順位</string>
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">動作中のタイマー</string>
+    <string name="notif_channel_ongoing_desc">バックグラウンド時にカウントダウンを表示するサイレント通知</string>
+    <string name="notif_channel_expired_name">タイマー終了アラート</string>
+    <string name="notif_channel_expired_desc">試合時間またはゲームタイマーが終了したときにアラーム音とバイブで通知します</string>
+    <string name="notif_match_countdown_running">試合の残り時間</string>
+    <string name="notif_match_elapsed_running">試合の経過時間を計測中</string>
+    <string name="notif_match_overtime_running">延長戦（オーバータイム）中</string>
+    <string name="notif_match_expired_body">時間切れです。タップして試合を操作してください。</string>
+    <string name="notif_game_timer_title">ゲームタイマー</string>
+    <string name="notif_game_timer_running">カウントダウン中</string>
+    <string name="notif_game_timer_expired_body">ゲームタイマーが終了しました！</string>
+    <string name="notif_action_stop">停止</string>
+    <string name="notif_action_open_match">試合を開く</string>
 </resources>

@@ -26,6 +26,9 @@ import com.n380.scorecounter.model.MatchRecord
 import com.n380.scorecounter.model.Player
 import com.n380.scorecounter.model.PlayerRecord
 import com.n380.scorecounter.model.ScoreAction
+import com.n380.scorecounter.notifications.TimerAlarmScheduler
+import com.n380.scorecounter.notifications.TimerAlarmStore
+import com.n380.scorecounter.notifications.TimerNotificationManager
 import com.n380.scorecounter.model.ScoreActionRecord
 import com.n380.scorecounter.model.ScoreCounterBackup
 import com.n380.scorecounter.ui.common.BackgroundStyle
@@ -969,6 +972,26 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         // 🧠 GUARDIA DI SICUREZZA: Non avviare il timer se il dialogo di scadenza è aperto!
         if (showDurationExpiredDialog) return
 
+        val context = getApplication<Application>()
+        val startedAt = System.currentTimeMillis()
+        val endTimeMillis = if (maxDurationSeconds != null && !isOvertimeMode) {
+            startedAt + (maxDurationSeconds!! - matchDurationSeconds) * 1000L
+        } else 0L
+
+        TimerAlarmStore.saveMatchTimerStarted(
+            context = context,
+            baseSeconds = matchDurationSeconds,
+            startedAtMillis = startedAt,
+            maxDurationSeconds = maxDurationSeconds,
+            endTimeMillis = endTimeMillis,
+            isOvertime = isOvertimeMode,
+            matchTitle = matchTitle
+        )
+
+        if (endTimeMillis > startedAt) {
+            TimerAlarmScheduler.scheduleMatchExpiry(context, endTimeMillis, matchTitle)
+        }
+
         // Avvia il timer in background SOLO se non è già partito per non sovrapporli
         if (timerJob == null || timerJob?.isActive == false) {
             timerJob = viewModelScope.launch {
@@ -1003,11 +1026,20 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun pauseTimer() {
         timerJob?.cancel() // Uccide il processo asincrono in background (il tempo si ferma)
+        val context = getApplication<Application>()
+        TimerAlarmStore.saveMatchTimerPaused(context, matchDurationSeconds)
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelOngoingMatch(context)
     }
 
     fun resetTimer() {
         pauseTimer()
         matchDurationSeconds = 0L // Riporta l'orologio a zero
+        val context = getApplication<Application>()
+        TimerAlarmStore.clearMatchTimer(context)
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelAllOngoing(context)
+        TimerNotificationManager.cancelExpiredMatch(context)
     }
 
     // Aggiunge un nuovo oggetto Player alla lista attiva della partita (Evitando i Cloni)
@@ -1630,6 +1662,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         // Pulizia della cronologia delle mosse della partita precedente
         scoreActions.clear()
         undoScoreActionsBackup.clear()
+
+        val context = getApplication<Application>()
+        TimerAlarmStore.clearMatchTimer(context)
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelAll(context)
     }
 
     /**
@@ -1652,6 +1689,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         undoScoreActionsBackup.clear()
         comboCount = 0
         lastScorer = null
+
+        val context = getApplication<Application>()
+        TimerAlarmStore.clearMatchTimer(context)
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelAll(context)
 
         // Azzeriamo i punteggi e le statistiche di ciascun giocatore riportandoli al punteggio iniziale effettivo
         players.forEach { player ->
@@ -2164,6 +2206,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         if (newRemaining > 0L) {
             isOvertimeMode = false
         }
+        val context = getApplication<Application>()
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelExpiredMatch(context)
         saveBackup() // Salvataggio immediato del backup dopo la scelta dell'utente
         startTimer()
     }
@@ -2176,6 +2221,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     fun continueMatchBeyondDuration() {
         showDurationExpiredDialog = false
         isOvertimeMode = true
+        val context = getApplication<Application>()
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelExpiredMatch(context)
         saveBackup() // Salvataggio immediato del backup dopo la scelta dell'utente
         startTimer()
     }
@@ -2187,6 +2235,40 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     fun endMatchFromDurationExpired() {
         showDurationExpiredDialog = false
         pauseTimer()
+        val context = getApplication<Application>()
+        TimerAlarmScheduler.cancelMatchExpiry(context)
+        TimerNotificationManager.cancelExpiredMatch(context)
+    }
+
+    /**
+     * 🧠 SINCRONIZZAZIONE TIMER DA OROLOGIO REALE (Real-Time Clock Sync):
+     * Sincronizza i secondi trascorsi dall'inizio effettivo salvato in SharedPreferences
+     * garantendo precisione quando l'app rientra dal background o alla ricreazione dello schermo.
+     */
+    fun syncTimerWithClock() {
+        val context = getApplication<Application>()
+        if (TimerAlarmStore.isMatchExpiredPending(context)) {
+            TimerAlarmStore.setMatchExpiredPending(context, false)
+            if (maxDurationSeconds != null) {
+                matchDurationSeconds = maxDurationSeconds!!
+            }
+            showDurationExpiredDialog = true
+            pauseTimer()
+            TimerNotificationManager.cancelExpiredMatch(context)
+            return
+        }
+
+        val computedSeconds = TimerAlarmStore.computeCurrentMatchDurationSeconds(context)
+        if (maxDurationSeconds != null && !isOvertimeMode) {
+            if (computedSeconds >= maxDurationSeconds!!) {
+                matchDurationSeconds = maxDurationSeconds!!
+                showDurationExpiredDialog = true
+                pauseTimer()
+                TimerNotificationManager.cancelExpiredMatch(context)
+                return
+            }
+        }
+        matchDurationSeconds = computedSeconds
     }
 
     /**

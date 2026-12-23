@@ -3,16 +3,15 @@ package com.n380.scorecounter.ui.counter
 // ====================================================================
 // 1. AREA IMPORTAZIONI E LIBRERIE
 // ====================================================================
-import android.content.Context // Accesso ai servizi di sistema (VibratorManager, RingtoneManager)
+import android.Manifest
 import android.content.res.Configuration // Rilevamento orientamento schermo (Portrait / Landscape)
-import android.media.Ringtone // Gestione riproduzione suoneria di allarme allo scadere del timer
-import android.media.RingtoneManager // Recupero suoneria di allarme/notifica predefinita del dispositivo
-import android.net.Uri // Identificativo URI della suoneria di sistema
-import android.os.VibrationEffect // Effetti di vibrazione modulati (Crescendo Haptic + allarme continuo)
-import android.os.Vibrator
-import android.os.VibratorManager // Gestore hardware del motore di vibrazione (Android 12+)
 import android.view.WindowManager // Configurazione modalità softInput della finestra Dialog
 import androidx.activity.compose.BackHandler // Intercetta il tasto Indietro per fermare sveglia/vibrazione alla chiusura
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.animation.AnimatedVisibility // Animazione fluida comparsa/scomparsa preset e testo Stop
 import androidx.compose.animation.animateColorAsState // Transizione cromatica graduale (Primario -> Arancione -> Rosso)
 import androidx.compose.animation.core.FastOutSlowInEasing // Curva di decelerazione fluida a 120 FPS
@@ -71,6 +70,10 @@ import androidx.compose.ui.window.DialogProperties // Proprietà avanzate per la
 import androidx.compose.ui.window.DialogWindowProvider // Accesso diretto alla Window sottostante il Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel // Integrazione ViewModel per leggere/salvare i 4 preset
 import com.n380.scorecounter.R // Risorse XML del progetto
+import com.n380.scorecounter.notifications.TimerAlarmScheduler
+import com.n380.scorecounter.notifications.TimerAlarmStore
+import com.n380.scorecounter.notifications.TimerNotificationManager
+import com.n380.scorecounter.notifications.TimerSoundController
 import com.n380.scorecounter.ui.common.AnimatedSelectableChip // Chip animato condiviso per i 4 preset rapidi
 import com.n380.scorecounter.ui.common.AutoResizedText // Testo auto-adattivo per intestazioni
 import com.n380.scorecounter.viewmodel.MatchViewModel // ViewModel della partita corrente
@@ -145,9 +148,9 @@ internal fun TimerPresetEditIcon(
  * COMPONENTE PRINCIPALE UNIFICATO: TimerDialog
  * ====================================================================
  * Utilizza `rememberSaveable` per tutte le variabili critiche del conto alla rovescia
- * (`isRunning`, `isPaused`, `timeLeft`, `rawInput`): ruotando lo schermo mentre
- * il timer scorre, il layout passa istantaneamente tra Portrait e Landscape
- * conservando il tempo residuo senza interruzioni.
+ * (`isRunning`, `isPaused`, `timeLeft`, `rawInput`, `hasExpiredAlarmFired`):
+ * ruotando lo schermo mentre il timer scorre, il layout passa istantaneamente tra
+ * Portrait e Landscape conservando il tempo residuo senza interruzioni.
  */
 @Composable
 fun TimerDialog(
@@ -159,16 +162,113 @@ fun TimerDialog(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    val vibratorManager = remember { context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager }
-    val vibrator = remember { vibratorManager.defaultVibrator }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Rifiuto o conferma permessi notifica */ }
 
     // Stato persistito contro la rotazione dello schermo
     var isRunning by rememberSaveable { mutableStateOf(false) }
     var isPaused by rememberSaveable { mutableStateOf(false) }
     var timeLeft by rememberSaveable { mutableLongStateOf(0L) }
-    var activeRingtone by remember { mutableStateOf<Ringtone?>(null) }
+    // Evita di far scattare una seconda volta `startAlarm()` mentre il timer continua in negativo (-00:01, -00:02...)
+    var hasExpiredAlarmFired by rememberSaveable { mutableStateOf(false) }
     var rawInput by rememberSaveable { mutableStateOf(initialRawInput) }
+
+    // Helper locale per silenziare il singleton audio/vibrazione
+    val stopAllAlarms: () -> Unit = {
+        TimerSoundController.stopAlarm(context)
+    }
+
+    // Azione comune chiusura finestra (condivisa tra pulsante Chiudi e gesto Indietro / BackHandler)
+    val closeDialog: () -> Unit = {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        stopAllAlarms()
+        hasExpiredAlarmFired = false
+        TimerAlarmStore.clearGameTimer(context)
+        TimerAlarmScheduler.cancelGameTimerExpiry(context)
+        TimerNotificationManager.cancelOngoingGame(context)
+        TimerNotificationManager.cancelExpiredGame(context)
+        onDismiss()
+    }
+
+    // 🧠 GESTIONE CICLO DI VITA & NOTIFICHE BACKGROUND TIMER DI GIOCO:
+    // L'ordine dei 3 controlli su ON_RESUME è fondamentale per non avere stati incoerenti o doppi allarmi.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    if (isRunning && timeLeft > 0L) {
+                        val endMillis = TimerAlarmStore.getGameTimerEndTimeMillis(context)
+                        if (endMillis > System.currentTimeMillis()) {
+                            TimerNotificationManager.showOngoingGameTimerNotification(context, endMillis)
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    TimerNotificationManager.cancelOngoingGame(context)
+
+                    when {
+                        // Caso 1: L'utente ha già fermato o swipato la notifica di scadenza da fuori app
+                        TimerAlarmStore.consumeGameTimerStoppedFromNotification(context) -> {
+                            stopAllAlarms()
+                            TimerNotificationManager.cancelExpiredGame(context)
+                            timeLeft = 0L
+                            isRunning = false
+                            isPaused = false
+                            hasExpiredAlarmFired = false
+                        }
+
+                        // Caso 2: Il timer è scaduto in background (notifica mostrata da AlarmManager)
+                        // Manteniamo `isRunning = true` con `timeLeft = 0L` così il layout mostra
+                        // subito il display rosso `00:00` e il tasto a tutta larghezza "Ferma timer"!
+                        TimerAlarmStore.isGameTimerExpiredPending(context) -> {
+                            TimerAlarmStore.clearGameTimer(context)
+                            TimerAlarmScheduler.cancelGameTimerExpiry(context)
+                            TimerNotificationManager.cancelExpiredGame(context)
+                            timeLeft = 0L
+                            isRunning = true
+                            isPaused = false
+                            hasExpiredAlarmFired = true
+                            TimerSoundController.startAlarm(context)
+                        }
+
+                        // Caso 3: Il timer risulta ancora in esecuzione secondo lo store -> sincronizziamo i secondi reali
+                        TimerAlarmStore.isGameTimerRunning(context) -> {
+                            val endMillis = TimerAlarmStore.getGameTimerEndTimeMillis(context)
+                            val remainingMillis = endMillis - System.currentTimeMillis()
+                            if (remainingMillis <= 0L) {
+                                // È scaduto proprio mentre rientravamo prima che partisse il Receiver
+                                TimerAlarmStore.clearGameTimer(context)
+                                TimerAlarmScheduler.cancelGameTimerExpiry(context)
+                                TimerNotificationManager.cancelExpiredGame(context)
+                                timeLeft = 0L
+                                isRunning = true
+                                isPaused = false
+                                hasExpiredAlarmFired = true
+                                TimerSoundController.startAlarm(context)
+                            } else {
+                                // Arrotondiamo per eccesso (+999 ms) per non perdere quasi un secondo intero al rientro
+                                timeLeft = (remainingMillis + 999L) / 1000L
+                                isRunning = true
+                                isPaused = false
+                                hasExpiredAlarmFired = false
+                            }
+                        }
+                    }
+                }
+                else -> {}
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            // Garanzia anti-leak: se il Dialog esce dalla composizione, nessuna suoneria in-app può restare accesa
+            TimerSoundController.stopAlarm(context)
+        }
+    }
 
     // Lista dei 4 preset caricata reattivamente dal ViewModel
     val presets = viewModel.timerPresets
@@ -182,15 +282,10 @@ fun TimerDialog(
         onInputChanged(rawInput)
     }
 
-    val stopAllAlarms: () -> Unit = {
-        vibrator.cancel()
-        activeRingtone?.stop()
-        activeRingtone = null
-    }
-
+    // FIX: Il gesto/tasto Indietro deve comportarsi esattamente come "Chiudi"
+    // (annullando anche allarme AlarmManager e notifiche residue!)
     BackHandler {
-        stopAllAlarms()
-        onDismiss()
+        closeDialog()
     }
 
     // Motore del conto alla rovescia (tick da 1 secondo + Crescendo Haptic + sveglia allo zero)
@@ -201,18 +296,20 @@ fun TimerDialog(
 
             timeLeft -= 1
 
-            // Vibrazione crescente negli ultimi 3 secondi (3, 2, 1)
-            if (timeLeft in 1..3 && activeRingtone == null) {
-                val amplitude = when (timeLeft) {
-                    3L -> 60
-                    2L -> 140
-                    1L -> 255
-                    else -> 255
+            // IMPORTANTE: suoni e vibrazioni in-app partono SOLO se l'app è davvero in primo piano.
+            // In background se ne occupa esclusivamente AlarmManager + TimerNotificationManager,
+            // eliminando per sempre il bug del doppio allarme impossibile da silenziare.
+            if (TimerAlarmStore.isAppInForeground(context)) {
+                // Vibrazione crescente negli ultimi 3 secondi (3, 2, 1)
+                if (timeLeft in 1..3 && !hasExpiredAlarmFired) {
+                    TimerSoundController.vibrateCountdownTick(context, timeLeft)
+                } else if (timeLeft <= 0 && !hasExpiredAlarmFired) {
+                    hasExpiredAlarmFired = true
+                    // Annulliamo l'allarme programmato e puliamo lo store così AlarmManager non invia una notifica doppione
+                    TimerAlarmScheduler.cancelGameTimerExpiry(context)
+                    TimerAlarmStore.clearGameTimer(context)
+                    TimerSoundController.startAlarm(context)
                 }
-                vibrator.vibrate(VibrationEffect.createOneShot(180L, amplitude))
-            } else if (timeLeft <= 0 && activeRingtone == null) {
-                triggerContinuousAlarm(vibrator)
-                activeRingtone = riproduciSuonoTimer(context)
             }
         }
     }
@@ -239,9 +336,18 @@ fun TimerDialog(
         val totalSeconds = (m * 60) + s
 
         if (totalSeconds > 0) {
+            if (!TimerNotificationManager.hasNotificationPermission(context)) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            stopAllAlarms()
+            hasExpiredAlarmFired = false
+            TimerNotificationManager.cancelExpiredGame(context)
             timeLeft = totalSeconds
             isRunning = true
             isPaused = false
+            val endMillis = System.currentTimeMillis() + totalSeconds * 1000L
+            TimerAlarmStore.saveGameTimerStarted(context, endMillis)
+            TimerAlarmScheduler.scheduleGameTimerExpiry(context, endMillis)
         }
     }
 
@@ -249,12 +355,25 @@ fun TimerDialog(
     val togglePauseResume: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         stopAllAlarms()
+        hasExpiredAlarmFired = false
+        TimerNotificationManager.cancelExpiredGame(context)
         if (isRunning) {
             isRunning = false
             isPaused = true
+            TimerAlarmStore.clearGameTimer(context)
+            TimerAlarmScheduler.cancelGameTimerExpiry(context)
+            TimerNotificationManager.cancelOngoingGame(context)
         } else {
-            isRunning = true
-            isPaused = false
+            if (timeLeft > 0) {
+                if (!TimerNotificationManager.hasNotificationPermission(context)) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                isRunning = true
+                isPaused = false
+                val endMillis = System.currentTimeMillis() + timeLeft * 1000L
+                TimerAlarmStore.saveGameTimerStarted(context, endMillis)
+                TimerAlarmScheduler.scheduleGameTimerExpiry(context, endMillis)
+            }
         }
     }
 
@@ -263,14 +382,14 @@ fun TimerDialog(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         isRunning = false
         isPaused = false
+        timeLeft = 0L
+        hasExpiredAlarmFired = false
         stopAllAlarms()
-    }
-
-    // Azione comune chiusura finestra
-    val closeDialog: () -> Unit = {
-        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-        stopAllAlarms()
-        onDismiss()
+        TimerAlarmStore.clearGameTimer(context)
+        TimerAlarmScheduler.cancelGameTimerExpiry(context)
+        // Cancella solo le notifiche del timer di gioco (senza toccare quella della partita globale!)
+        TimerNotificationManager.cancelOngoingGame(context)
+        TimerNotificationManager.cancelExpiredGame(context)
     }
 
     // ====================================================================
@@ -919,35 +1038,4 @@ fun TimerSettingsDialog(
         onDismiss = onDismiss,
         viewModel = viewModel
     )
-}
-
-/**
- * ====================================================================
- * LOGICA DI VIBRAZIONE CONTINUA ALLO SCADERE DEL TIMER
- * ====================================================================
- */
-private fun triggerContinuousAlarm(vibrator: Vibrator) {
-    val timings = longArrayOf(0, 400, 200, 400, 200)
-    val amplitudes = intArrayOf(0, 255, 0, 255, 0)
-    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
-}
-
-/**
- * ====================================================================
- * GESTORE AUDIO: Suono di Allarme (RingtoneManager)
- * ====================================================================
- */
-private fun riproduciSuonoTimer(context: Context): Ringtone? {
-    return try {
-        var suonoUri: Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        if (suonoUri == null) {
-            suonoUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        }
-        val ringtone = RingtoneManager.getRingtone(context, suonoUri)
-        ringtone?.play()
-        ringtone
-    } catch (e: Exception) {
-        e.printStackTrace()
-        null
-    }
 }

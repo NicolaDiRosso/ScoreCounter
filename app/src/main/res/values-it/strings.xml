@@ -690,8 +690,22 @@
     <string name="label_filtro_min">Punteggio minimo</string>
     <string name="label_filtro_pareggi">Pareggi (Ex-aequo)</string>
     <string name="btn_azzera_filtri">Azzera filtri</string>
-
     <string name="titolo_classifica_finale">Classifica finale</string>
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">Timer attivo</string>
+    <string name="notif_channel_ongoing_desc">Notifica silenziosa con il countdown in diretta quando l\'app è in background</string>
+    <string name="notif_channel_expired_name">Avvisi scadenza timer</string>
+    <string name="notif_channel_expired_desc">Suoneria sveglia e vibrazione allo scadere del tempo della sfida o del timer di gioco</string>
+    <string name="notif_match_countdown_running">Tempo rimanente della sfida</string>
+    <string name="notif_match_elapsed_running">Cronometro sfida in corso</string>
+    <string name="notif_match_overtime_running">Tempo supplementare (Overtime)</string>
+    <string name="notif_match_expired_body">Tempo scaduto! Tocca per gestire la sfida.</string>
+    <string name="notif_game_timer_title">Timer di gioco</string>
+    <string name="notif_game_timer_running">Conto alla rovescia in corso</string>
+    <string name="notif_game_timer_expired_body">Il timer di gioco è terminato!</string>
+    <string name="notif_action_stop">Ferma</string>
+    <string name="notif_action_open_match">Apri sfida</string>
 
 </resources>
 

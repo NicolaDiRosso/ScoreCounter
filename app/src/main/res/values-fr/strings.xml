@@ -691,4 +691,20 @@
     <string name="msg_preset_salvato">Préréglage \'%s\' enregistré</string>
     <string name="desc_torna_preset">Retour aux préréglages</string>
     <string name="titolo_classifica_finale">Classement final</string>
+
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">Minuteur actif</string>
+    <string name="notif_channel_ongoing_desc">Notification silencieuse affichant le compte à rebours en direct en arrière-plan</string>
+    <string name="notif_channel_expired_name">Alertes de fin de minuteur</string>
+    <string name="notif_channel_expired_desc">Sonnerie d\'alarme et vibration lorsque le temps de la partie ou du minuteur est écoulé</string>
+    <string name="notif_match_countdown_running">Temps restant de la partie</string>
+    <string name="notif_match_elapsed_running">Chronomètre de la partie en cours</string>
+    <string name="notif_match_overtime_running">Prolongation en cours</string>
+    <string name="notif_match_expired_body">Temps écoulé ! Touchez pour gérer la partie.</string>
+    <string name="notif_game_timer_title">Minuteur de jeu</string>
+    <string name="notif_game_timer_running">Compte à rebours en cours</string>
+    <string name="notif_game_timer_expired_body">Le minuteur de jeu est terminé !</string>
+    <string name="notif_action_stop">Arrêter</string>
+    <string name="notif_action_open_match">Ouvrir la partie</string>
 </resources>

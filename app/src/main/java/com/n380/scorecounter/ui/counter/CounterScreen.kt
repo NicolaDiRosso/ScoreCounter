@@ -1,10 +1,14 @@
 package com.n380.scorecounter.ui.counter
 
+import android.Manifest
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -37,6 +41,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.n380.scorecounter.R // 🌍 I18N: Import per l'accesso ai file di risorsa XML
 import com.n380.scorecounter.model.Player
+import com.n380.scorecounter.notifications.TimerAlarmStore
+import com.n380.scorecounter.notifications.TimerNotificationManager
+import com.n380.scorecounter.notifications.TimerSoundController
 import com.n380.scorecounter.ui.common.AnimatedLeaderboardGrid
 import com.n380.scorecounter.ui.common.AutoResizedText
 import com.n380.scorecounter.ui.common.formatTime
@@ -58,7 +65,10 @@ fun CounterScreen(
     viewModel: MatchViewModel,
     onNavigateToResults: () -> Unit,
     // Aggiungiamo un parametro per gestire l'uscita d'emergenza verso la Home
-    onNavigateHome: () -> Unit
+    onNavigateHome: () -> Unit,
+    // Parametri opzionali per aprire automaticamente `TimerDialog` quando l'utente tocca la notifica dedicata
+    openGameTimerRequest: Boolean = false,
+    onOpenGameTimerHandled: () -> Unit = {}
 ) {
     // Stato per decidere se mostrare il popup di conferma azzeramento
     var showResetDialog by remember { mutableStateOf(false) }
@@ -94,6 +104,27 @@ fun CounterScreen(
 
     // Stato per la gestione della visibilità del dialogo della cronologia punteggi
     var showScoreHistoryDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Helper per forzare l'apertura pulita di `TimerDialog` chiudendo altri dialoghi secondari sovrapposti
+    val forceOpenGameTimerDialog: () -> Unit = {
+        showResetDialog = false
+        showEndMatchDialog = false
+        showExitWarning = false
+        showDiceDialog = false
+        showDiceSettingsDialog = false
+        showInfoDialog = false
+        showScoreHistoryDialog = false
+        playerForManualEdit = null
+        showTimerDialog = true
+    }
+
+    // Risponde alla richiesta proveniente da MainActivity (tap su notifica del timer di gioco)
+    LaunchedEffect(openGameTimerRequest) {
+        if (openGameTimerRequest) {
+            forceOpenGameTimerDialog()
+            onOpenGameTimerHandled()
+        }
+    }
 
     // ====================================================================
     // PROTEZIONE ANTI-SOVRAPPOSIZIONE DIALOGHI (Click & Multi-Touch Simultanei)
@@ -197,13 +228,19 @@ fun CounterScreen(
 
     // 2. LA VARIABILE: isTimerRunning
     // Creiamo una variabile locale per ricordare se il cronometro sta attualmente girando.
-    // Siccome poco sopra abbiamo eseguito viewModel.startTimer(), la facciamo partire a 'true'.
-    var isTimerRunning by remember { mutableStateOf(true) }
+    // 🧠 GESTIONE CICLO DI VITA & NOTIFICHE TIMER IN BACKGROUND:
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Avvio senza permessi in caso di rifiuto dell'utente */ }
 
-    // 3. LA MEMORIA STORICA: wasTimerRunningBeforeBackground
-    // Serve per ricordare se il cronometro stava girando nell'istante PRIMA che l'utente bloccasse lo schermo.
-    // (Se il cronometro era GIA' in pausa prima di bloccare lo schermo, non vogliamo che riparta da solo sbloccandolo!).
-    var wasTimerRunningBeforeBackground by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel.maxDurationSeconds) {
+        if (viewModel.maxDurationSeconds != null) {
+            if (!TimerNotificationManager.hasNotificationPermission(context)) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     // 4. DisposableEffect: Un effetto speciale di Compose.
     // "Disposable" significa "usa e getta". Serve per attivare una funzione quando la schermata
@@ -214,40 +251,59 @@ fun CounterScreen(
         val observer = LifecycleEventObserver { _, event ->
             // Controlliamo quale evento è appena successo
             when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    // Mostra la notifica silenziosa con il cronometro live solo se la partita è attiva in background
+                    if (TimerAlarmStore.isMatchRunning(context)) {
+                        val maxSecs = TimerAlarmStore.getMatchMaxDurationSeconds(context)
+                        val isOvertime = TimerAlarmStore.isMatchOvertime(context)
+                        val baseSecs = TimerAlarmStore.getMatchBaseSeconds(context)
+                        val startedAt = TimerAlarmStore.getMatchStartedAtMillis(context)
+                        val endMillis = TimerAlarmStore.getMatchEndTimeMillis(context)
+                        val title = TimerAlarmStore.getMatchTitle(context)
 
-                // EVENTO A: L'app va in background o lo schermo si spegne
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
-                    // Se il cronometro in questo momento stava scorrendo...
-                    if (isTimerRunning) {
-                        wasTimerRunningBeforeBackground = true // ...ce lo appuntiamo nella memoria
-                        isTimerRunning = false                 // ...aggiorniamo la variabile locale a falso
-                        viewModel.pauseTimer()                 // ...e Diciamo al ViewModel di STOPPARE il cronometro
+                        val isCountdown = maxSecs != null
+                        val referenceTimeMillis = when {
+                            isCountdown && !isOvertime -> endMillis
+                            isOvertime && maxSecs != null -> startedAt + (maxSecs - baseSecs) * 1000L
+                            else -> startedAt - baseSecs * 1000L
+                        }
+
+                        TimerNotificationManager.showOngoingMatchNotification(
+                            context = context,
+                            matchTitle = title,
+                            isCountdown = isCountdown,
+                            isOvertime = isOvertime,
+                            referenceTimeMillis = referenceTimeMillis
+                        )
                     }
                 }
-
-                // EVENTO B: L'utente riapre l'app o sblocca lo schermo
                 Lifecycle.Event.ON_RESUME -> {
-                    // Controlliamo la nostra memoria: il cronometro stava girando prima dell'interruzione?
-                    // 🧠 PROTEZIONE TIMER: Non far ripartire il timer se il dialogo di scadenza tempo è visibile
-                    if (wasTimerRunningBeforeBackground && !viewModel.showDurationExpiredDialog) {
-                        isTimerRunning = true                  // ...aggiorniamo la variabile locale a vero
-                        viewModel.startTimer()                 // ...e Diciamo al ViewModel di FAR RIPARTIRE il cronometro
-                        wasTimerRunningBeforeBackground = false // Svuotiamo la memoria
+                    // Cancella la notifica silenziosa e sincronizza i secondi del timer con l'orologio reale
+                    TimerNotificationManager.cancelOngoingMatch(context)
+                    viewModel.syncTimerWithClock()
+
+                    // Gestione sincronizzazione timer di gioco quando `TimerDialog` non è ancora montato:
+                    if (!showTimerDialog) {
+                        when {
+                            // Se l'utente aveva già premuto "Ferma" sulla notifica, consumiamo il flag e assicuriamo il silenzio
+                            TimerAlarmStore.consumeGameTimerStoppedFromNotification(context) -> {
+                                TimerSoundController.stopAlarm(context)
+                                TimerNotificationManager.cancelExpiredGame(context)
+                            }
+                            // Se il timer di gioco è scaduto in background (es. utente rientra dall'icona app),
+                            // apriamo automaticamente `TimerDialog` così può fermare subito la sveglia dal tasto rosso
+                            TimerAlarmStore.isGameTimerExpiredPending(context) -> {
+                                forceOpenGameTimerDialog()
+                            }
+                        }
                     }
                 }
-
-                // Tutti gli altri eventi di Android non ci interessano, li ignoriamo.
                 else -> {}
             }
         }
 
-        // Dopo aver configurato la spia, la attacchiamo ufficialmente al telefono.
         lifecycleOwner.lifecycle.addObserver(observer)
-
-        // COMANDO DI PULIZIA (obbligatorio nel DisposableEffect)
         onDispose {
-            // Quando l'utente preme "Fine Match" ed esce definitivamente dalla schermata,
-            // stacchiamo la spia. Se non lo facessimo, rimarrebbe accesa in memoria rallentando il telefono!
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
@@ -275,7 +331,6 @@ fun CounterScreen(
         }
     }
 
-    val context = LocalContext.current
     val vibratorManager = remember {
         context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
     }

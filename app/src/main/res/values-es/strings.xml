@@ -692,4 +692,20 @@
     <string name="msg_preset_salvato">Preset \'%s\' guardado</string>
     <string name="desc_torna_preset">Volver a presets</string>
     <string name="titolo_classifica_finale">Clasificación final</string>
+
+
+    <!-- Notifiche timer -->
+    <string name="notif_channel_ongoing_name">Temporizador activo</string>
+    <string name="notif_channel_ongoing_desc">Notificación silenciosa con la cuenta atrás en directo en segundo plano</string>
+    <string name="notif_channel_expired_name">Alertas de tiempo agotado</string>
+    <string name="notif_channel_expired_desc">Sonido de alarma y vibración al terminar el tiempo de la partida o el temporizador</string>
+    <string name="notif_match_countdown_running">Tiempo restante de la partida</string>
+    <string name="notif_match_elapsed_running">Cronómetro de la partida en curso</string>
+    <string name="notif_match_overtime_running">Tiempo extra en curso</string>
+    <string name="notif_match_expired_body">¡Tiempo agotado! Toca para gestionar la partida.</string>
+    <string name="notif_game_timer_title">Temporizador de juego</string>
+    <string name="notif_game_timer_running">Cuenta atrás en curso</string>
+    <string name="notif_game_timer_expired_body">¡El temporizador de juego ha terminado!</string>
+    <string name="notif_action_stop">Detener</string>
+    <string name="notif_action_open_match">Abrir partida</string>
 </resources>
