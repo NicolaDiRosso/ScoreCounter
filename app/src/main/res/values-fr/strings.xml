@@ -690,4 +690,5 @@
     <string name="label_nessun_traguardo">Aucun objectif</string>
     <string name="msg_preset_salvato">Préréglage \'%s\' enregistré</string>
     <string name="desc_torna_preset">Retour aux préréglages</string>
+    <string name="titolo_classifica_finale">Classement final</string>
 </resources>

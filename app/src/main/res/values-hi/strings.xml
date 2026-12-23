@@ -690,4 +690,5 @@
     <string name="label_nessun_traguardo">कोई लक्ष्य नहीं</string>
     <string name="msg_preset_salvato">प्रीसेट \'%s\' सहेजा गया</string>
     <string name="desc_torna_preset">प्रीसेट पर वापस जाएं</string>
+    <string name="titolo_classifica_finale">अंतिम स्टैंडिंग</string>
 </resources>

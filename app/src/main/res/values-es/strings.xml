@@ -691,4 +691,5 @@
     <string name="label_nessun_traguardo">Sin objetivo</string>
     <string name="msg_preset_salvato">Preset \'%s\' guardado</string>
     <string name="desc_torna_preset">Volver a presets</string>
+    <string name="titolo_classifica_finale">Clasificación final</string>
 </resources>

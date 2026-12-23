@@ -686,4 +686,5 @@
     <string name="label_nessun_traguardo">目標なし</string>
     <string name="msg_preset_salvato">プリセット \'%s\' を保存しました</string>
     <string name="desc_torna_preset">プリセットに戻る</string>
+    <string name="titolo_classifica_finale">最終順位</string>
 </resources>

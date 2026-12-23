@@ -690,4 +690,5 @@
     <string name="label_nessun_traguardo">Kein Ziel</string>
     <string name="msg_preset_salvato">Vorlage \'%s\' gespeichert</string>
     <string name="desc_torna_preset">Zurück zu Vorlagen</string>
+    <string name="titolo_classifica_finale">Endstand</string>
 </resources>
