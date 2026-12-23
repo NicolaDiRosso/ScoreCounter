@@ -29,8 +29,11 @@ object TimerAlarmStore {
     private const val KEY_GAME_END_TIME_MILLIS = "game_end_time_millis"
     private const val KEY_GAME_EXPIRED_PENDING = "game_expired_pending"
     // Segnala alla UI che l'utente ha già fermato o rimosso la notifica di scadenza
-    // mentre l'app era in background, così ON_RESUME può resettare TimerDialog senza farlo risuonare.
+    // mentre l'app era in background, così ON_RESUME può chiudere TimerDialog senza farlo risuonare.
     private const val KEY_GAME_STOPPED_FROM_NOTIFICATION = "game_stopped_from_notification"
+    // Traccia se la notifica rossa 2002 è stata effettivamente pubblicata, per il controllo
+    // di sicurezza tramite `activeNotifications` (senza impattare chi ha negato il permesso notifiche).
+    private const val KEY_GAME_EXPIRED_NOTIF_POSTED = "game_expired_notif_posted"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -139,15 +142,16 @@ object TimerAlarmStore {
     }
 
     // ---- Timer di gioco (TimerDialog) ----
+    // Usiamo commit() per garantire persistenza sincrona immediata tra BroadcastReceiver e UI.
 
     fun saveGameTimerStarted(context: Context, endTimeMillis: Long) {
         prefs(context).edit()
             .putBoolean(KEY_GAME_RUNNING, true)
             .putLong(KEY_GAME_END_TIME_MILLIS, endTimeMillis)
             .putBoolean(KEY_GAME_EXPIRED_PENDING, false)
-            // Azzeriamo l'eventuale flag di arresto precedente quando parte un nuovo countdown
             .putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false)
-            .apply()
+            .putBoolean(KEY_GAME_EXPIRED_NOTIF_POSTED, false)
+            .commit()
     }
 
     fun markGameTimerExpired(context: Context) {
@@ -156,7 +160,7 @@ object TimerAlarmStore {
             .putLong(KEY_GAME_END_TIME_MILLIS, 0L)
             .putBoolean(KEY_GAME_EXPIRED_PENDING, true)
             .putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false)
-            .apply()
+            .commit()
     }
 
     /**
@@ -169,7 +173,8 @@ object TimerAlarmStore {
             .putLong(KEY_GAME_END_TIME_MILLIS, 0L)
             .putBoolean(KEY_GAME_EXPIRED_PENDING, false)
             .putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, true)
-            .apply()
+            .putBoolean(KEY_GAME_EXPIRED_NOTIF_POSTED, false)
+            .commit()
     }
 
     fun clearGameTimer(context: Context) {
@@ -178,8 +183,16 @@ object TimerAlarmStore {
             .putLong(KEY_GAME_END_TIME_MILLIS, 0L)
             .putBoolean(KEY_GAME_EXPIRED_PENDING, false)
             .putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false)
-            .apply()
+            .putBoolean(KEY_GAME_EXPIRED_NOTIF_POSTED, false)
+            .commit()
     }
+
+    fun setGameExpiredNotifPosted(context: Context, posted: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GAME_EXPIRED_NOTIF_POSTED, posted).commit()
+    }
+
+    fun wasGameExpiredNotifPosted(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GAME_EXPIRED_NOTIF_POSTED, false)
 
     fun isGameTimerRunning(context: Context): Boolean =
         prefs(context).getBoolean(KEY_GAME_RUNNING, false)
@@ -191,7 +204,7 @@ object TimerAlarmStore {
         prefs(context).getBoolean(KEY_GAME_EXPIRED_PENDING, false)
 
     fun setGameTimerExpiredPending(context: Context, pending: Boolean) {
-        prefs(context).edit().putBoolean(KEY_GAME_EXPIRED_PENDING, pending).apply()
+        prefs(context).edit().putBoolean(KEY_GAME_EXPIRED_PENDING, pending).commit()
     }
 
     /**
@@ -202,7 +215,7 @@ object TimerAlarmStore {
         val p = prefs(context)
         val wasStopped = p.getBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false)
         if (wasStopped) {
-            p.edit().putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false).apply()
+            p.edit().putBoolean(KEY_GAME_STOPPED_FROM_NOTIFICATION, false).commit()
         }
         return wasStopped
     }

@@ -26,12 +26,6 @@ import com.n380.scorecounter.R
 // ====================================================================
 // CONTROLLER CENTRALIZZATO AUDIO & VIBRAZIONE DEL TIMER DI GIOCO
 // ====================================================================
-// 🧠 PERCHÉ È QUI E NON DENTRO TimerDialog:
-// Se il riferimento al `Ringtone` restava in una variabile `remember` di Compose,
-// un secondo ON_RESUME o il tasto "Ferma" nella notifica (BroadcastReceiver)
-// non potevano mai fermare la suoneria precedente, lasciandola suonare all'infinito.
-// Centralizzandolo in un singleton con `applicationContext`, esiste al massimo
-// UNA sola suoneria attiva alla volta e chiunque può fermarla istantaneamente.
 object TimerSoundController {
     @Volatile
     private var activeRingtone: Ringtone? = null
@@ -40,19 +34,15 @@ object TimerSoundController {
     @Synchronized
     fun startAlarm(context: Context) {
         val appContext = context.applicationContext
-        // 1. Ferma sempre un eventuale ringtone o vibrazione già attivi (evita doppioni e leak)
         stopAlarm(appContext)
 
-        // 2. Avvia la vibrazione continua ad onda solo se il dispositivo dispone del motore aptico
         val vibrator = appContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
         if (vibrator?.hasVibrator() == true) {
             val timings = longArrayOf(0L, 400L, 200L, 400L, 200L)
             val amplitudes = intArrayOf(0, 255, 0, 255, 0)
-            // L'indice `0` indica di ripetere il pattern dall'inizio finché non viene chiamato `cancel()`
             vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
         }
 
-        // 3. Riproduce la suoneria predefinita di sistema sul flusso sveglia (USAGE_ALARM)
         activeRingtone = try {
             val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -61,7 +51,6 @@ object TimerSoundController {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .build()
-                // Su minSdk 34+ `isLooping` è sempre supportato e ripete la sveglia senza interruzioni
                 isLooping = true
                 play()
             }
@@ -115,11 +104,20 @@ object TimerNotificationManager {
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
 
+    /** Controlla se una notifica è ancora realmente visibile nella tendina di sistema. */
+    fun isNotificationActive(context: Context, notificationId: Int): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+        return try {
+            manager.activeNotifications.any { it.id == notificationId }
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     /** Crea (in modo idempotente) i due canali: silenzioso in corso e sveglia alla scadenza. */
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
 
-        // Canale 1: notifica silenziosa con countdown live in background
         val ongoingChannel = NotificationChannel(
             TimerNotificationConstants.CHANNEL_ONGOING_ID,
             context.getString(R.string.notif_channel_ongoing_name),
@@ -132,7 +130,6 @@ object TimerNotificationManager {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
-        // Canale 2: notifica di scadenza con suoneria sveglia e vibrazione
         val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val audioAttributes = AudioAttributes.Builder()
@@ -156,16 +153,6 @@ object TimerNotificationManager {
         manager.createNotificationChannel(expiredChannel)
     }
 
-    /**
-     * Mostra la notifica silenziosa della partita in background con cronometro nativo Android:
-     * - Countdown se `isCountdown && !isOvertime` (`referenceTimeMillis` = timestamp di scadenza)
-     * - Count-up rosso se `isOvertime` (`referenceTimeMillis` = timestamp di inizio overtime)
-     * - Count-up normale se non c'è limite (`referenceTimeMillis` = timestamp di avvio virtuale)
-     *
-     * Visualizzazione pulita: il cronometro vive nativamente nell'header (`ScoreCounter • 00:37`),
-     * quindi evitiamo righe di testo ridondanti come "Tempo rimanente della sfida" nel countdown/count-up
-     * normale e lasciamo una seconda riga solo durante l'Overtime.
-     */
     @SuppressLint("MissingPermission")
     fun showOngoingMatchNotification(
         context: Context,
@@ -198,7 +185,6 @@ object TimerNotificationManager {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openMatchPendingIntent(context, openGameTimer = false))
 
-        // Mostra il corpo rosso solo in Overtime per non duplicare/staccare l'indicazione del timer
         if (isOvertime) {
             builder
                 .setContentText(
@@ -213,13 +199,11 @@ object TimerNotificationManager {
         postSafely(context, TimerNotificationConstants.NOTIFICATION_ID_MATCH_ONGOING, builder.build())
     }
 
-    /** Mostra la notifica silenziosa col countdown del Timer di gioco (`TimerDialog`). */
     @SuppressLint("MissingPermission")
     fun showOngoingGameTimerNotification(context: Context, endTimeMillis: Long) {
         if (!hasNotificationPermission(context)) return
         ensureChannels(context)
 
-        // Layout pulito a 2 righe: "ScoreCounter • 00:30" + "Timer di gioco" (senza riga superflua sotto)
         val notification = NotificationCompat.Builder(context, TimerNotificationConstants.CHANNEL_ONGOING_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.notif_game_timer_title))
@@ -238,17 +222,16 @@ object TimerNotificationManager {
         postSafely(context, TimerNotificationConstants.NOTIFICATION_ID_GAME_ONGOING, notification)
     }
 
-    /**
-     * Sostituisce la notifica silenziosa con l'avviso rosso di tempo scaduto
-     * (suoneria sveglia + vibrazione + visibilità sulla lock screen).
-     */
     @SuppressLint("MissingPermission")
     fun showExpiredNotification(
         context: Context,
         isGameTimer: Boolean,
         matchTitle: String
     ) {
-        if (!hasNotificationPermission(context)) return
+        if (!hasNotificationPermission(context)) {
+            if (isGameTimer) TimerAlarmStore.setGameExpiredNotifPosted(context, false)
+            return
+        }
         ensureChannels(context)
 
         val ongoingId = if (isGameTimer) {
@@ -267,7 +250,6 @@ object TimerNotificationManager {
             TimerNotificationConstants.REQ_STOP_MATCH
         }
 
-        // Rimuove prima il countdown silenzioso per mantenere pulita la tendina
         NotificationManagerCompat.from(context).cancel(ongoingId)
 
         val baseTitle = if (isGameTimer) {
@@ -284,7 +266,6 @@ object TimerNotificationManager {
             TimerNotificationConstants.EXPIRED_ALERT_COLOR
         )
 
-        // PendingIntent distinto: se è il timer di gioco, l'app aprirà anche direttamente `TimerDialog`
         val openIntent = openMatchPendingIntent(context, openGameTimer = isGameTimer)
         val stopIntent = PendingIntent.getBroadcast(
             context,
@@ -309,7 +290,6 @@ object TimerNotificationManager {
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
             .setContentIntent(openIntent)
-            // Anche eliminando la notifica con uno swipe laterale fermiamo l'audio e puliamo lo stato pendente
             .setDeleteIntent(stopIntent)
             .addAction(
                 NotificationCompat.Action.Builder(
@@ -327,10 +307,12 @@ object TimerNotificationManager {
             )
             .build()
 
-        // Sui dispositivi che la rispettano, ripete la suoneria finché l'utente non interagisce
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
 
-        postSafely(context, expiredId, notification)
+        val posted = postSafely(context, expiredId, notification)
+        if (isGameTimer) {
+            TimerAlarmStore.setGameExpiredNotifPosted(context, posted)
+        }
     }
 
     fun cancelOngoingMatch(context: Context) {
@@ -389,11 +371,12 @@ object TimerNotificationManager {
         }
 
     @SuppressLint("MissingPermission")
-    private fun postSafely(context: Context, id: Int, notification: Notification) {
-        try {
+    private fun postSafely(context: Context, id: Int, notification: Notification): Boolean {
+        return try {
             NotificationManagerCompat.from(context).notify(id, notification)
+            true
         } catch (_: SecurityException) {
-            // Permesso notifiche revocato tra il controllo e l'invio: ignora senza crash
+            false
         }
     }
 }

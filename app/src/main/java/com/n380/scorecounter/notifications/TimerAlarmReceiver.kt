@@ -17,11 +17,8 @@ class TimerAlarmReceiver : BroadcastReceiver() {
                 val expectedEnd = intent.getLongExtra(TimerNotificationConstants.EXTRA_EXPECTED_END_MILLIS, 0L)
                 val storedEnd = TimerAlarmStore.getMatchEndTimeMillis(context)
 
-                // Protezione contro allarmi vecchi/annullati
                 if (!TimerAlarmStore.isMatchRunning(context) || storedEnd <= 0L) return
                 if (expectedEnd != 0L && expectedEnd != storedEnd) return
-
-                // Se l'app è già in primo piano lascia agire il normale dialogo/suono in-app
                 if (TimerAlarmStore.isAppInForeground(context)) return
 
                 val title = intent.getStringExtra(TimerNotificationConstants.EXTRA_MATCH_TITLE)
@@ -56,6 +53,19 @@ class TimerAlarmReceiver : BroadcastReceiver() {
                 val notifId = intent.getIntExtra(TimerNotificationConstants.EXTRA_NOTIFICATION_ID, 0)
                 if (notifId != 0) {
                     NotificationManagerCompat.from(context).cancel(notifId)
+                }
+
+                when (notifId) {
+                    TimerNotificationConstants.NOTIFICATION_ID_GAME_EXPIRED -> {
+                        TimerNotificationManager.cancelExpiredGame(context)
+                        TimerSoundController.stopAlarm(context)
+                        TimerAlarmScheduler.cancelGameTimerExpiry(context)
+                        TimerAlarmStore.markGameTimerStoppedFromNotification(context)
+                    }
+                    TimerNotificationConstants.NOTIFICATION_ID_MATCH_EXPIRED -> {
+                        TimerNotificationManager.cancelExpiredMatch(context)
+                        TimerAlarmStore.setMatchExpiredPending(context, false)
+                    }
                 }
             }
 
