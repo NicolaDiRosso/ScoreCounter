@@ -64,9 +64,41 @@ class TimerAlarmReceiver : BroadcastReceiver() {
                     }
                     TimerNotificationConstants.NOTIFICATION_ID_MATCH_EXPIRED -> {
                         TimerNotificationManager.cancelExpiredMatch(context)
+                        TimerSoundController.stopAlarm(context)
                         TimerAlarmStore.setMatchExpiredPending(context, false)
                     }
                 }
+            }
+
+            TimerNotificationConstants.ACTION_MATCH_ADD_ONE_MIN -> {
+                // Estende di 60 secondi il timer globale direttamente dalla notifica (lock screen / tendina)
+                // interrompendo subito sia la suoneria della notifica sia eventuali sveglie attive in TimerSoundController.
+                TimerNotificationManager.cancelExpiredMatch(context)
+                TimerSoundController.stopAlarm(context)
+                val baseSeconds = TimerAlarmStore.getMatchBaseSeconds(context)
+                val previousMax = TimerAlarmStore.getMatchMaxDurationSeconds(context) ?: baseSeconds
+                val newMaxSeconds = previousMax + 60L
+                val nowMillis = System.currentTimeMillis()
+                val newEndTimeMillis = nowMillis + 60_000L
+                val matchTitle = TimerAlarmStore.getMatchTitle(context)
+
+                TimerAlarmStore.saveMatchTimerStarted(
+                    context = context,
+                    baseSeconds = previousMax,
+                    startedAtMillis = nowMillis,
+                    maxDurationSeconds = newMaxSeconds,
+                    endTimeMillis = newEndTimeMillis,
+                    isOvertime = false,
+                    matchTitle = matchTitle
+                )
+                TimerAlarmScheduler.scheduleMatchExpiry(context, newEndTimeMillis, matchTitle)
+                TimerNotificationManager.showOngoingMatchNotification(
+                    context = context,
+                    matchTitle = matchTitle,
+                    isCountdown = true,
+                    isOvertime = false,
+                    referenceTimeMillis = newEndTimeMillis
+                )
             }
 
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {

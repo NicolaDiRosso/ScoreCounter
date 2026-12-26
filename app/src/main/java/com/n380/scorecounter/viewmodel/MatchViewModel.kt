@@ -1009,8 +1009,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     if (maxDurationSeconds != null && !isOvertimeMode && !showDurationExpiredDialog) {
                         val remaining = maxDurationSeconds!! - matchDurationSeconds
                         if (remaining <= 0L) {
+                            val wasAlreadyExpired = TimerAlarmStore.isMatchExpiredPending(context)
                             showDurationExpiredDialog = true
                             pauseTimer()
+                            // Evita che la coroutine in background annulli la notifica di scadenza:
+                            // se l'app non è in primo piano e l'allarme non l'ha già pubblicata, la mostriamo subito.
+                            if (!TimerAlarmStore.isAppInForeground(context) && !wasAlreadyExpired) {
+                                TimerAlarmStore.markMatchExpired(context)
+                                TimerNotificationManager.showExpiredNotification(
+                                    context = context,
+                                    isGameTimer = false,
+                                    matchTitle = matchTitle
+                                )
+                            }
                             break
                         }
                     }
@@ -2247,6 +2258,22 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun syncTimerWithClock() {
         val context = getApplication<Application>()
+
+        // Sincronizza un'eventuale estensione "+1 min" eseguita dalla notifica in background / lock screen
+        val storedMax = TimerAlarmStore.getMatchMaxDurationSeconds(context)
+        val currentMax = maxDurationSeconds
+        if (storedMax != null && currentMax != null && storedMax > currentMax) {
+            maxDurationSeconds = storedMax
+            showDurationExpiredDialog = false
+            isOvertimeMode = false
+            val computedAfterExtension = TimerAlarmStore.computeCurrentMatchDurationSeconds(context)
+            matchDurationSeconds = computedAfterExtension.coerceAtMost(storedMax)
+            if (TimerAlarmStore.isMatchRunning(context) && computedAfterExtension < storedMax) {
+                startTimer()
+                return
+            }
+        }
+
         if (TimerAlarmStore.isMatchExpiredPending(context)) {
             TimerAlarmStore.setMatchExpiredPending(context, false)
             if (maxDurationSeconds != null) {

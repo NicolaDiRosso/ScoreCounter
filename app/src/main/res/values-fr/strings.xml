@@ -706,5 +706,7 @@
     <string name="notif_game_timer_running">Compte à rebours en cours</string>
     <string name="notif_game_timer_expired_body">Le minuteur de jeu est terminé !</string>
     <string name="notif_action_stop">Arrêter</string>
+    <string name="notif_action_add_one_min">+1 min</string>
+    <string name="notif_action_end_match">Terminer</string>
     <string name="notif_action_open_match">Ouvrir la partie</string>
 </resources>

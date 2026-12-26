@@ -706,6 +706,8 @@
     <string name="notif_game_timer_expired_body">Il timer di gioco è terminato!</string>
     <string name="notif_action_stop">Ferma</string>
     <string name="notif_action_open_match">Apri sfida</string>
+    <string name="notif_action_add_one_min">+1 min</string>
+    <string name="notif_action_end_match">Termina partita</string>
 
 </resources>
 

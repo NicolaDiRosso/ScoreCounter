@@ -277,7 +277,7 @@ object TimerNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, TimerNotificationConstants.CHANNEL_EXPIRED_ID)
+        val builder = NotificationCompat.Builder(context, TimerNotificationConstants.CHANNEL_EXPIRED_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(redTitle)
             .setContentText(redBody)
@@ -291,22 +291,61 @@ object TimerNotificationManager {
             .setOnlyAlertOnce(false)
             .setContentIntent(openIntent)
             .setDeleteIntent(stopIntent)
-            .addAction(
-                NotificationCompat.Action.Builder(
-                    0,
-                    context.getString(R.string.notif_action_stop),
-                    stopIntent
-                ).build()
-            )
-            .addAction(
-                NotificationCompat.Action.Builder(
-                    0,
-                    context.getString(R.string.notif_action_open_match),
-                    openIntent
-                ).build()
-            )
-            .build()
 
+        if (isGameTimer) {
+            builder
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        0,
+                        context.getString(R.string.notif_action_stop),
+                        stopIntent
+                    ).build()
+                )
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        0,
+                        context.getString(R.string.notif_action_open_match),
+                        openIntent
+                    ).build()
+                )
+        } else {
+            // Azioni dedicate per il timer globale scaduto: termina partita o aggiungi +1 minuto
+            val endMatchIntent = PendingIntent.getActivity(
+                context,
+                TimerNotificationConstants.REQ_END_MATCH,
+                Intent(context, MainActivity::class.java).apply {
+                    action = TimerNotificationConstants.ACTION_END_MATCH_FROM_NOTIFICATION
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val addOneMinuteIntent = PendingIntent.getBroadcast(
+                context,
+                TimerNotificationConstants.REQ_ADD_ONE_MIN_MATCH,
+                Intent(context, TimerAlarmReceiver::class.java).apply {
+                    action = TimerNotificationConstants.ACTION_MATCH_ADD_ONE_MIN
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            builder
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        0,
+                        context.getString(R.string.notif_action_end_match),
+                        endMatchIntent
+                    ).build()
+                )
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        0,
+                        context.getString(R.string.notif_action_add_one_min),
+                        addOneMinuteIntent
+                    ).build()
+                )
+        }
+
+        val notification = builder.build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
 
         val posted = postSafely(context, expiredId, notification)

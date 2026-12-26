@@ -1,13 +1,8 @@
     package com.n380.scorecounter.ui.counter
 
-    import android.content.Context
     import android.content.res.Configuration
-    import android.media.Ringtone
-    import android.media.RingtoneManager
-    import android.net.Uri
-    import android.os.VibrationEffect
-    import android.os.Vibrator
-    import android.os.VibratorManager
+    import com.n380.scorecounter.notifications.TimerAlarmStore
+    import com.n380.scorecounter.notifications.TimerSoundController
     import androidx.activity.compose.BackHandler
     import androidx.compose.foundation.BorderStroke
     import androidx.compose.foundation.layout.Arrangement
@@ -50,10 +45,6 @@
     import androidx.compose.runtime.Composable
     import androidx.compose.runtime.DisposableEffect
     import androidx.compose.runtime.LaunchedEffect
-    import androidx.compose.runtime.getValue
-    import androidx.compose.runtime.mutableStateOf
-    import androidx.compose.runtime.remember
-    import androidx.compose.runtime.setValue
     import androidx.compose.ui.Alignment
     import androidx.compose.ui.Modifier
     import androidx.compose.ui.graphics.luminance
@@ -112,28 +103,18 @@
         val isTabletPortrait = !isLandscape && configuration.screenWidthDp >= 600
         val isTablet = isTabletLandscape || isTabletPortrait
 
-        // Inizializzazione sicura del motore di vibrazione hardware (Android 12+)
-        val vibratorManager = remember {
-            context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-        }
-        val vibrator = remember { vibratorManager?.defaultVibrator }
-
-        // Riferimento alla suoneria di allarme attualmente in riproduzione
-        var activeRingtone by remember { mutableStateOf<Ringtone?>(null) }
-
         // Funzione centralizzata per interrompere immediatamente sia vibrazione che audio
+        // tramite `TimerSoundController` (così anche il BroadcastReceiver delle notifiche può fermarla).
         val stopAllAlarms: () -> Unit = {
-            vibrator?.cancel()
-            activeRingtone?.stop()
-            activeRingtone = null
+            TimerSoundController.stopAlarm(context)
         }
 
-        // All'apertura del dialogo fa partire subito la vibrazione continua e il suono della sveglia
+        // Avvia sveglia e vibrazione centralizzate SOLO se l'app è in primo piano:
+        // in background/lock screen suona già la notifica di scadenza (evitando doppie sveglie non fermabili).
         LaunchedEffect(Unit) {
-            if (vibrator != null && vibrator.hasVibrator()) {
-                avviaVibrazioneAllarmePartita(vibrator)
+            if (TimerAlarmStore.isAppInForeground(context)) {
+                TimerSoundController.startAlarm(context)
             }
-            activeRingtone = riproduciSuonoAllarmePartita(context)
         }
 
         // Garantisce che sveglia e vibrazione vengano sempre fermate quando il dialogo scompare
@@ -571,31 +552,5 @@
                     fontWeight = FontWeight.Bold
                 )
             }
-        }
-    }
-
-    /**
-     * Avvia uno schema di vibrazione intermittente continuo finché l'utente non ferma l'allarme.
-     */
-    private fun avviaVibrazioneAllarmePartita(vibrator: Vibrator) {
-        val timings = longArrayOf(0L, 450L, 250L)
-        val amplitudes = intArrayOf(0, 255, 0)
-        vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
-    }
-
-    /**
-     * Riproduce la suoneria di allarme predefinita del telefono (o notifica come fallback).
-     */
-    private fun riproduciSuonoAllarmePartita(context: Context): Ringtone? {
-        return try {
-            var suonoUri: Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            if (suonoUri == null) {
-                suonoUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            }
-            val ringtone = RingtoneManager.getRingtone(context, suonoUri)
-            ringtone?.play()
-            ringtone
-        } catch (_: Exception) {
-            null
         }
     }

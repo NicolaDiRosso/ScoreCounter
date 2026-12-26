@@ -63,7 +63,7 @@ object TimerAlarmStore {
             .putBoolean(KEY_MATCH_IS_OVERTIME, isOvertime)
             .putString(KEY_MATCH_TITLE, matchTitle)
             .putBoolean(KEY_MATCH_EXPIRED_PENDING, false)
-            .apply()
+            .commit()
     }
 
     fun saveMatchTimerPaused(context: Context, currentSeconds: Long) {
@@ -72,7 +72,7 @@ object TimerAlarmStore {
             .putLong(KEY_MATCH_BASE_SECONDS, currentSeconds.coerceAtLeast(0L))
             .putLong(KEY_MATCH_STARTED_AT_MILLIS, 0L)
             .putLong(KEY_MATCH_END_TIME_MILLIS, 0L)
-            .apply()
+            .commit()
     }
 
     fun markMatchExpired(context: Context) {
@@ -85,7 +85,7 @@ object TimerAlarmStore {
             .putLong(KEY_MATCH_STARTED_AT_MILLIS, 0L)
             .putLong(KEY_MATCH_END_TIME_MILLIS, 0L)
             .putBoolean(KEY_MATCH_EXPIRED_PENDING, true)
-            .apply()
+            .commit()
     }
 
     fun clearMatchTimer(context: Context) {
@@ -98,7 +98,7 @@ object TimerAlarmStore {
             .putBoolean(KEY_MATCH_IS_OVERTIME, false)
             .putString(KEY_MATCH_TITLE, "")
             .putBoolean(KEY_MATCH_EXPIRED_PENDING, false)
-            .apply()
+            .commit()
     }
 
     fun isMatchRunning(context: Context): Boolean =
@@ -128,7 +128,7 @@ object TimerAlarmStore {
         prefs(context).getBoolean(KEY_MATCH_EXPIRED_PENDING, false)
 
     fun setMatchExpiredPending(context: Context, pending: Boolean) {
-        prefs(context).edit().putBoolean(KEY_MATCH_EXPIRED_PENDING, pending).apply()
+        prefs(context).edit().putBoolean(KEY_MATCH_EXPIRED_PENDING, pending).commit()
     }
 
     /** Calcola i secondi reali trascorsi usando il timestamp salvato. */

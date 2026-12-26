@@ -24,6 +24,8 @@ object TimerNotificationConstants {
     const val REQ_OPEN_GAME_TIMER = 4002
     const val REQ_STOP_MATCH = 5001
     const val REQ_STOP_GAME = 5002
+    const val REQ_END_MATCH = 5003
+    const val REQ_ADD_ONE_MIN_MATCH = 5004
 
     // Azioni degli Intent
     const val ACTION_OPEN_ACTIVE_MATCH = "com.n380.scorecounter.ACTION_OPEN_ACTIVE_MATCH"
@@ -32,6 +34,9 @@ object TimerNotificationConstants {
     const val ACTION_MATCH_TIMER_EXPIRED = "com.n380.scorecounter.ACTION_MATCH_TIMER_EXPIRED"
     const val ACTION_GAME_TIMER_EXPIRED = "com.n380.scorecounter.ACTION_GAME_TIMER_EXPIRED"
     const val ACTION_DISMISS_EXPIRED_NOTIFICATION = "com.n380.scorecounter.ACTION_DISMISS_EXPIRED_NOTIFICATION"
+    // Azioni rapide dalla notifica di scadenza del timer globale partita
+    const val ACTION_END_MATCH_FROM_NOTIFICATION = "com.n380.scorecounter.ACTION_END_MATCH_FROM_NOTIFICATION"
+    const val ACTION_MATCH_ADD_ONE_MIN = "com.n380.scorecounter.ACTION_MATCH_ADD_ONE_MIN"
 
     // Extra passati negli Intent
     const val EXTRA_EXPECTED_END_MILLIS = "extra_expected_end_millis"

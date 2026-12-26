@@ -701,5 +701,7 @@
     <string name="notif_game_timer_running">カウントダウン中</string>
     <string name="notif_game_timer_expired_body">ゲームタイマーが終了しました！</string>
     <string name="notif_action_stop">停止</string>
+    <string name="notif_action_add_one_min">+1分</string>
+    <string name="notif_action_end_match">試合終了</string>
     <string name="notif_action_open_match">試合を開く</string>
 </resources>

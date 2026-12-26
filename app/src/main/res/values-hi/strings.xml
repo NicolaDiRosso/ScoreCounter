@@ -706,5 +706,7 @@
     <string name="notif_game_timer_running">काउंटडाउन जारी है</string>
     <string name="notif_game_timer_expired_body">गेम टाइमर समाप्त हो गया!</string>
     <string name="notif_action_stop">रोकें</string>
+    <string name="notif_action_add_one_min">+1 मिनट</string>
+    <string name="notif_action_end_match">मैच समाप्त</string>
     <string name="notif_action_open_match">मैच खोलें</string>
 </resources>

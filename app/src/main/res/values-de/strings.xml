@@ -705,5 +705,7 @@
     <string name="notif_game_timer_running">Countdown läuft</string>
     <string name="notif_game_timer_expired_body">Der Spieltimer ist abgelaufen!</string>
     <string name="notif_action_stop">Stopp</string>
+    <string name="notif_action_add_one_min">+1 Min.</string>
+    <string name="notif_action_end_match">Spiel beenden</string>
     <string name="notif_action_open_match">Match öffnen</string>
 </resources>

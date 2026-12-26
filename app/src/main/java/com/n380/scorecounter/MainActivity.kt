@@ -198,6 +198,16 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }
+                                    TimerNotificationConstants.ACTION_END_MATCH_FROM_NOTIFICATION -> {
+                                        // Riutilizza la chiusura standard di scadenza tempo limite partita
+                                        matchViewModel.endMatchFromDurationExpired()
+                                        if (matchViewModel.players.isNotEmpty() && matchViewModel.lockNavigation()) {
+                                            matchViewModel.saveCurrentMatch()
+                                            navController.navigate("results") {
+                                                popUpTo("home") { inclusive = false }
+                                            }
+                                        }
+                                    }
                                     TimerNotificationConstants.ACTION_OPEN_GAME_TIMER -> {
                                         TimerAlarmStore.setGameExpiredNotifPosted(this@MainActivity, false)
                                         TimerNotificationManager.cancelOngoingGame(this@MainActivity)

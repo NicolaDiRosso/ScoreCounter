@@ -707,5 +707,7 @@
     <string name="notif_game_timer_running">Cuenta atrás en curso</string>
     <string name="notif_game_timer_expired_body">¡El temporizador de juego ha terminado!</string>
     <string name="notif_action_stop">Detener</string>
+    <string name="notif_action_add_one_min">+1 min</string>
+    <string name="notif_action_end_match">Terminar partida</string>
     <string name="notif_action_open_match">Abrir partida</string>
 </resources>

@@ -706,6 +706,8 @@
     <string name="notif_game_timer_expired_body">Game timer finished!</string>
     <string name="notif_action_stop">Stop</string>
     <string name="notif_action_open_match">Open match</string>
+    <string name="notif_action_add_one_min">+1 min</string>
+    <string name="notif_action_end_match">End match</string>
 
 
 </resources>
