@@ -21,6 +21,7 @@ import com.google.gson.reflect.TypeToken
 import com.n380.scorecounter.dataStore
 import com.n380.scorecounter.model.FavoritePlayer
 import com.n380.scorecounter.model.GamePreset
+import com.n380.scorecounter.model.InputLimits
 import com.n380.scorecounter.model.MatchBackup
 import com.n380.scorecounter.model.MatchRecord
 import com.n380.scorecounter.model.Player
@@ -141,6 +142,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // JSON mentre un'altra operazione di backup è già in corso sul thread I/O.
     var isBackupOperationInProgress by mutableStateOf(false)
         private set
+
+    // Messaggio una tantum non bloccante: viene valorizzato se all'avvio la sanitizzazione
+    // ha dovuto troncare dati troppo lunghi salvati in DataStore (recupero da crash loop).
+    var dataSanitizedNotice by mutableStateOf<String?>(null)
+        private set
+
+    /** Marca come letta/mostrata la notifica di recupero dati sanitizzati. */
+    fun consumeDataSanitizedNotice() {
+        dataSanitizedNotice = null
+    }
 
     // Variabile che conserva la partita "fantasma" trovata nella memoria
     private var pendingBackup: MatchBackup? = null
@@ -329,15 +340,43 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val preferences = getApplication<Application>().dataStore.data.first()
 
+            var didSanitizeData = false
+
+            // Helper locali DRY per troncare in sicurezza stringhe troppo lunghe e tracciare il recupero
+            fun sanitizePlayerRecord(p: PlayerRecord): PlayerRecord {
+                val safeName = InputLimits.clamp(p.name, InputLimits.MAX_PLAYER_NAME_LENGTH)
+                if (safeName != p.name) didSanitizeData = true
+                return if (safeName != p.name) p.copy(name = safeName) else p
+            }
+            fun sanitizeMatchRecord(r: MatchRecord): MatchRecord {
+                val safeTitle = InputLimits.clamp(r.title, InputLimits.MAX_MATCH_TITLE_LENGTH)
+                val safeWinner = InputLimits.clamp(r.winnerName, InputLimits.MAX_PLAYER_NAME_LENGTH * 3)
+                val safeNote = InputLimits.clampOrNull(r.note, InputLimits.MAX_NOTE_LENGTH)
+                val safePlayers = r.allPlayers.map { sanitizePlayerRecord(it) }
+                if (safeTitle != r.title || safeWinner != r.winnerName || safeNote != r.note) {
+                    didSanitizeData = true
+                }
+                return r.copy(
+                    title = safeTitle,
+                    winnerName = safeWinner,
+                    note = safeNote,
+                    allPlayers = safePlayers
+                )
+            }
+
             // 1. CARICAMENTO DELLO STORICO (Lettura JSON -> Gson traduce la stringa -> Lista Oggetti in Kotlin)
             val jsonHistoryString = preferences[historyKey]
             if (jsonHistoryString != null) {
-                // TypeToken è una furbata di Gson per aiutarlo a capire in cosa deve tradurre la stringa complessa
-                val type = object : TypeToken<List<MatchRecord>>() {}.type
-                val savedList: List<MatchRecord> = gson.fromJson(jsonHistoryString, type)
-                history.clear()
-                history.addAll(savedList)
-                sortHistory()
+                try {
+                    // TypeToken è una furbata di Gson per aiutarlo a capire in cosa deve tradurre la stringa complessa
+                    val type = object : TypeToken<List<MatchRecord>>() {}.type
+                    val savedList: List<MatchRecord> = gson.fromJson(jsonHistoryString, type)
+                    history.clear()
+                    history.addAll(savedList.map { sanitizeMatchRecord(it) })
+                    sortHistory()
+                } catch (_: Exception) {
+                    didSanitizeData = true
+                }
             }
 
             // 2. CARICAMENTO DEI GIOCATORI PREFERITI (Con retrocompatibilità per vecchi salvataggi List<String>)
@@ -348,18 +387,30 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     val savedFavs: List<FavoritePlayer> = gson.fromJson(jsonFavsString, richType)
                     favoritePlayers.clear()
                     if (savedFavs.isNotEmpty() && savedFavs.first().name != null) {
-                        favoritePlayers.addAll(savedFavs)
+                        favoritePlayers.addAll(savedFavs.map { fav ->
+                            val safeName = InputLimits.clamp(fav.name, InputLimits.MAX_PLAYER_NAME_LENGTH)
+                            if (safeName != fav.name) didSanitizeData = true
+                            if (safeName != fav.name) fav.copy(name = safeName) else fav
+                        })
                     } else {
                         val legacyType = object : TypeToken<List<String>>() {}.type
                         val legacyFavs: List<String> = gson.fromJson(jsonFavsString, legacyType)
-                        favoritePlayers.addAll(legacyFavs.map { FavoritePlayer(it, null) })
+                        favoritePlayers.addAll(legacyFavs.map { raw ->
+                            val safeName = InputLimits.clamp(raw, InputLimits.MAX_PLAYER_NAME_LENGTH)
+                            if (safeName != raw) didSanitizeData = true
+                            FavoritePlayer(safeName, null)
+                        })
                     }
                 } catch (_: Exception) {
                     try {
                         val legacyType = object : TypeToken<List<String>>() {}.type
                         val legacyFavs: List<String> = gson.fromJson(jsonFavsString, legacyType)
                         favoritePlayers.clear()
-                        favoritePlayers.addAll(legacyFavs.map { FavoritePlayer(it, null) })
+                        favoritePlayers.addAll(legacyFavs.map { raw ->
+                            val safeName = InputLimits.clamp(raw, InputLimits.MAX_PLAYER_NAME_LENGTH)
+                            if (safeName != raw) didSanitizeData = true
+                            FavoritePlayer(safeName, null)
+                        })
                     } catch (_: Exception) { }
                 }
             }
@@ -367,19 +418,38 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             // CARICAMENTO CRONOLOGIA TITOLI
             val jsonTitlesString = preferences[titleHistoryKey]
             if (jsonTitlesString != null) {
-                val type = object : TypeToken<List<String>>() {}.type
-                val savedTitles: List<String> = gson.fromJson(jsonTitlesString, type)
-                matchTitleHistory.clear()
-                matchTitleHistory.addAll(savedTitles)
+                try {
+                    val type = object : TypeToken<List<String>>() {}.type
+                    val savedTitles: List<String> = gson.fromJson(jsonTitlesString, type)
+                    matchTitleHistory.clear()
+                    matchTitleHistory.addAll(savedTitles.map { raw ->
+                        val safeTitle = InputLimits.clamp(raw, InputLimits.MAX_MATCH_TITLE_LENGTH)
+                        if (safeTitle != raw) didSanitizeData = true
+                        safeTitle
+                    })
+                } catch (_: Exception) {
+                    didSanitizeData = true
+                }
             }
 
             // ---> 3. LOGICA CARICAMENTO BACKUP SALVA-VITA <---
             val jsonBackupString = preferences[backupKey]
             if (jsonBackupString != null) {
-                pendingBackup = gson.fromJson(jsonBackupString, MatchBackup::class.java)
-                // Se abbiamo trovato un backup non vuoto, "accendiamo" la variabile per mostrare il popup in Home!
-                if (pendingBackup != null && pendingBackup!!.players.isNotEmpty()) {
-                    showResumeMatchDialog = true
+                try {
+                    val parsedBackup = gson.fromJson(jsonBackupString, MatchBackup::class.java)
+                    if (parsedBackup != null) {
+                        val safeTitle = InputLimits.clamp(parsedBackup.title, InputLimits.MAX_MATCH_TITLE_LENGTH)
+                        val safePlayers = parsedBackup.players.map { sanitizePlayerRecord(it) }
+                        if (safeTitle != parsedBackup.title) didSanitizeData = true
+                        pendingBackup = parsedBackup.copy(title = safeTitle, players = safePlayers)
+                        // Se abbiamo trovato un backup non vuoto, "accendiamo" la variabile per mostrare il popup in Home!
+                        if (pendingBackup != null && pendingBackup!!.players.isNotEmpty()) {
+                            showResumeMatchDialog = true
+                        }
+                    }
+                } catch (_: Exception) {
+                    didSanitizeData = true
+                    clearBackup()
                 }
             }
 
@@ -401,10 +471,22 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     val type = object : TypeToken<List<GamePreset>>() {}.type
                     val savedGamePresets: List<GamePreset> = gson.fromJson(jsonGamePresetsString, type)
                     gamePresets.clear()
-                    gamePresets.addAll(savedGamePresets)
+                    gamePresets.addAll(savedGamePresets.map { preset ->
+                        val safeName = InputLimits.clamp(preset.name, InputLimits.MAX_PRESET_NAME_LENGTH)
+                        if (safeName != preset.name) didSanitizeData = true
+                        if (safeName != preset.name) preset.copy(name = safeName) else preset
+                    })
                 } catch (e: Exception) {
                     e.printStackTrace()
+                    didSanitizeData = true
                 }
+            }
+
+            // Se sono stati troncati dati troppo lunghi, persistiamo subito la versione sanificata
+            // e notifichiamo l'utente in modo non bloccante per rompere definitivamente il crash loop.
+            if (didSanitizeData) {
+                saveAllToDataStore()
+                dataSanitizedNotice = "Alcuni dati salvati erano troppo lunghi e sono stati adattati per sicurezza."
             }
 
             // CARICAMENTO PREFERENZE LINGUA E ORIENTAMENTO
@@ -1220,7 +1302,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     - Aggiorna l'elemento nella lista reattiva `history` e salva immediatamente su DataStore.
      */
     fun updateMatchNote(matchTimestamp: Long, newNote: String) {
-        val trimmed = newNote.trim().ifEmpty { null }
+        val trimmed = InputLimits.clamp(newNote.trim(), InputLimits.MAX_NOTE_LENGTH).ifEmpty { null }
         val targetIndex = history.indexOfFirst { it.timestamp == matchTimestamp }
             .takeIf { it != -1 } ?: 0
 

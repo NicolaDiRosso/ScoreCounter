@@ -8,6 +8,32 @@ package com.n380.scorecounter.model
     import androidx.compose.runtime.setValue
     import kotlin.math.abs
 
+    /**
+     * ====================================================================
+     * LIMITI DI LUNGHEZZA INPUT CENTRALIZZATI (InputLimits)
+     * ====================================================================
+     * Unica fonte di verità (Single Source of Truth) per la lunghezza massima
+     * dei campi testuali salvati in DataStore/Gson o usati nella UI.
+     * Previene crash loop all'avvio causati da stringhe enormi in persistenza locale
+     * e garantisce coerenza tra validazione UI (Portrait/Landscape) e sanitizzazione.
+     */
+    object InputLimits {
+        const val MAX_PLAYER_NAME_LENGTH = 40
+        const val MAX_MATCH_TITLE_LENGTH = 40
+        const val MAX_SEARCH_QUERY_LENGTH = 80
+        const val MAX_NOTE_LENGTH = 300
+        const val MAX_PRESET_NAME_LENGTH = 60
+        const val MAX_TARGET_SCORE_DIGITS = 6 // Fino a 999.999 per evitare overflow Int e testi illeggibili
+
+        /** Tronca la stringa al limite massimo specificato senza lanciare eccezioni. */
+        fun clamp(value: String, maxLength: Int): String =
+            if (value.length > maxLength) value.take(maxLength) else value
+
+        /** Variante nullable per preservare la retrocompatibilità Gson dei campi opzionali. */
+        fun clampOrNull(value: String?, maxLength: Int): String? =
+            value?.let { clamp(it, maxLength) }
+    }
+
 // 1. IL MODELLO DATI (I Giocatori Attivi durante la partita corrente)
     // Usiamo "var name by mutableStateOf" invece del semplice "val".
     // Se fosse stato "val", Kotlin avrebbe vietato le modifiche testuali una volta creato l'oggetto.

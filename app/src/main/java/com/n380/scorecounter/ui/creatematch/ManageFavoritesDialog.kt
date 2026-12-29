@@ -159,7 +159,7 @@
                                     ) {
                                         OutlinedTextField(
                                             value = newFavName,
-                                            onValueChange = { newFavName = it },
+                                            onValueChange = { newFavName = com.n380.scorecounter.model.InputLimits.clamp(it, com.n380.scorecounter.model.InputLimits.MAX_PLAYER_NAME_LENGTH) },
                                             modifier = Modifier.weight(1f),
                                             label = {
                                                 AutoResizedText(
@@ -305,7 +305,7 @@
                             ) {
                                 OutlinedTextField(
                                     value = newFavName,
-                                    onValueChange = { newFavName = it },
+                                    onValueChange = { newFavName = com.n380.scorecounter.model.InputLimits.clamp(it, com.n380.scorecounter.model.InputLimits.MAX_PLAYER_NAME_LENGTH) },
                                     modifier = Modifier.weight(1f),
                                     label = { AutoResizedText(stringResource(R.string.hint_nuovo_nome)) },
                                     shape = RoundedCornerShape(12.dp),
@@ -1060,7 +1060,7 @@
 
                     OutlinedTextField(
                         value = editedName,
-                        onValueChange = { editedName = it },
+                        onValueChange = { if (it.text.length <= com.n380.scorecounter.model.InputLimits.MAX_PLAYER_NAME_LENGTH) editedName = it },
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),

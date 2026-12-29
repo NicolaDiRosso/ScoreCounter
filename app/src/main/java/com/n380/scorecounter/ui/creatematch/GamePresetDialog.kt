@@ -1111,7 +1111,14 @@
     ) {
         OutlinedTextField(
             value = name,
-            onValueChange = onNameChange,
+            onValueChange = { input ->
+                onNameChange(
+                    com.n380.scorecounter.model.InputLimits.clamp(
+                        input,
+                        com.n380.scorecounter.model.InputLimits.MAX_PRESET_NAME_LENGTH
+                    )
+                )
+            },
             label = {
                 AutoResizedText(
                     text = stringResource(R.string.label_nome_preset),
@@ -1220,7 +1227,7 @@
         OutlinedTextField(
             value = value,
             onValueChange = { input ->
-                if (input.isEmpty() || (input.toIntOrNull() != null && !input.startsWith("-"))) {
+                if (input.isEmpty() || (input.length <= com.n380.scorecounter.model.InputLimits.MAX_TARGET_SCORE_DIGITS && input.toIntOrNull() != null && !input.startsWith("-"))) {
                     onValueChange(input)
                 }
             },

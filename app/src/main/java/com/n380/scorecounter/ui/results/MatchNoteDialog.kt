@@ -56,7 +56,9 @@ import com.n380.scorecounter.R
 import com.n380.scorecounter.ui.common.AutoResizedText
 
 // Lunghezza massima consentita per l'appunto della partita (evita testi eccessivi nei backup JSON e nelle card)
-internal const val MAX_NOTE_LENGTH = 300
+import com.n380.scorecounter.model.InputLimits
+
+internal const val MAX_NOTE_LENGTH = InputLimits.MAX_NOTE_LENGTH
 
 /**
  * ====================================================================

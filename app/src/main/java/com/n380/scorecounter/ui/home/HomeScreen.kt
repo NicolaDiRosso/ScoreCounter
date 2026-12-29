@@ -157,6 +157,15 @@
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
 
+        // Notifica una tantum non bloccante se all'avvio la sanitizzazione DataStore ha recuperato dati troppo lunghi
+        LaunchedEffect(viewModel.dataSanitizedNotice) {
+            val notice = viewModel.dataSanitizedNotice
+            if (notice != null) {
+                android.widget.Toast.makeText(context, notice, android.widget.Toast.LENGTH_LONG).show()
+                viewModel.consumeDataSanitizedNotice()
+            }
+        }
+
         // --------------------------------------------------------------------
         // INTERCETTAZIONE EVENTI DI SISTEMA (PREDICTIVE BACK DISPATCHER)
         // --------------------------------------------------------------------

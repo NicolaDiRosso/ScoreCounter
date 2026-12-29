@@ -386,9 +386,13 @@
         OutlinedTextField(
             value = viewModel.matchTitle,
             onValueChange = {
-                viewModel.matchTitle = it
+                val safeTitle = com.n380.scorecounter.model.InputLimits.clamp(
+                    it,
+                    com.n380.scorecounter.model.InputLimits.MAX_MATCH_TITLE_LENGTH
+                )
+                viewModel.matchTitle = safeTitle
                 // Se l'utente scrive qualcosa, rimuoviamo l'eventuale segnale di errore rosso
-                if (it.isNotBlank()) onClearError()
+                if (safeTitle.isNotBlank()) onClearError()
             },
             label = {
                 AutoResizedText(
@@ -594,7 +598,7 @@
             OutlinedTextField(
                 value = viewModel.targetScore,
                 onValueChange = { newValue ->
-                    if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
+                    if (newValue.isEmpty() || (newValue.length <= com.n380.scorecounter.model.InputLimits.MAX_TARGET_SCORE_DIGITS && newValue.all { it.isDigit() })) {
                         viewModel.targetScore = newValue
                     }
                 },
@@ -904,7 +908,14 @@
         ) {
             OutlinedTextField(
                 value = newPlayerName,
-                onValueChange = onNewPlayerNameChange,
+                onValueChange = { input ->
+                    onNewPlayerNameChange(
+                        com.n380.scorecounter.model.InputLimits.clamp(
+                            input,
+                            com.n380.scorecounter.model.InputLimits.MAX_PLAYER_NAME_LENGTH
+                        )
+                    )
+                },
                 modifier = Modifier.weight(1f),
                 label = {
                     Text(

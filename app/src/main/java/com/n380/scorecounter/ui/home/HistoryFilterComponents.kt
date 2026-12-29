@@ -479,7 +479,14 @@
 
         OutlinedTextField(
             value = query,
-            onValueChange = onQueryChange,
+            onValueChange = { input ->
+                onQueryChange(
+                    com.n380.scorecounter.model.InputLimits.clamp(
+                        input,
+                        com.n380.scorecounter.model.InputLimits.MAX_SEARCH_QUERY_LENGTH
+                    )
+                )
+            },
             modifier = modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
