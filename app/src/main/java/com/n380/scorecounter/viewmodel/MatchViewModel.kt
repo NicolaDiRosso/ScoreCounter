@@ -37,6 +37,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
@@ -126,8 +128,19 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     var showResumeMatchDialog by mutableStateOf(false)
 
     // Previene la collisione tra fine partita manuale e fine partita automatica.
+    // @Volatile garantisce visibilità immediata tra thread diversi (es. callback UI e coroutine).
+    @Volatile
     var isNavigationLocked = false
         private set // Visibile all'esterno, ma modificabile solo dal ViewModel
+
+    // Mutex per serializzare le scritture critiche su DataStore ed evitare race condition
+    // quando salvataggio, pulizia backup e persistenza generale avvengono in rapida sequenza.
+    private val dataStoreMutex = Mutex()
+
+    // Stato reattivo per la UI (es. BackupScreen): impedisce di avviare un export/import
+    // JSON mentre un'altra operazione di backup è già in corso sul thread I/O.
+    var isBackupOperationInProgress by mutableStateOf(false)
+        private set
 
     // Variabile che conserva la partita "fantasma" trovata nella memoria
     private var pendingBackup: MatchBackup? = null
@@ -954,8 +967,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             initialMaxDurationSeconds = initialMaxDurationSeconds
         )
         viewModelScope.launch {
-            getApplication<Application>().dataStore.edit {
-                it[backupKey] = gson.toJson(backup)
+            dataStoreMutex.withLock {
+                getApplication<Application>().dataStore.edit {
+                    it[backupKey] = gson.toJson(backup)
+                }
             }
         }
     }
@@ -963,7 +978,9 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // ---> FUNZIONE PER CANCELLARE IL BACKUP (Partita finita o rifiutata) <---
     fun clearBackup() {
         viewModelScope.launch {
-            getApplication<Application>().dataStore.edit { it.remove(backupKey) }
+            dataStoreMutex.withLock {
+                getApplication<Application>().dataStore.edit { it.remove(backupKey) }
+            }
         }
     }
 
@@ -2310,19 +2327,21 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun saveAllToDataStore() {
         viewModelScope.launch {
-            val historyJson = gson.toJson(history)
-            val favsJson = gson.toJson(favoritePlayers)
-            val titlesJson = gson.toJson(matchTitleHistory)
-            val presetsJson = gson.toJson(timerPresets.toList())
-            val gamePresetsJson = gson.toJson(gamePresets.toList())
+            dataStoreMutex.withLock {
+                val historyJson = gson.toJson(history)
+                val favsJson = gson.toJson(favoritePlayers)
+                val titlesJson = gson.toJson(matchTitleHistory)
+                val presetsJson = gson.toJson(timerPresets.toList())
+                val gamePresetsJson = gson.toJson(gamePresets.toList())
 
-            getApplication<Application>().dataStore.edit { prefs ->
-                prefs[historyKey] = historyJson
-                prefs[favoritesKey] = favsJson
-                prefs[titleHistoryKey] = titlesJson
-                prefs[timerPresetsKey] = presetsJson
-                prefs[gamePresetsKey] = gamePresetsJson
-                prefs[allowNegativeScoresKey] = allowNegativeScores
+                getApplication<Application>().dataStore.edit { prefs ->
+                    prefs[historyKey] = historyJson
+                    prefs[favoritesKey] = favsJson
+                    prefs[titleHistoryKey] = titlesJson
+                    prefs[timerPresetsKey] = presetsJson
+                    prefs[gamePresetsKey] = gamePresetsJson
+                    prefs[allowNegativeScoresKey] = allowNegativeScores
+                }
             }
         }
     }
@@ -2368,6 +2387,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        // Guardia anti-concorrenza: ignora tocchi doppi o simultanei durante un export/import attivo
+        if (isBackupOperationInProgress) return
+        isBackupOperationInProgress = true
+
         // 🧠 FOTOGRAFIA STATO SUL MAIN THREAD (Snapshot State Isolation):
         // Catturiamo gli elementi delle SnapshotStateList sul thread principale prima di
         // passare al thread I/O. Questo garantisce che le modifiche più recenti (come i preset)
@@ -2407,10 +2430,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
                 // Torniamo sul thread principale per aggiornare la UI e notificare l'utente
                 withContext(Dispatchers.Main) {
+                    isBackupOperationInProgress = false
                     onSuccess()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    isBackupOperationInProgress = false
                     onError(e.localizedMessage ?: "Errore durante l'esportazione del file")
                 }
             }
@@ -2442,6 +2467,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         onSuccess: (importedCount: Int) -> Unit,
         onError: (String) -> Unit
     ) {
+        // Guardia anti-concorrenza: impedisce importazioni parallele o in conflitto con un export
+        if (isBackupOperationInProgress) return
+        isBackupOperationInProgress = true
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 // 1. Lettura dello stream di testo dal file JSON tramite ContentResolver
@@ -2552,10 +2581,12 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     // 3. Salva immediatamente le novità nel DataStore locale
                     saveAllToDataStore()
 
+                    isBackupOperationInProgress = false
                     onSuccess(newMatchesCount)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    isBackupOperationInProgress = false
                     onError(e.localizedMessage ?: "Formato del file di backup non valido")
                 }
             }

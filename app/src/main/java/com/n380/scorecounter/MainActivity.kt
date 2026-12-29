@@ -19,6 +19,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -260,18 +264,28 @@ class MainActivity : ComponentActivity() {
                             }
                         ) {
                             composable("home") {
+                                // Helper DRY anti-doppio-click per le transizioni principali dalla Home:
+                                // impedisce tocchi simultanei su due voci o duplicazioni nello stack.
+                                var lastNavTime by remember { mutableLongStateOf(0L) }
+                                val navigateOnce: (String) -> Unit = { route ->
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    if (now - lastNavTime > 400L) {
+                                        lastNavTime = now
+                                        navController.navigate(route) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
                                 HomeScreen(
                                     viewModel = matchViewModel,
-                                    onNavigateToCreate = {
-                                        matchViewModel.clearMatch()
-                                        navController.navigate("create")
-                                    },
-                                    onNavigateToCounter = { navController.navigate("counter") },
-                                    onNavigateToStats = { navController.navigate("stats") },
-                                    onNavigateToSettings = { navController.navigate("settings") },
-                                    onNavigateToDonation = { navController.navigate("donation") },
-                                    onNavigateToAbout = { navController.navigate("about") },
-                                    onNavigateToBackup = { navController.navigate("backup") },
+                                    // clearMatch() viene già eseguito da HomeScreen prima del callback
+                                    onNavigateToCreate = { navigateOnce("create") },
+                                    onNavigateToCounter = { navigateOnce("counter") },
+                                    onNavigateToStats = { navigateOnce("stats") },
+                                    onNavigateToSettings = { navigateOnce("settings") },
+                                    onNavigateToDonation = { navigateOnce("donation") },
+                                    onNavigateToAbout = { navigateOnce("about") },
+                                    onNavigateToBackup = { navigateOnce("backup") },
                                     autoFocusSearch = autoFocusSearch,
                                     onSearchAutoFocusConsumed = { autoFocusSearch = false }
                                 )
@@ -280,7 +294,11 @@ class MainActivity : ComponentActivity() {
                             composable("create") {
                                 CreateMatchScreen(
                                     viewModel = matchViewModel,
-                                    onNavigateToCounter = { navController.navigate("counter") }
+                                    onNavigateToCounter = {
+                                        navController.navigate("counter") {
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 )
                             }
 
@@ -291,6 +309,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenGameTimerHandled = { pendingOpenGameTimer = false },
                                     onNavigateToResults = {
                                         navController.navigate("results") {
+                                            launchSingleTop = true
                                             popUpTo("home") { inclusive = false }
                                         }
                                     },
@@ -311,6 +330,7 @@ class MainActivity : ComponentActivity() {
                                     onNavigateToCounter = {
                                         matchViewModel.startRematch()
                                         navController.navigate("counter") {
+                                            launchSingleTop = true
                                             popUpTo("home") { inclusive = false }
                                         }
                                     }
@@ -332,7 +352,11 @@ class MainActivity : ComponentActivity() {
                                 SettingsScreen(
                                     viewModel = matchViewModel,
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToBackgroundSettings = { navController.navigate("background_settings") }
+                                    onNavigateToBackgroundSettings = {
+                                        navController.navigate("background_settings") {
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 )
                             }
 
@@ -347,7 +371,11 @@ class MainActivity : ComponentActivity() {
                                 DonationScreen(
                                     viewModel = matchViewModel,
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToSupporters = { navController.navigate("supporters") }
+                                    onNavigateToSupporters = {
+                                        navController.navigate("supporters") {
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 )
                             }
 

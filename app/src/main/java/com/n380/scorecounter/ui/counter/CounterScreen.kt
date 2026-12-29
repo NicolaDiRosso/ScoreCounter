@@ -1409,8 +1409,10 @@ fun CounterScreen(
                 viewModel.continueMatchBeyondDuration()
             },
             onEndMatch = {
-                viewModel.endMatchFromDurationExpired()
+                // Blocchiamo la navigazione PRIMA di eseguire la chiusura per evitare
+                // che un doppio tocco rapido invochi due volte endMatchFromDurationExpired().
                 if (viewModel.lockNavigation()) {
+                    viewModel.endMatchFromDurationExpired()
                     viewModel.saveCurrentMatch()
                     onNavigateToResults()
                 }
