@@ -289,6 +289,7 @@ internal fun BackupExportCard(
     onExportShareClick: () -> Unit,
     compact: Boolean = false,
     isTablet: Boolean = false,
+    isBusy: Boolean = false, // Disabilita visivamente i pulsanti durante export/import in corso
     modifier: Modifier = Modifier
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -348,6 +349,7 @@ internal fun BackupExportCard(
             ) {
                 Button(
                     onClick = onExportSaveClick,
+                    enabled = !isBusy,
                     modifier = Modifier
                         .weight(1f)
                         .height(if (isTablet) 50.dp else if (compact) 38.dp else 44.dp),
@@ -373,6 +375,7 @@ internal fun BackupExportCard(
 
                 OutlinedButton(
                     onClick = onExportShareClick,
+                    enabled = !isBusy,
                     modifier = Modifier
                         .weight(1f)
                         .height(if (isTablet) 50.dp else if (compact) 38.dp else 44.dp),
@@ -409,6 +412,7 @@ internal fun BackupImportCard(
     onImportClick: () -> Unit,
     compact: Boolean = false,
     isTablet: Boolean = false,
+    isBusy: Boolean = false, // Disabilita visivamente il pulsante durante export/import in corso
     modifier: Modifier = Modifier
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -463,6 +467,7 @@ internal fun BackupImportCard(
 
             Button(
                 onClick = onImportClick,
+                enabled = !isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (isTablet) 50.dp else if (compact) 38.dp else 44.dp),
@@ -500,14 +505,16 @@ internal fun BackupImportCard(
 private fun BackupCloseButton(
     onNavigateBack: () -> Unit,
     buttonHeight: Dp = 52.dp,
+    isBusy: Boolean = false, // Disabilita Chiudi durante export/import attivi
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     var isClosing by remember { mutableStateOf(false) }
 
     OutlinedButton(
+        enabled = !isClosing && !isBusy,
         onClick = {
-            if (!isClosing) {
+            if (!isClosing && !isBusy) {
                 isClosing = true
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 onNavigateBack()
@@ -550,6 +557,7 @@ internal fun BackupBottomActionBar(
     onNavigateBack: () -> Unit,
     buttonHeight: Dp = 72.dp,
     maxContentWidth: Dp = 680.dp,
+    isBusy: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -574,6 +582,7 @@ internal fun BackupBottomActionBar(
             BackupCloseButton(
                 onNavigateBack = onNavigateBack,
                 buttonHeight = buttonHeight,
+                isBusy = isBusy,
                 modifier = Modifier.widthIn(max = maxContentWidth)
             )
         }
@@ -607,7 +616,8 @@ internal fun BackupScreenPortrait(
             BackupBottomActionBar(
                 onNavigateBack = onNavigateBack,
                 buttonHeight = 72.dp,
-                maxContentWidth = 680.dp
+                maxContentWidth = 680.dp,
+                isBusy = viewModel.isBackupOperationInProgress
             )
         }
     ) { innerPadding ->
@@ -655,12 +665,14 @@ internal fun BackupScreenPortrait(
                     BackupExportCard(
                         onExportSaveClick = backupActions.triggerExportSave,
                         onExportShareClick = backupActions.triggerExportShare,
-                        compact = false
+                        compact = false,
+                        isBusy = viewModel.isBackupOperationInProgress
                     )
 
                     BackupImportCard(
                         onImportClick = backupActions.triggerImportFile,
-                        compact = false
+                        compact = false,
+                        isBusy = viewModel.isBackupOperationInProgress
                     )
                 }
             }

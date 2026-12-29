@@ -72,7 +72,8 @@ internal fun BackupScreenLandscape(
             BackupBottomActionBar(
                 onNavigateBack = onNavigateBack,
                 buttonHeight = if (isTabletLandscape) 62.dp else 46.dp,
-                maxContentWidth = if (isTabletLandscape) 1140.dp else 960.dp
+                maxContentWidth = if (isTabletLandscape) 1140.dp else 960.dp,
+                isBusy = viewModel.isBackupOperationInProgress
             )
         }
     ) { innerPadding ->
@@ -117,9 +118,15 @@ internal fun BackupScreenLandscape(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
             ) {
                 if (isTabletLandscape) {
-                    TabletLandscapeBackupBentoGrid(backupActions = backupActions)
+                    TabletLandscapeBackupBentoGrid(
+                        backupActions = backupActions,
+                        isBusy = viewModel.isBackupOperationInProgress
+                    )
                 } else {
-                    SmartphoneLandscapeBackupSplitGrid(backupActions = backupActions)
+                    SmartphoneLandscapeBackupSplitGrid(
+                        backupActions = backupActions,
+                        isBusy = viewModel.isBackupOperationInProgress
+                    )
                 }
             }
         }
@@ -135,7 +142,8 @@ internal fun BackupScreenLandscape(
  */
 @Composable
 private fun SmartphoneLandscapeBackupSplitGrid(
-    backupActions: BackupActionsState
+    backupActions: BackupActionsState,
+    isBusy: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -155,7 +163,8 @@ private fun SmartphoneLandscapeBackupSplitGrid(
             BackupExportCard(
                 onExportSaveClick = backupActions.triggerExportSave,
                 onExportShareClick = backupActions.triggerExportShare,
-                compact = true
+                compact = true,
+                isBusy = isBusy
             )
         }
 
@@ -169,7 +178,8 @@ private fun SmartphoneLandscapeBackupSplitGrid(
         ) {
             BackupImportCard(
                 onImportClick = backupActions.triggerImportFile,
-                compact = true
+                compact = true,
+                isBusy = isBusy
             )
         }
     }
@@ -184,7 +194,8 @@ private fun SmartphoneLandscapeBackupSplitGrid(
  */
 @Composable
 private fun TabletLandscapeBackupBentoGrid(
-    backupActions: BackupActionsState
+    backupActions: BackupActionsState,
+    isBusy: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -199,6 +210,7 @@ private fun TabletLandscapeBackupBentoGrid(
             onExportShareClick = backupActions.triggerExportShare,
             compact = false,
             isTablet = true,
+            isBusy = isBusy,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -209,6 +221,7 @@ private fun TabletLandscapeBackupBentoGrid(
             onImportClick = backupActions.triggerImportFile,
             compact = false,
             isTablet = true,
+            isBusy = isBusy,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
