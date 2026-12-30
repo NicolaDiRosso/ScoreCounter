@@ -709,4 +709,9 @@
     <string name="notif_action_add_one_min">+1 मिनट</string>
     <string name="notif_action_end_match">मैच समाप्त</string>
     <string name="notif_action_open_match">मैच खोलें</string>
+
+    <string name="dialog_new_match_confirm_title">मैच पहले से जारी है</string>
+    <string name="dialog_new_match_confirm_message">एक मैच पहले से चल रहा है। क्या आप उस पर वापस जाना चाहते हैं या उसे हटाकर नया मैच शुरू करना चाहते हैं?</string>
+    <string name="dialog_new_match_resume">जारी रखें</string>
+    <string name="dialog_new_match_discard_and_create">हटाएँ</string>
 </resources>

@@ -18,6 +18,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -157,31 +159,69 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        var widgetNavigated by rememberSaveable {
-                            androidx.compose.runtime.mutableStateOf(false)
-                        }
-
-                        androidx.compose.runtime.LaunchedEffect(intent?.action) {
-                            if (intent?.action == "ACTION_NEW_MATCH" && !widgetNavigated) {
-                                matchViewModel.clearMatch()
-                                navController.navigate("create")
-                                widgetNavigated = true
-                            }
-                        }
-
                         var consumedActionToken by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
                         var autoFocusSearch by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                         var pendingOpenGameTimer by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                        var showNewMatchConfirmDialog by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
+                        if (showNewMatchConfirmDialog) {
+                            com.n380.scorecounter.ui.common.ExpressiveConfirmDialog(
+                                icon = Icons.Filled.Restore,
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                title = androidx.compose.ui.res.stringResource(R.string.dialog_new_match_confirm_title),
+                                message = androidx.compose.ui.res.stringResource(R.string.dialog_new_match_confirm_message),
+                                dismissLabel = androidx.compose.ui.res.stringResource(R.string.dialog_new_match_discard_and_create),
+                                confirmLabel = androidx.compose.ui.res.stringResource(R.string.dialog_new_match_resume),
+                                dismissContentColor = MaterialTheme.colorScheme.error,
+                                dismissBorderColor = MaterialTheme.colorScheme.error,
+                                confirmContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                confirmContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                onDismissRequest = { showNewMatchConfirmDialog = false },
+                                onDismissClick = {
+                                    showNewMatchConfirmDialog = false
+                                    matchViewModel.clearMatch()
+                                    navController.navigate("create") {
+                                        launchSingleTop = true
+                                        popUpTo("home") { inclusive = false }
+                                    }
+                                },
+                                onConfirmClick = {
+                                    showNewMatchConfirmDialog = false
+                                    if (matchViewModel.players.isNotEmpty()) {
+                                        navController.navigate("counter") {
+                                            launchSingleTop = true
+                                            popUpTo("home") { inclusive = false }
+                                        }
+                                    } else if (matchViewModel.showResumeMatchDialog) {
+                                        matchViewModel.resumeBackupMatch()
+                                        navController.navigate("counter") {
+                                            launchSingleTop = true
+                                            popUpTo("home") { inclusive = false }
+                                        }
+                                    }
+                                }
+                            )
+                        }
+
+                        // Unico punto centralizzato (token-based) per tutte le action di widget, shortcut e notifiche.
+                        // Rimosso il vecchio LaunchedEffect duplicato (`widgetNavigated`) che non consumava l'intent
+                        // e rischiava conflitti tra cold start, onNewIntent e rotazioni di schermo.
                         androidx.compose.runtime.LaunchedEffect(shortcutActionState, shortcutActionToken) {
                             val action = shortcutActionState
                             val token = shortcutActionToken
                             if (action != null && token != consumedActionToken) {
                                 when (action) {
                                     "ACTION_NEW_MATCH", "com.n380.scorecounter.ACTION_NEW_MATCH" -> {
-                                        matchViewModel.clearMatch()
-                                        navController.navigate("create") {
-                                            popUpTo("home") { inclusive = false }
+                                        // Se esiste già una partita attiva in RAM o un backup da riprendere,
+                                        // chiediamo conferma esplicita prima di distruggere i progressi.
+                                        if (matchViewModel.players.isNotEmpty() || matchViewModel.showResumeMatchDialog) {
+                                            showNewMatchConfirmDialog = true
+                                        } else {
+                                            matchViewModel.clearMatch()
+                                            navController.navigate("create") {
+                                                launchSingleTop = true
+                                                popUpTo("home") { inclusive = false }
+                                            }
                                         }
                                     }
                                     "com.n380.scorecounter.ACTION_SEARCH_HISTORY" -> {

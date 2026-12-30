@@ -709,4 +709,9 @@
     <string name="notif_action_add_one_min">+1 min</string>
     <string name="notif_action_end_match">Terminer</string>
     <string name="notif_action_open_match">Ouvrir la partie</string>
+
+    <string name="dialog_new_match_confirm_title">Partie déjà en cours</string>
+    <string name="dialog_new_match_confirm_message">Une partie est déjà en cours. Voulez-vous y revenir ou la supprimer et en créer une nouvelle ?</string>
+    <string name="dialog_new_match_resume">Reprendre</string>
+    <string name="dialog_new_match_discard_and_create">Supprimer</string>
 </resources>

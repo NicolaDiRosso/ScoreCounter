@@ -709,5 +709,10 @@
     <string name="notif_action_add_one_min">+1 min</string>
     <string name="notif_action_end_match">Termina partita</string>
 
+    <string name="dialog_new_match_confirm_title">Partita già in corso</string>
+    <string name="dialog_new_match_confirm_message">C\'è già una partita in corso. Vuoi tornare alla sfida attuale oppure eliminarla (perdendo i progressi) e crearne una nuova?</string>
+    <string name="dialog_new_match_resume">Riprendi</string>
+    <string name="dialog_new_match_discard_and_create">Elimina</string>
+
 </resources>
 

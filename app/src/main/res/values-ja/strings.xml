@@ -704,4 +704,9 @@
     <string name="notif_action_add_one_min">+1分</string>
     <string name="notif_action_end_match">試合終了</string>
     <string name="notif_action_open_match">試合を開く</string>
+
+    <string name="dialog_new_match_confirm_title">進行中の試合があります</string>
+    <string name="dialog_new_match_confirm_message">現在進行中の試合があります。再開しますか？それとも破棄して新しい試合を作成しますか？</string>
+    <string name="dialog_new_match_resume">再開</string>
+    <string name="dialog_new_match_discard_and_create">破棄</string>
 </resources>

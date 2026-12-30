@@ -710,4 +710,9 @@
     <string name="notif_action_add_one_min">+1 min</string>
     <string name="notif_action_end_match">Terminar partida</string>
     <string name="notif_action_open_match">Abrir partida</string>
+
+    <string name="dialog_new_match_confirm_title">Partida en curso</string>
+    <string name="dialog_new_match_confirm_message">Ya hay una partida en curso. ¿Quieres volver a ella o eliminarla y crear una nueva?</string>
+    <string name="dialog_new_match_resume">Reanudar</string>
+    <string name="dialog_new_match_discard_and_create">Eliminar</string>
 </resources>

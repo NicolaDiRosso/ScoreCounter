@@ -658,3 +658,113 @@
             }
         }
     }
+
+    /**
+     * ====================================================================
+     * DIALOGO DI CONFERMA CONDIVISO (M3 Expressive — DRY)
+     * ====================================================================
+     * Riutilizza esattamente la grafica dei dialog di conferma di `CounterScreen`:
+     * icona centrale (36.dp), titolo in grassetto, testo giustificato e coppia
+     * di pulsanti full-width `OutlinedButton` + `Button` (altezza 48.dp, angoli 20.dp).
+     */
+    @Composable
+    fun ExpressiveConfirmDialog(
+        icon: androidx.compose.ui.graphics.vector.ImageVector,
+        title: String,
+        message: String,
+        dismissLabel: String,
+        confirmLabel: String,
+        onDismissRequest: () -> Unit,
+        onDismissClick: () -> Unit,
+        onConfirmClick: () -> Unit,
+        iconTint: Color = MaterialTheme.colorScheme.primary,
+        dismissContentColor: Color = MaterialTheme.colorScheme.error,
+        dismissBorderColor: Color = MaterialTheme.colorScheme.error,
+        confirmContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+        confirmContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        var isProcessingAction by remember { mutableStateOf(false) }
+
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                if (!isProcessingAction) {
+                    onDismissRequest()
+                }
+            },
+            icon = {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = message,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Justify
+                )
+            },
+            confirmButton = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // PULSANTE SINISTRO: OUTLINED (Stile "Cancella" con bordo e testo colorato)
+                    androidx.compose.material3.OutlinedButton(
+                        enabled = !isProcessingAction,
+                        onClick = {
+                            if (isProcessingAction) return@OutlinedButton
+                            isProcessingAction = true
+                            onDismissClick()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = dismissContentColor
+                        ),
+                        border = BorderStroke(1.dp, dismissBorderColor)
+                    ) {
+                        AutoResizedText(
+                            text = dismissLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = dismissContentColor
+                        )
+                    }
+
+                    // PULSANTE DESTRO: FILLED (Stile primario pieno)
+                    androidx.compose.material3.Button(
+                        enabled = !isProcessingAction,
+                        onClick = {
+                            if (isProcessingAction) return@Button
+                            isProcessingAction = true
+                            onConfirmClick()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = confirmContainerColor,
+                            contentColor = confirmContentColor
+                        )
+                    ) {
+                        AutoResizedText(
+                            text = confirmLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        )
+    }

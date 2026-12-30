@@ -156,6 +156,13 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // Variabile che conserva la partita "fantasma" trovata nella memoria
     private var pendingBackup: MatchBackup? = null
 
+    // Contatore generazionale per prevenire race condition sul MatchBackup:
+    // ogni volta che clearBackup() viene chiamata, incrementa questo valore così
+    // eventuali loadData() o saveBackup() in volo/in coda vengono ignorati invece
+    // di far riemergere la vecchia partita "fantasma".
+    @Volatile
+    private var backupGeneration = 0L
+
     // Oggetto che contiene il "processo in background" del timer per poterlo fermare quando vogliamo (Pause/Reset)
     private var timerJob: Job? = null
 
@@ -433,11 +440,14 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             // ---> 3. LOGICA CARICAMENTO BACKUP SALVA-VITA <---
+            val loadBackupGen = backupGeneration
             val jsonBackupString = preferences[backupKey]
             if (jsonBackupString != null) {
                 try {
                     val parsedBackup = gson.fromJson(jsonBackupString, MatchBackup::class.java)
-                    if (parsedBackup != null) {
+                    // Se clearBackup()/clearMatch() è stato chiamato mentre loadData() leggeva da disco
+                    // (es. cold start da widget ACTION_NEW_MATCH), ignoriamo il vecchio backup!
+                    if (parsedBackup != null && loadBackupGen == backupGeneration) {
                         val safeTitle = InputLimits.clamp(parsedBackup.title, InputLimits.MAX_MATCH_TITLE_LENGTH)
                         val safePlayers = parsedBackup.players.map { sanitizePlayerRecord(it) }
                         if (safeTitle != parsedBackup.title) didSanitizeData = true
@@ -1048,8 +1058,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
             isOvertimeMode = isOvertimeMode,
             initialMaxDurationSeconds = initialMaxDurationSeconds
         )
+        val writeBackupGen = backupGeneration
         viewModelScope.launch {
             dataStoreMutex.withLock {
+                // Scarta la scrittura se nel frattempo è avvenuto un clearBackup()/clearMatch()
+                if (writeBackupGen != backupGeneration) return@withLock
                 getApplication<Application>().dataStore.edit {
                     it[backupKey] = gson.toJson(backup)
                 }
@@ -1059,6 +1072,11 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---> FUNZIONE PER CANCELLARE IL BACKUP (Partita finita o rifiutata) <---
     fun clearBackup() {
+        // Invalida subito qualsiasi lettura/scrittura pendente e azzera lo stato in RAM
+        // così la HomeScreen non può mai riproporre la vecchia sfida premendo Indietro.
+        backupGeneration++
+        pendingBackup = null
+        showResumeMatchDialog = false
         viewModelScope.launch {
             dataStoreMutex.withLock {
                 getApplication<Application>().dataStore.edit { it.remove(backupKey) }

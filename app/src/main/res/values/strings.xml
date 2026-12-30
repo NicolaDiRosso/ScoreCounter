@@ -709,5 +709,9 @@
     <string name="notif_action_add_one_min">+1 min</string>
     <string name="notif_action_end_match">End match</string>
 
+    <string name="dialog_new_match_confirm_title">Match already in progress</string>
+    <string name="dialog_new_match_confirm_message">A match is currently in progress. Do you want to return to it or discard it and start a new one?</string>
+    <string name="dialog_new_match_resume">Resume</string>
+    <string name="dialog_new_match_discard_and_create">Discard</string>
 
 </resources>

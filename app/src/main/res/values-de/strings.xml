@@ -708,4 +708,9 @@
     <string name="notif_action_add_one_min">+1 Min.</string>
     <string name="notif_action_end_match">Spiel beenden</string>
     <string name="notif_action_open_match">Match öffnen</string>
+
+    <string name="dialog_new_match_confirm_title">Spiel läuft bereits</string>
+    <string name="dialog_new_match_confirm_message">Es läuft bereits ein Spiel. Möchtest du es fortsetzen oder verwerfen und ein neues erstellen?</string>
+    <string name="dialog_new_match_resume">Fortsetzen</string>
+    <string name="dialog_new_match_discard_and_create">Verwerfen</string>
 </resources>
