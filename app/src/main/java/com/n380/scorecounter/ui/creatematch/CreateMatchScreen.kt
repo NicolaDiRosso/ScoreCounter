@@ -163,8 +163,15 @@
 
                             // 3. DECISIONE (Bivio Logico)
                             if (isTitleValid && arePlayersPresent) {
-                                viewModel.addTitleToHistory(viewModel.matchTitle)
+                                // Blocchiamo SUBITO la schermata prima di qualsiasi altra chiamata
+                                // per evitare race condition con tocchi simultanei su "Elimina giocatore".
                                 isNavigating = true
+                                // Ultimo controllo atomico prima di salvare il titolo e avviare la navigazione
+                                if (viewModel.players.isEmpty()) {
+                                    isNavigating = false
+                                    return@StartMatchBottomDock
+                                }
+                                viewModel.addTitleToHistory(viewModel.matchTitle)
                                 onNavigateToCounter()
                             } else {
                                 showError = true

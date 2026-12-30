@@ -213,8 +213,13 @@ fun CounterScreen(
 
     // ---> AVVIO CRONOMETRO AUTOMATICO <---
     // LaunchedEffect fa partire un blocco di codice non appena questa pagina viene "disegnata" sullo schermo.
+    // Rete di sicurezza: non avvia mai il cronometro se la partita è rimasta con 0 giocatori.
     LaunchedEffect(Unit) {
-        viewModel.startTimer()
+        if (viewModel.players.isNotEmpty()) {
+            viewModel.startTimer()
+        } else {
+            onNavigateHome()
+        }
     }
 
     // ====================================================================

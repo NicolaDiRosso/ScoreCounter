@@ -295,8 +295,12 @@ class MainActivity : ComponentActivity() {
                                 CreateMatchScreen(
                                     viewModel = matchViewModel,
                                     onNavigateToCounter = {
-                                        navController.navigate("counter") {
-                                            launchSingleTop = true
+                                        // Guardia difensiva finale: non naviga mai al contatore se la lista
+                                        // giocatori si è svuotata nello stesso frame del tap su "Inizia sfida".
+                                        if (matchViewModel.players.isNotEmpty()) {
+                                            navController.navigate("counter") {
+                                                launchSingleTop = true
+                                            }
                                         }
                                     }
                                 )

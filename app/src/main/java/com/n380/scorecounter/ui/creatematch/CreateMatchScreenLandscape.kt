@@ -247,8 +247,14 @@ fun CreateMatchScreenLandscape(
                         val arePlayersPresent = viewModel.players.isNotEmpty()
 
                         if (isTitleValid && arePlayersPresent) {
-                            viewModel.addTitleToHistory(viewModel.matchTitle)
+                            // Stessa protezione atomica della variante Portrait: blocchiamo subito
+                            // eventuali tocchi simultanei su "Elimina giocatore" prima di navigare.
                             onIsNavigatingChange(true)
+                            if (viewModel.players.isEmpty()) {
+                                onIsNavigatingChange(false)
+                                return@Button
+                            }
+                            viewModel.addTitleToHistory(viewModel.matchTitle)
                             onNavigateToCounter()
                         } else {
                             onShowErrorChange(true)
