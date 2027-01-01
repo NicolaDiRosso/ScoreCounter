@@ -42,8 +42,8 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Home page with history</b><br>
-      <img src=""https://github.com/user-attachments/assets/67ab53f4-2c22-48b6-ac90-c179a81d9096" width="250" alt="Home Screen with quick challenges"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/67ab53f4-2c22-48b6-ac90-c179a81d9096" width="250" alt="Home Screen with quick challenges"/>
+</td>
      <td align="center">
       <b>History for each game</b><br>
       <img src="https://github.com/user-attachments/assets/506edbc6-4ef4-4f22-8b65-b0bf575981e5" width="250" alt="Game history and absolute records"/>>
