@@ -1,6 +1,5 @@
 package com.n380.scorecounter.ui.counter
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke

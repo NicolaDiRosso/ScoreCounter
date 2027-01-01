@@ -23,7 +23,6 @@
     import androidx.compose.foundation.shape.RoundedCornerShape // Angoli arrotondati Material 3 Expressive
     import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
     import androidx.compose.material.icons.filled.Delete // Icona eliminazione partita
-    import androidx.compose.material.icons.filled.EmojiEvents // Icona trofeo vincitore / primo classificato
     import androidx.compose.material.icons.filled.Group // Icona numero partecipanti nella pillola metadati
     import androidx.compose.material.icons.filled.Insights // Icona intestazione grafico andamento punti
     import androidx.compose.material.icons.filled.OpenInFull // Icona espansione grafico a schermo intero
