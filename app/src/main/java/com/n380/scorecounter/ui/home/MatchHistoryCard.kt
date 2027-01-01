@@ -9,7 +9,6 @@
     import androidx.compose.animation.animateColorAsState
     import androidx.compose.animation.core.MutableTransitionState
     import androidx.compose.animation.core.Spring
-    import androidx.compose.animation.core.animateFloatAsState
     import androidx.compose.animation.core.spring
     import androidx.compose.animation.core.tween
     import androidx.compose.animation.fadeIn
@@ -25,7 +24,6 @@
     import androidx.compose.material.icons.Icons // Catalogo icone vettoriali Material Design
     import androidx.compose.material.icons.filled.Delete // Icona eliminazione partita
     import androidx.compose.material.icons.filled.EmojiEvents // Icona trofeo vincitore / primo classificato
-    import androidx.compose.material.icons.filled.ExpandMore // Icona freccia espansione card
     import androidx.compose.material.icons.filled.Group // Icona numero partecipanti nella pillola metadati
     import androidx.compose.material.icons.filled.Insights // Icona intestazione grafico andamento punti
     import androidx.compose.material.icons.filled.OpenInFull // Icona espansione grafico a schermo intero
@@ -40,7 +38,6 @@
     import androidx.compose.ui.Alignment // Allineamento elementi negli assi X e Y
     import androidx.compose.ui.Modifier // Modificatori di dimensioni, spaziature, bordi e interazioni
     import androidx.compose.ui.draw.clip // Ritaglio angoli arrotondati per aree cliccabili
-    import androidx.compose.ui.graphics.graphicsLayer // Rotazione GPU-accelerated dell'icona chevron
     import androidx.compose.ui.hapticfeedback.HapticFeedback // Interfaccia motore vibrazione aptica
     import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Tipologie di feedback tattile
     import androidx.compose.ui.res.stringResource // Lettura stringhe localizzate da strings.xml
@@ -464,8 +461,9 @@
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
+                                                    // Stesso padding orizzontale delle righe 2°, 3°, ecc. per allineare badge e punteggi
                                                     .padding(
-                                                        horizontal = if (compact) 8.dp else 12.dp,
+                                                        horizontal = if (compact) 4.dp else 6.dp,
                                                         vertical = if (compact) 6.dp else 8.dp
                                                     ),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -477,19 +475,36 @@
                                                         .padding(end = 8.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.EmojiEvents,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        modifier = Modifier
-                                                            .size(if (compact) 16.dp else 20.dp)
-                                                            .padding(end = if (compact) 4.dp else 6.dp)
-                                                    )
+                                                    // Badge "1°" identico per forma e misure a 2°/3°/4°,
+                                                    // ma con colori invertiti rispetto alla riga (onPrimaryContainer / primaryContainer)
+                                                    Surface(
+                                                        shape = RoundedCornerShape(if (compact) 6.dp else 8.dp),
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.defaultMinSize(
+                                                            minWidth = if (compact) 22.dp else 26.dp,
+                                                            minHeight = if (compact) 22.dp else 26.dp
+                                                        )
+                                                    ) {
+                                                        Box(
+                                                            contentAlignment = Alignment.Center,
+                                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = "$position°",
+                                                                style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium).copy(
+                                                                    fontFeatureSettings = "tnum"
+                                                                ),
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = MaterialTheme.colorScheme.primaryContainer,
+                                                                maxLines = 1,
+                                                                softWrap = false
+                                                            )
+                                                        }
+                                                    }
+                                                    Spacer(modifier = Modifier.width(if (compact) 6.dp else 10.dp))
+                                                    // Usa playerRecord.name (al posto di R.string.label_classifica_primo) per non duplicare "1°"
                                                     Text(
-                                                        text = stringResource(
-                                                            R.string.label_classifica_primo,
-                                                            playerRecord.name
-                                                        ),
+                                                        text = playerRecord.name,
                                                         style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -498,29 +513,22 @@
                                                     )
                                                 }
 
-                                                // Pillola punteggio del vincitore
-                                                Surface(
-                                                    shape = RoundedCornerShape(if (compact) 6.dp else 8.dp),
-                                                    color = MaterialTheme.colorScheme.primary
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.label_punti,
-                                                            playerRecord.score
-                                                        ),
-                                                        style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge).copy(
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onPrimary,
-                                                        maxLines = 1,
-                                                        softWrap = false,
-                                                        modifier = Modifier.padding(
-                                                            horizontal = if (compact) 7.dp else 10.dp,
-                                                            vertical = if (compact) 3.dp else 4.dp
-                                                        )
-                                                    )
-                                                }
+                                                // Punteggio diretto sulla riga (senza pillola di sfondo) per evitare il doppio riquadro
+                                                // e mantenere la stessa gerarchia cromatica del nome del vincitore
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.label_punti,
+                                                        playerRecord.score
+                                                    ),
+                                                    style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium).copy(
+                                                        fontFeatureSettings = "tnum"
+                                                    ),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    modifier = Modifier.padding(end = 4.dp)
+                                                )
                                             }
                                         }
                                     } else {
