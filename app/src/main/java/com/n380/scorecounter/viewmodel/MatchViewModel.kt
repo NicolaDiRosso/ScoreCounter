@@ -33,6 +33,9 @@ import com.n380.scorecounter.notifications.TimerNotificationManager
 import com.n380.scorecounter.model.ScoreActionRecord
 import com.n380.scorecounter.model.ScoreCounterBackup
 import com.n380.scorecounter.ui.common.BackgroundStyle
+import com.n380.scorecounter.ui.common.playerPalette
+import androidx.compose.ui.graphics.toArgb
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -483,8 +486,16 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                     gamePresets.clear()
                     gamePresets.addAll(savedGamePresets.map { preset ->
                         val safeName = InputLimits.clamp(preset.name, InputLimits.MAX_PRESET_NAME_LENGTH)
-                        if (safeName != preset.name) didSanitizeData = true
-                        if (safeName != preset.name) preset.copy(name = safeName) else preset
+                        var wasTruncatedInQuick = false
+                        val sanitizedQuick = sanitizePresetQuickPlayers(preset.quickPlayerNames.orEmpty()) {
+                            wasTruncatedInQuick = true
+                        }
+                        val nameChanged = safeName != preset.name
+                        if (nameChanged || wasTruncatedInQuick) didSanitizeData = true
+                        preset.copy(
+                            name = safeName,
+                            quickPlayerNames = sanitizedQuick
+                        )
                     })
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -1402,6 +1413,35 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     // GESTIONE PRESET DI GIOCO PERSONALIZZATI (CON ICONA SALVABILE)
     // ====================================================================
     /**
+     * 🧠 SANIFICAZIONE NOMI GIOCATORI RAPIDI PRESET:
+     * Applica trim, clamp con InputLimits.MAX_PLAYER_NAME_LENGTH, rimozione vuoti
+     * e deduplica case-insensitive usando Locale.ROOT mantenendo l'ordine d'inserimento.
+     */
+    private fun sanitizePresetQuickPlayers(names: List<String>, onTruncated: (() -> Unit)? = null): List<String> {
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<String>()
+        var wasAnyTruncated = false
+        for (raw in names) {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) continue
+            val clamped = if (trimmed.length > InputLimits.MAX_PLAYER_NAME_LENGTH) {
+                wasAnyTruncated = true
+                trimmed.take(InputLimits.MAX_PLAYER_NAME_LENGTH)
+            } else {
+                trimmed
+            }
+            val lowerKey = clamped.lowercase(Locale.ROOT)
+            if (seen.add(lowerKey)) {
+                result.add(clamped)
+            }
+        }
+        if (wasAnyTruncated) {
+            onTruncated?.invoke()
+        }
+        return result
+    }
+
+    /**
     - 🧠 LOGICA PRESET DI GIOCO:
     - Gestisce la creazione, modifica, eliminazione, ripristino e applicazione dei preset personalizzati
     - dell'utente. Ciascun preset racchiude nome sfida, punti iniziali, obiettivo,
@@ -1413,6 +1453,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         targetScore: Int,
         isLowestScoreWins: Boolean,
         maxDurationSeconds: Long? = null,
+        quickPlayerNames: List<String> = emptyList(),
         iconKey: String = "dice"
     ): Boolean {
         val cleanName = name.trim()
@@ -1421,13 +1462,15 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         if (alreadyExists) return false
 
         val normDuration = if (maxDurationSeconds != null && maxDurationSeconds > 0L) maxDurationSeconds else null
+        val sanitizedQuick = sanitizePresetQuickPlayers(quickPlayerNames)
         val preset = GamePreset(
             name = cleanName,
             initialScore = initialScore,
             targetScore = targetScore,
             isLowestScoreWins = isLowestScoreWins,
             iconKey = iconKey,
-            maxDurationSeconds = normDuration
+            maxDurationSeconds = normDuration,
+            quickPlayerNames = sanitizedQuick
         )
         // 🧠 ORDINAMENTO DECRESCENTE DI CREAZIONE:
         // Inseriamo il nuovo preset all'indice 0 (in cima alla lista) affinché l'ultimo creato
@@ -1444,6 +1487,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         targetScore: Int,
         isLowestScoreWins: Boolean,
         maxDurationSeconds: Long? = null,
+        quickPlayerNames: List<String> = emptyList(),
         iconKey: String = "dice"
     ): Boolean {
         val index = gamePresets.indexOfFirst { it.id == id }
@@ -1454,13 +1498,15 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         if (conflict != -1) return false
 
         val normDuration = if (maxDurationSeconds != null && maxDurationSeconds > 0L) maxDurationSeconds else null
+        val sanitizedQuick = sanitizePresetQuickPlayers(quickPlayerNames)
         gamePresets[index] = gamePresets[index].copy(
             name = cleanName,
             initialScore = initialScore,
             targetScore = targetScore,
             isLowestScoreWins = isLowestScoreWins,
             iconKey = iconKey,
-            maxDurationSeconds = normDuration
+            maxDurationSeconds = normDuration,
+            quickPlayerNames = sanitizedQuick
         )
         saveGamePresets()
         return true
@@ -1497,16 +1543,54 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 player.scoreHistory.add(preset.initialScore)
             }
         }
+
+        // 🧠 POPOLAMENTO GIOCATORI RAPIDI DEL PRESET:
+        // Aggiunge ogni giocatore del preset non ancora presente sul tavolo (case-insensitive),
+        // ereditando il colore dai preferiti se presente o scegliendo un colore libero da playerPalette.
+        var addedAnyPlayer = false
+        preset.quickPlayerNames.orEmpty().forEach { quickName ->
+            val cleanName = quickName.trim()
+            if (cleanName.isNotEmpty()) {
+                val alreadyAtTable = players.any { it.name.equals(cleanName, ignoreCase = true) }
+                if (!alreadyAtTable) {
+                    val favMatch = favoritePlayers.find { it.name.equals(cleanName, ignoreCase = true) }
+                    val finalColor = favMatch?.color ?: run {
+                        val usedColors = players.map { it.color }
+                        val availableColors = playerPalette.filter { it.toArgb() !in usedColors }
+                        if (availableColors.isNotEmpty()) availableColors.random().toArgb()
+                        else (playerPalette.randomOrNull()?.toArgb() ?: 0xFF757575.toInt())
+                    }
+                    val newPlayer = Player(cleanName, preset.initialScore)
+                    newPlayer.color = finalColor
+                    players.add(newPlayer)
+                    addedAnyPlayer = true
+                }
+            }
+        }
+
+        if (addedAnyPlayer) {
+            saveBackup()
+        }
     }
 
     fun resetGamePreset() {
+        // 🧠 RIMOZIONE GIOCATORI RAPIDI DEL PRESET AL RESET:
+        // Se un preset era attivo, rimuoviamo i giocatori introdotti dal preset
+        // che non hanno ancora registrato variazioni di punteggio (cronologia immacolata <= 1).
+        val presetQuickNames = appliedPreset?.quickPlayerNames.orEmpty()
+        if (presetQuickNames.isNotEmpty()) {
+            players.removeAll { player ->
+                player.scoreHistory.size <= 1 && presetQuickNames.any { it.equals(player.name, ignoreCase = true) }
+            }
+        }
+
         appliedPreset = null
         matchTitle = ""
         targetScore = ""
         isLowestScoreWins = false
         setInitialMaxDuration(null)
 
-        // Riporta al punteggio delle Impostazioni i giocatori già al tavolo con cronologia immacolata
+        // Riporta al punteggio delle Impostazioni i giocatori rimanenti al tavolo con cronologia immacolata
         players.forEach { player ->
             if (player.scoreHistory.size <= 1) {
                 player.score = initialScore
@@ -1514,6 +1598,7 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
                 player.scoreHistory.add(initialScore)
             }
         }
+        saveBackup()
     }
 
     private fun saveGamePresets() {

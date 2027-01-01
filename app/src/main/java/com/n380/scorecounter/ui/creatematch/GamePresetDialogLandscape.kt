@@ -32,6 +32,7 @@
     import androidx.compose.ui.window.Dialog
     import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.R
+    import com.n380.scorecounter.model.FavoritePlayer
     import com.n380.scorecounter.model.GamePreset
     import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
     import com.n380.scorecounter.ui.common.AutoResizedText
@@ -524,9 +525,10 @@
     internal fun GamePresetLandscapeEditorContent(
         presetToEdit: GamePreset?,
         existingPresets: List<GamePreset>,
+        favoritePlayers: List<FavoritePlayer>,
         isCompactLandscape: Boolean,
         onBack: () -> Unit,
-        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, maxDurationSeconds: Long?, iconKey: String) -> Unit
+        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, maxDurationSeconds: Long?, quickPlayerNames: List<String>, iconKey: String) -> Unit
     ) {
         var name by remember(presetToEdit) { mutableStateOf(presetToEdit?.name ?: "") }
         var selectedIcon by remember(presetToEdit) {
@@ -547,6 +549,12 @@
             mutableStateOf<Long?>(presetToEdit?.maxDurationSeconds?.let { if (it > 0L) it else null })
         }
         var showMaxDurationPicker by remember { mutableStateOf(false) }
+
+        val selectedQuickPlayers = remember(presetToEdit) {
+            mutableStateListOf<String>().apply {
+                addAll(presetToEdit?.quickPlayerNames.orEmpty())
+            }
+        }
 
         var errorMessage by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
@@ -573,7 +581,7 @@
             val initScore = initialScoreText.toIntOrNull() ?: 0
             val targetScore = (targetScoreText.toIntOrNull() ?: 0).coerceAtLeast(0)
             val normDuration = if (maxDurationSeconds != null && maxDurationSeconds!! > 0L) maxDurationSeconds else null
-            onSave(cleanName, initScore, targetScore, isLowestWins, normDuration, selectedIcon.key)
+            onSave(cleanName, initScore, targetScore, isLowestWins, normDuration, selectedQuickPlayers.toList(), selectedIcon.key)
         }
 
         val identitySectionTitle = stringResource(R.string.label_nome_preset).removeSuffix(":")
@@ -615,263 +623,212 @@
                 modifier = Modifier.padding(bottom = if (isCompactLandscape) 8.dp else 14.dp)
             )
 
-            if (isCompactLandscape) {
-                Row(
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                Column(
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (isCompactLandscape) 8.dp else 16.dp,
+                        Alignment.CenterVertically
+                    )
                 ) {
-                    MatchSectionCard(
-                        title = identitySectionTitle,
-                        icon = selectedIcon.icon,
-                        compactMode = true,
-                        modifier = Modifier.weight(1.05f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 10.dp else 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PresetNameTextField(
-                            name = name,
-                            selectedIcon = selectedIcon.icon,
-                            onNameChange = {
-                                name = it
-                                errorMessage = null
-                            },
-                            errorMessage = errorMessage,
-                            onNext = { focusManager.moveFocus(FocusDirection.Right) }
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                        )
-
-                        PresetIconSelector(
-                            selectedIcon = selectedIcon,
-                            tileHeight = 34.dp,
-                            spacing = 6.dp,
-                            onIconSelected = { icon ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                selectedIcon = icon
-                            }
-                        )
-                    }
-
-                    MatchSectionCard(
-                        title = rulesSectionTitle,
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        compactMode = true,
-                        modifier = Modifier.weight(0.95f)
-                    ) {
-                        PresetWinningCriterionSelector(
-                            isLowestWins = isLowestWins,
-                            onCriterionChange = { lowest ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                isLowestWins = lowest
-                            }
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        MatchSectionCard(
+                            title = identitySectionTitle,
+                            icon = selectedIcon.icon,
+                            compactMode = isCompactLandscape,
+                            modifier = Modifier
+                                .weight(1.05f)
+                                .fillMaxHeight()
                         ) {
+                            PresetNameTextField(
+                                name = name,
+                                selectedIcon = selectedIcon.icon,
+                                onNameChange = {
+                                    name = it
+                                    errorMessage = null
+                                },
+                                errorMessage = errorMessage,
+                                onNext = { focusManager.moveFocus(FocusDirection.Right) }
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = if (isCompactLandscape) 8.dp else 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+                            )
+
+                            PresetIconSelector(
+                                selectedIcon = selectedIcon,
+                                tileHeight = if (isCompactLandscape) 34.dp else 46.dp,
+                                spacing = if (isCompactLandscape) 6.dp else 10.dp,
+                                onIconSelected = { icon ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    selectedIcon = icon
+                                }
+                            )
+                        }
+
+                        MatchSectionCard(
+                            title = rulesSectionTitle,
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
+                            compactMode = isCompactLandscape,
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .fillMaxHeight()
+                        ) {
+                            PresetWinningCriterionSelector(
+                                isLowestWins = isLowestWins,
+                                onCriterionChange = { lowest ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    isLowestWins = lowest
+                                }
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = if (isCompactLandscape) 8.dp else 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+                            )
+
                             PresetInitialScoreTextField(
                                 value = initialScoreText,
                                 onValueChange = { initialScoreText = it },
-                                onNext = { focusManager.moveFocus(FocusDirection.Right) },
-                                modifier = Modifier.weight(1f)
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
                             )
 
-                            PresetTargetScoreTextField(
-                                value = targetScoreText,
-                                onValueChange = { targetScoreText = it },
-                                onDone = { focusManager.clearFocus() },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            } else {
-                // TABLET LANDSCAPE EDITOR: Due MatchSectionCard bilanciate con spazio verticale completo
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Max)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MatchSectionCard(
-                        title = identitySectionTitle,
-                        icon = selectedIcon.icon,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        PresetNameTextField(
-                            name = name,
-                            selectedIcon = selectedIcon.icon,
-                            onNameChange = {
-                                name = it
-                                errorMessage = null
-                            },
-                            errorMessage = errorMessage,
-                            onNext = { focusManager.moveFocus(FocusDirection.Right) }
-                        )
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                        )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PresetTargetScoreTextField(
+                                    value = targetScoreText,
+                                    onValueChange = { targetScoreText = it },
+                                    onDone = { focusManager.clearFocus() },
+                                    modifier = Modifier.weight(1.15f)
+                                )
 
-                        PresetIconSelector(
-                            selectedIcon = selectedIcon,
-                            tileHeight = 46.dp,
-                            spacing = 10.dp,
-                            onIconSelected = { icon ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                selectedIcon = icon
-                            }
-                        )
-                    }
+                                val isMaxDurationActive = (maxDurationSeconds ?: 0L) > 0L
+                                val formattedDurationText = remember(maxDurationSeconds) {
+                                    maxDurationSeconds?.let { totalSecs ->
+                                        val hrs = (totalSecs / 3600).toInt()
+                                        val mins = ((totalSecs % 3600) / 60).toInt()
+                                        if (hrs > 0) String.format(java.util.Locale.getDefault(), "%dh %02dm", hrs, mins)
+                                        else String.format(java.util.Locale.getDefault(), "%d min", mins)
+                                    } ?: ""
+                                }
 
-                    MatchSectionCard(
-                        title = rulesSectionTitle,
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        PresetWinningCriterionSelector(
-                            isLowestWins = isLowestWins,
-                            onCriterionChange = { lowest ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                isLowestWins = lowest
-                            }
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                        )
-
-                        PresetInitialScoreTextField(
-                            value = initialScoreText,
-                            onValueChange = { initialScoreText = it },
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PresetTargetScoreTextField(
-                                value = targetScoreText,
-                                onValueChange = { targetScoreText = it },
-                                onDone = { focusManager.clearFocus() },
-                                modifier = Modifier.weight(1.15f)
-                            )
-
-                            val isMaxDurationActive = (maxDurationSeconds ?: 0L) > 0L
-                            val formattedDurationText = remember(maxDurationSeconds) {
-                                maxDurationSeconds?.let { totalSecs ->
-                                    val hrs = (totalSecs / 3600).toInt()
-                                    val mins = ((totalSecs % 3600) / 60).toInt()
-                                    if (hrs > 0) String.format(java.util.Locale.getDefault(), "%dh %02dm", hrs, mins)
-                                    else String.format(java.util.Locale.getDefault(), "%d min", mins)
-                                } ?: ""
-                            }
-
-                            AnimatedSelectableSurface(
-                                isSelected = isMaxDurationActive,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    showMaxDurationPicker = true
-                                },
-                                shapeRadius = 20.dp,
-                                selectedScale = 1.02f,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(top = 8.dp)
-                                    .height(56.dp)
-                            ) { contentColor ->
-                                Row(
+                                AnimatedSelectableSurface(
+                                    isSelected = isMaxDurationActive,
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        showMaxDurationPicker = true
+                                    },
+                                    shapeRadius = 20.dp,
+                                    selectedScale = 1.02f,
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = if (isMaxDurationActive) Arrangement.Start else Arrangement.Center
+                                        .weight(1f)
+                                        .padding(top = 8.dp)
+                                        .height(56.dp)
+                                ) { contentColor ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = if (isMaxDurationActive) Arrangement.Start else Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Alarm,
+                                            contentDescription = null,
+                                            tint = contentColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        AutoResizedText(
+                                            text = if (isMaxDurationActive) formattedDurationText else stringResource(R.string.label_durata_max_partita),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
+                                            color = contentColor
+                                        )
+                                        if (isMaxDurationActive) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                            ClearInputTrailingButton(
+                                                onClear = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                    maxDurationSeconds = null
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (showMaxDurationPicker) {
+                                val initialSecs = maxDurationSeconds ?: 0L
+                                val initHour = (initialSecs / 3600).toInt()
+                                val initMin = ((initialSecs % 3600) / 60).toInt()
+
+                                Dialog(
+                                    onDismissRequest = { showMaxDurationPicker = false },
+                                    properties = DialogProperties(usePlatformDefaultWidth = false)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Alarm,
-                                        contentDescription = null,
-                                        tint = contentColor,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    AutoResizedText(
-                                        text = if (isMaxDurationActive) formattedDurationText else stringResource(R.string.label_durata_max_partita),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (isMaxDurationActive) FontWeight.ExtraBold else FontWeight.Medium,
-                                        color = contentColor
-                                    )
-                                    if (isMaxDurationActive) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                        ClearInputTrailingButton(
-                                            onClear = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                maxDurationSeconds = null
-                                            }
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.92f)
+                                            .widthIn(max = 440.dp)
+                                            .padding(16.dp),
+                                        shape = RoundedCornerShape(24.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                    ) {
+                                        ScoreCounterTimePickerPage(
+                                            title = stringResource(R.string.label_durata_max_partita),
+                                            initialHour = initHour,
+                                            initialMinute = initMin,
+                                            isEndBound = false,
+                                            onBack = { showMaxDurationPicker = false },
+                                            onConfirmTime = { hour, minute ->
+                                                val totalSecs = (hour * 3600L) + (minute * 60L)
+                                                maxDurationSeconds = if (totalSecs > 0L) totalSecs else null
+                                                showMaxDurationPicker = false
+                                            },
+                                            modifier = Modifier.padding(16.dp)
                                         )
                                     }
                                 }
                             }
                         }
-
-                        if (showMaxDurationPicker) {
-                            val initialSecs = maxDurationSeconds ?: 0L
-                            val initHour = (initialSecs / 3600).toInt()
-                            val initMin = ((initialSecs % 3600) / 60).toInt()
-
-                            Dialog(
-                                onDismissRequest = { showMaxDurationPicker = false },
-                                properties = DialogProperties(usePlatformDefaultWidth = false)
-                            ) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.92f)
-                                        .widthIn(max = 440.dp)
-                                        .padding(16.dp),
-                                    shape = RoundedCornerShape(24.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                                ) {
-                                    ScoreCounterTimePickerPage(
-                                        title = stringResource(R.string.label_durata_max_partita),
-                                        initialHour = initHour,
-                                        initialMinute = initMin,
-                                        isEndBound = false,
-                                        onBack = { showMaxDurationPicker = false },
-                                        onConfirmTime = { hour, minute ->
-                                            val totalSecs = (hour * 3600L) + (minute * 60L)
-                                            maxDurationSeconds = if (totalSecs > 0L) totalSecs else null
-                                            showMaxDurationPicker = false
-                                        },
-                                        modifier = Modifier.padding(16.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
+
+                    PresetQuickPlayersCard(
+                        favoritePlayers = favoritePlayers,
+                        selectedPlayerNames = selectedQuickPlayers.toList(),
+                        onTogglePlayer = { pName ->
+                            val existingIdx = selectedQuickPlayers.indexOfFirst { it.equals(pName, ignoreCase = true) }
+                            if (existingIdx >= 0) {
+                                selectedQuickPlayers.removeAt(existingIdx)
+                            } else {
+                                selectedQuickPlayers.add(pName)
+                            }
+                        },
+                        onClearAll = { selectedQuickPlayers.clear() },
+                        compactMode = isCompactLandscape,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

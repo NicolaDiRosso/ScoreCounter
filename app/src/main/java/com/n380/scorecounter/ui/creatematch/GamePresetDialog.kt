@@ -14,8 +14,11 @@
     import androidx.compose.animation.togetherWith
     import androidx.compose.foundation.BorderStroke
     import androidx.compose.foundation.gestures.detectTapGestures
+    import androidx.compose.foundation.horizontalScroll
     import androidx.compose.foundation.layout.*
     import androidx.compose.foundation.lazy.LazyColumn
+    import androidx.compose.foundation.lazy.items
+    import androidx.compose.foundation.lazy.LazyRow
     import androidx.compose.foundation.lazy.items
     import androidx.compose.foundation.lazy.rememberLazyListState
     import androidx.compose.foundation.rememberScrollState
@@ -47,19 +50,25 @@
     import androidx.compose.ui.text.input.KeyboardCapitalization
     import androidx.compose.ui.text.input.KeyboardType
     import androidx.compose.ui.text.style.TextAlign
+    import androidx.compose.ui.text.style.TextOverflow
     import androidx.compose.ui.unit.Dp
     import androidx.compose.ui.unit.dp
     import androidx.compose.ui.window.Dialog
     import androidx.compose.ui.window.DialogProperties
     import com.n380.scorecounter.R
+    import com.n380.scorecounter.model.FavoritePlayer
     import com.n380.scorecounter.model.GamePreset
+    import com.n380.scorecounter.ui.common.AnimatedSelectableChip
     import com.n380.scorecounter.ui.common.AnimatedSelectableSurface
     import com.n380.scorecounter.ui.common.AppSnackbarHost
     import com.n380.scorecounter.ui.common.AutoResizedText
+    import com.n380.scorecounter.ui.common.FadedRightEdgeWrapper
     import com.n380.scorecounter.ui.common.RoundedSquareIconButton
     import com.n380.scorecounter.ui.common.ScoreCounterTimePickerPage
+    import com.n380.scorecounter.ui.common.TonalActionPill
     import com.n380.scorecounter.ui.home.HistorySearchBar
     import com.n380.scorecounter.viewmodel.MatchViewModel
+    import java.util.Locale
     import kotlinx.coroutines.launch
 
     /**
@@ -146,6 +155,10 @@
 
         val allPresets by remember {
             derivedStateOf { viewModel.gamePresets.toList() }
+        }
+
+        val favoritePlayers by remember {
+            derivedStateOf { viewModel.favoritePlayers.toList() }
         }
 
         val filteredPresets = remember(allPresets, searchQuery) {
@@ -256,8 +269,8 @@
             }
         }
 
-        val handleSavePreset: (String, Int, Int, Boolean, Long?, String) -> Unit =
-            { name, initScore, targetScore, isLowestWins, maxDurationSecs, iconKey ->
+        val handleSavePreset: (String, Int, Int, Boolean, Long?, List<String>, String) -> Unit =
+            { name, initScore, targetScore, isLowestWins, maxDurationSecs, quickPlayerNames, iconKey ->
                 val success = if (presetToEdit == null) {
                     viewModel.addGamePreset(
                         name = name,
@@ -265,6 +278,7 @@
                         targetScore = targetScore,
                         isLowestScoreWins = isLowestWins,
                         maxDurationSeconds = maxDurationSecs,
+                        quickPlayerNames = quickPlayerNames,
                         iconKey = iconKey
                     )
                 } else {
@@ -275,6 +289,7 @@
                         targetScore = targetScore,
                         isLowestScoreWins = isLowestWins,
                         maxDurationSeconds = maxDurationSecs,
+                        quickPlayerNames = quickPlayerNames,
                         iconKey = iconKey
                     )
                 }
@@ -388,6 +403,7 @@
                                     GamePresetLandscapeEditorContent(
                                         presetToEdit = presetToEdit,
                                         existingPresets = allPresets,
+                                        favoritePlayers = favoritePlayers,
                                         isCompactLandscape = isCompactLandscape,
                                         onBack = {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -400,6 +416,7 @@
                                     GamePresetPortraitEditorContent(
                                         presetToEdit = presetToEdit,
                                         existingPresets = allPresets,
+                                        favoritePlayers = favoritePlayers,
                                         isTablet = isTablet,
                                         onBack = {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -645,9 +662,10 @@
     private fun GamePresetPortraitEditorContent(
         presetToEdit: GamePreset?,
         existingPresets: List<GamePreset>,
+        favoritePlayers: List<FavoritePlayer>,
         isTablet: Boolean,
         onBack: () -> Unit,
-        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, maxDurationSeconds: Long?, iconKey: String) -> Unit
+        onSave: (name: String, initialScore: Int, targetScore: Int, isLowestWins: Boolean, maxDurationSeconds: Long?, quickPlayerNames: List<String>, iconKey: String) -> Unit
     ) {
         var name by remember(presetToEdit) { mutableStateOf(presetToEdit?.name ?: "") }
         var selectedIcon by remember(presetToEdit) {
@@ -668,6 +686,12 @@
             mutableStateOf<Long?>(presetToEdit?.maxDurationSeconds?.let { if (it > 0L) it else null })
         }
         var showMaxDurationPicker by remember { mutableStateOf(false) }
+
+        val selectedQuickPlayers = remember(presetToEdit) {
+            mutableStateListOf<String>().apply {
+                addAll(presetToEdit?.quickPlayerNames.orEmpty())
+            }
+        }
 
         var errorMessage by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
@@ -695,7 +719,7 @@
             val initScore = initialScoreText.toIntOrNull() ?: 0
             val targetScore = (targetScoreText.toIntOrNull() ?: 0).coerceAtLeast(0)
             val normDuration = if (maxDurationSeconds != null && maxDurationSeconds!! > 0L) maxDurationSeconds else null
-            onSave(cleanName, initScore, targetScore, isLowestWins, normDuration, selectedIcon.key)
+            onSave(cleanName, initScore, targetScore, isLowestWins, normDuration, selectedQuickPlayers.toList(), selectedIcon.key)
         }
 
         Column(
@@ -902,6 +926,23 @@
                         }
                     }
                 }
+
+                // MACRO-BLOCCO 3: GIOCATORI RAPIDI PREIMPOSTABILI NEL PRESET
+                PresetQuickPlayersCard(
+                    favoritePlayers = favoritePlayers,
+                    selectedPlayerNames = selectedQuickPlayers.toList(),
+                    onTogglePlayer = { pName ->
+                        val existingIdx = selectedQuickPlayers.indexOfFirst { it.equals(pName, ignoreCase = true) }
+                        if (existingIdx >= 0) {
+                            selectedQuickPlayers.removeAt(existingIdx)
+                        } else {
+                            selectedQuickPlayers.add(pName)
+                        }
+                    },
+                    onClearAll = { selectedQuickPlayers.clear() },
+                    compactMode = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             HorizontalDivider(
@@ -975,6 +1016,107 @@
     // ====================================================================
     // COMPONENTI CONDIVISI TRA PORTRAIT E LANDSCAPE
     // ====================================================================
+
+    /**
+     * Card dedicata ai giocatori rapidi preimpostabili nel preset.
+     * Riutilizza MatchSectionCard, ParticipantsCounterBadge, TonalActionPill e AnimatedSelectableChip.
+     */
+    @Composable
+    internal fun PresetQuickPlayersCard(
+        favoritePlayers: List<FavoritePlayer>,
+        selectedPlayerNames: List<String>,
+        onTogglePlayer: (String) -> Unit,
+        onClearAll: () -> Unit,
+        compactMode: Boolean = false,
+        modifier: Modifier = Modifier
+    ) {
+        val haptic = LocalHapticFeedback.current
+
+        data class PresetQuickPlayerChipItem(
+            val name: String,
+            val color: Color?,
+            val isSelected: Boolean
+        )
+
+        val quickPlayerChipItems = remember(favoritePlayers, selectedPlayerNames) {
+            val favItems = favoritePlayers.map { fav ->
+                val isSelected = selectedPlayerNames.any { it.equals(fav.name, ignoreCase = true) }
+                val color = fav.color?.let { Color(it) }
+                PresetQuickPlayerChipItem(fav.name, color, isSelected)
+            }
+            val orphanNames = selectedPlayerNames.filter { sel ->
+                favoritePlayers.none { it.name.equals(sel, ignoreCase = true) }
+            }.map { sel ->
+                PresetQuickPlayerChipItem(sel, null, isSelected = true)
+            }
+            (favItems + orphanNames).distinctBy { it.name.lowercase(Locale.ROOT) }
+        }
+
+        MatchSectionCard(
+            title = stringResource(R.string.label_giocatori_rapidi).removeSuffix(":"),
+            icon = Icons.Default.Group,
+            compactMode = compactMode,
+            modifier = modifier,
+            trailingHeaderContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ParticipantsCounterBadge(count = selectedPlayerNames.size)
+
+                    if (selectedPlayerNames.isNotEmpty()) {
+                        TonalActionPill(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onClearAll()
+                            },
+                            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                            borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.RestartAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            AutoResizedText(
+                                text = stringResource(R.string.btn_azzera),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
+        ) {
+            if (quickPlayerChipItems.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.msg_nessun_giocatore_rapido),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp)
+                )
+            } else {
+                FadedRightEdgeWrapper(modifier = Modifier.fillMaxWidth()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(start = 6.dp, end = 36.dp)
+                    ) {
+                        items(quickPlayerChipItems, key = { it.name.lowercase(Locale.ROOT) }) { item ->
+                            AnimatedSelectableChip(
+                                text = item.name,
+                                isSelected = item.isSelected,
+                                customColor = item.color,
+                                onClick = { onTogglePlayer(item.name) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Composable
     internal fun PresetResetPill(
@@ -1499,6 +1641,51 @@
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
+                    }
+                }
+
+                val quickNames = remember(preset.quickPlayerNames) {
+                    preset.quickPlayerNames.orEmpty().filter { it.isNotBlank() }
+                }
+                if (quickNames.isNotEmpty()) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = if (isCompact) 2.dp else 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Group,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(if (isCompact) 14.dp else 16.dp)
+                        )
+                        ParticipantsCounterBadge(count = quickNames.size)
+
+                        FadedRightEdgeWrapper(
+                            fadeColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(end = 28.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = quickNames.joinToString(", "),
+                                    style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                 }
             }

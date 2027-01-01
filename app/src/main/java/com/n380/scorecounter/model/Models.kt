@@ -175,7 +175,10 @@ package com.n380.scorecounter.model
         val iconKey: String = "dice",
         // 🧠 CONTO ALLA ROVESCIA GLOBALE PRESET:
         // Durata massima opzionale della sfida in secondi (default `null` per retrocompatibilità Gson/JSON)
-        val maxDurationSeconds: Long? = null
+        val maxDurationSeconds: Long? = null,
+        // 🧠 GIOCATORI RAPIDI PREIMPOSTABILI NEL PRESET:
+        // Lista di nomi dei giocatori rapidi associati (default `emptyList()` per retrocompatibilità Gson/JSON)
+        val quickPlayerNames: List<String>? = emptyList()
     )
 
     // ====================================================================

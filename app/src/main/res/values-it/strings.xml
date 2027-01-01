@@ -191,7 +191,7 @@
     <string name="msg_preset_azzerato">Preset azzerati</string>
     <string name="btn_azzera_preset">Azzera</string>
     <string name="label_preset_attivo">Preset: %s</string>
-    <string name="btn_crea_preset">Nuovo preset</string>
+    <string name="btn_crea_preset">Crea preset</string>
     <string name="titolo_nuovo_preset">Crea preset di gioco</string>
     <string name="titolo_modifica_preset_gioco">Modifica preset di gioco</string>
     <string name="hint_nome_preset">Nome preset (es. Uno, Magic)</string>

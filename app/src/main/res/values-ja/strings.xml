@@ -666,7 +666,7 @@
     <string name="msg_preset_azzerato">プリセットをリセットしました</string>
     <string name="btn_azzera_preset">リセット</string>
     <string name="label_preset_attivo">プリセット: %s</string>
-    <string name="btn_crea_preset">新規プリセット</string>
+    <string name="btn_crea_preset">プリセット作成</string>
     <string name="titolo_nuovo_preset">ゲームプリセットを作成</string>
     <string name="titolo_modifica_preset_gioco">ゲームプリセットを編集</string>
     <string name="hint_nome_preset">プリセット名 (例: Uno, Magic)</string>

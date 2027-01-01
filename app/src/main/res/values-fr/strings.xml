@@ -670,7 +670,7 @@
     <string name="msg_preset_azzerato">Préréglages réinitialisés</string>
     <string name="btn_azzera_preset">Réinitialiser</string>
     <string name="label_preset_attivo">Préréglage : %s</string>
-    <string name="btn_crea_preset">Nouveau préréglage</string>
+    <string name="btn_crea_preset">Créer préréglage</string>
     <string name="titolo_nuovo_preset">Créer un préréglage de jeu</string>
     <string name="titolo_modifica_preset_gioco">Modifier le préréglage</string>
     <string name="hint_nome_preset">Nom du préréglage (ex. Uno, Magic)</string>

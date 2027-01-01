@@ -671,7 +671,7 @@
     <string name="msg_preset_azzerato">Preajustes restablecidos</string>
     <string name="btn_azzera_preset">Restablecer</string>
     <string name="label_preset_attivo">Ajuste: %s</string>
-    <string name="btn_crea_preset">Nuevo preset</string>
+    <string name="btn_crea_preset">Crear preset</string>
     <string name="titolo_nuovo_preset">Crear preset de juego</string>
     <string name="titolo_modifica_preset_gioco">Editar preset de juego</string>
     <string name="hint_nome_preset">Nombre del preset (ej. Uno, Magic)</string>
