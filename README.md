@@ -42,16 +42,16 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Home page with history</b><br>
-      <img src="https://github.com/user-attachments/assets/cd9057bb-efcb-414f-966a-9e37c65829f7" width="250" alt="Home Screen with quick challenges"/>
+      <img src=""https://github.com/user-attachments/assets/67ab53f4-2c22-48b6-ac90-c179a81d9096" width="250" alt="Home Screen with quick challenges"/>
     </td>
      <td align="center">
       <b>History for each game</b><br>
-      <img src="https://github.com/user-attachments/assets/7a0413c3-8c18-44c7-b6cf-585b07665362" width="250" alt="Game history and absolute records"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/506edbc6-4ef4-4f22-8b65-b0bf575981e5" width="250" alt="Game history and absolute records"/>>
+     </td>
     <td align="center">
       <b>Global stats</b><br>
-      <img src="https://github.com/user-attachments/assets/93c887f7-6208-4e8b-a6e9-89f9de038c69" width="250" alt="Global stats and records"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/e02b7afa-c3c4-41bc-9f72-1158f90ab62b" width="250" alt="Global stats and records"/>
+</td>
   </tr>
 </table>
 
@@ -61,16 +61,16 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Configure the match</b><br>
-      <img src="https://github.com/user-attachments/assets/1c6c53cb-6970-4330-a173-8cca3ec6de0c" width="250" alt="Match creation screen"/>
+      <img src="https://github.com/user-attachments/assets/290f2d9c-c380-46eb-8dfc-d12723c6c7ed" width="250" alt="Match creation screen"/>
     </td>
     <td align="center">
       <b>Customize players</b><br>
-      <img src="https://github.com/user-attachments/assets/3ab525cf-1d63-4a7a-96bf-a5cc16bf1d29" width="250" alt="Player customization"/>
+      <img src="https://github.com/user-attachments/assets/a70c98f6-f1ce-4741-89b6-8413c20d7d00" width="250" alt="Player customization"/>
     </td>
     <td align="center">
       <b>Manage favorites</b><br>
-      <img src="https://github.com/user-attachments/assets/cf836352-8d5d-4357-b00d-951c03e24f72" width="250" alt="Favorite players management panel"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/c5f97514-0ff7-433c-a2ca-65031391822d" width="250" alt="Favorite players management panel"/>
+</td>
   </tr>
 </table>
 
@@ -80,16 +80,16 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Keep track of points</b><br>
-      <img src="https://github.com/user-attachments/assets/d4042687-c7ca-4792-8352-abb2a27ffe4c" width="250" alt="Match in progress with On Fire effect"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/e438b75d-5b70-4297-b575-f995c1f68882" width="250" alt="Match in progress with On Fire effect"/>
+</td>
     <td align="center">
       <b>Manage game times</b><br>
-      <img src="https://github.com/user-attachments/assets/ca8f31bb-49e9-45f7-a476-7bca8d4cb653" width="250" alt="Timer setup" />
-    </td>
+      <img src="https://github.com/user-attachments/assets/8dcb6b9e-9822-46c6-a1d0-1c398abc4f5b" width="250" alt="Timer setup" />
+</td>
   <td align="center">
       <b>Resolve disputes</b><br>
-      <img src="https://github.com/user-attachments/assets/1c88bbe4-e734-4e55-ad4a-4a4c03d19b09" width="250" alt="Virtual die pop-up" />
-    </td>
+      <img src="https://github.com/user-attachments/assets/ec919bd4-cbb9-4a87-93ec-701ff720a0f3" width="250" alt="Virtual die pop-up" />
+</td>
   </tr>
 </table>
 
@@ -99,16 +99,16 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Analyze the match chart</b><br>
-      <img src="https://github.com/user-attachments/assets/b2a1f603-88b2-444a-a206-5ec46777c449" width="250" alt="Final standings with match chart"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/7459d6d8-1c6e-427c-a38e-d32de87ec638" width="250" alt="Final standings with match chart"/>
+</td>
     <td align="center">
       <b>Discover awarded medals</b><br>
-      <img src="https://github.com/user-attachments/assets/9b057635-275f-43ff-b18a-307d49fb62a3" width="250" alt="Special awards and medals"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/23e2b841-a989-4a30-a0d9-2cffaa9b5151" width="250" alt="Special awards and medals"/>
+</td>
   <td align="center">
       <b>Understand awards</b><br>
-      <img src="https://github.com/user-attachments/assets/cc8ef7f8-f9ba-4865-95cd-178c60d16221" width="250" alt="Detail of awarded prizes"/>
-    </td>
+      <img src="https://github.com/user-attachments/assets/d48ee88e-0428-47cb-9f65-5a0dda1b4006" width="250" alt="Detail of awarded prizes"/>
+</td>
   </tr>
 </table>
 
@@ -118,15 +118,15 @@ Behind the simplicity of the interface lies a modern and solid Android architect
   <tr>
     <td align="center">
       <b>Home in landscape</b><br>
-      <img src="https://github.com/user-attachments/assets/dc987757-c633-4e29-90f6-ab34a87d1f6a" width="300" alt="Home in landscape"/>
+      <img src="https://github.com/user-attachments/assets/5f5afa5a-317a-46a0-b093-ec552091d76b" width="300" alt="Home in landscape"/>
     </td>
     <td align="center">
       <b>Counter in landscape</b><br>
-      <img src="https://github.com/user-attachments/assets/c0c63d81-5334-46f1-bbf6-c1bc380e7460" width="300" alt="Challenge in landscape"/>
+      <img src="https://github.com/user-attachments/assets/e00517fc-a5a1-4138-b898-1141c0ff0cc0" width="300" alt="Challenge in landscape"/>
     </td>
   <td align="center">
       <b>Expanded chart</b><br>
-      <img src="https://github.com/user-attachments/assets/786c89bc-74ca-42b8-b25d-5e46124987a0" width="300" alt="Results in landscape"/>
+      <img src="https://github.com/user-attachments/assets/b0d9f03c-941e-4fd8-bc83-b060f7ed2e4e" width="300" alt="Results in landscape"/>
     </td>
   </tr>
 </table>
