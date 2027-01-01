@@ -44,7 +44,7 @@
 
   <h3>A universal, transparent score counter in perfect Material You style.</h3>
 
-  <p>Fast, 100% offline, and ad-free — built for board games, card tournaments, and friendly challenges.</p>
+  <p>Fast, 100% offline, and ad-free. Built for board games, card tournaments, and friendly challenges.</p>
 </div>
 
 ---
