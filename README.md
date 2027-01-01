@@ -46,7 +46,7 @@ Behind the simplicity of the interface lies a modern and solid Android architect
 </td>
      <td align="center">
       <b>History for each game</b><br>
-      <img src="https://github.com/user-attachments/assets/506edbc6-4ef4-4f22-8b65-b0bf575981e5" width="250" alt="Game history and absolute records"/>>
+      <img src="https://github.com/user-attachments/assets/506edbc6-4ef4-4f22-8b65-b0bf575981e5" width="250" alt="Game history and absolute records"/>
      </td>
     <td align="center">
       <b>Global stats</b><br>
