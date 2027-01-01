@@ -46,7 +46,7 @@
 
   <h3>Un segnapunti universale e trasparente in perfetto stile Material You.</h3>
 
-  <p>Veloce, 100% offline e senza pubblicità — pensato per giochi da tavolo, tornei di carte e sfide tra amici.</p>
+  <p>Veloce, 100% offline e senza pubblicità, pensato per giochi da tavolo, tornei di carte e sfide tra amici.</p>
 </div>
 
 ---
